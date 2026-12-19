@@ -658,10 +658,13 @@
   // 難度六條：拖曳之外右邊加數字輸入（與滑桿同步）
   function lootInfo() {
     try {
-      var els = document.querySelectorAll('#npc-text .diff *, #npc-text *');
+      // 戰利品顯示只留遠征難度區（.diff），拍賣等其他面板不顯示、殘留即移除
+      document.querySelectorAll('[data-bb-loot-extra]').forEach(function (el) { if (!el.closest('#npc-text .diff')) el.remove(); });
+      var diff = document.querySelector('#npc-text .diff'); if (!diff) return;
+      var els = diff.querySelectorAll('*');
       var lootEl = null, extra = '';
       els.forEach(function (el) { var t = el.children.length ? '' : (el.textContent || ''); if (!lootEl && /戰利品\s*[×x]/.test(t)) lootEl = el; var m = /(掉寶[^<]*傳說率\s*[\d.]+%)/.exec(t); if (m && !extra) extra = m[1].trim(); });
-      if (!extra) { var all = document.body ? document.body.innerText || '' : ''; var m2 = /(掉寶\s*[×x][\d.]+[^\n]*傳說率\s*[\d.]+%)/.exec(all); if (m2) extra = m2[1].trim(); }
+      if (!extra) { var all = diff.innerText || ''; var m2 = /(掉寶\s*[×x][\d.]+[^\n]*傳說率\s*[\d.]+%)/.exec(all); if (m2) extra = m2[1].trim(); }
       if (lootEl && extra && (lootEl.parentNode.textContent || '').indexOf('傳說率') < 0) { var sp = document.createElement('span'); sp.setAttribute('data-bb-loot-extra', '1'); sp.textContent = '　' + extra; lootEl.parentNode.appendChild(sp); }
     } catch (e) {}
   }
