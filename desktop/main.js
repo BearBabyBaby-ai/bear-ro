@@ -2,6 +2,7 @@
 // 遊戲程式與素材都存在電腦裡，由電腦自己執行；開啟時到 GitHub 檢查新版，有就下載更新。
 const {app, BrowserWindow, protocol, net, Menu, shell} = require('electron');
 const path = require('node:path');
+const {pathToFileURL} = require('node:url');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const AdmZip = require('adm-zip');
@@ -82,21 +83,23 @@ async function prefetchAll(win) {
 }
 
 const MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.bin': 'application/octet-stream', '.webmanifest': 'application/manifest+json'};
-function send(file) {
+async function send(file) {
   const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
-  return new Response(fs.readFileSync(file), {status: 200, headers: {'content-type': type, 'cache-control': 'no-cache'}});
+  const r = await net.fetch(pathToFileURL(file).toString());
+  return new Response(r.body, {status: 200, headers: {'content-type': type}});
 }
 
 function handler() {
   protocol.handle('bearro', async (req) => {
     const u = new URL(req.url);
+    if (process.env.BEARRO_DEBUG) console.log('serve', req.url);
     let rel = decodeURIComponent(u.pathname).replace(/^\/+/, '');
     if (!rel || rel.endsWith('/')) rel += 'index.html';
     if (rel.split('/').includes('..')) return new Response('', {status: 400});
     if (rel === 'sw.js') return new Response('', {status: 404}); // 單機版不用網頁背景程式
     try {
-      if (rel.startsWith('assets/')) return send(await fetchAsset(rel));
-      for (const root of [siteRoot, BUNDLED()]) { const f = path.join(root, ...rel.split('/')); if (fs.existsSync(f) && fs.statSync(f).isFile()) return send(f); }
+      if (rel.startsWith('assets/')) return await send(await fetchAsset(rel));
+      for (const root of [siteRoot, BUNDLED()]) { const f = path.join(root, ...rel.split('/')); if (fs.existsSync(f) && fs.statSync(f).isFile()) return await send(f); }
       return new Response('', {status: 404});
     } catch (e) { return new Response(String(e.message || e), {status: 502}); }
   });

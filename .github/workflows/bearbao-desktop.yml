@@ -41,7 +41,7 @@ jobs:
       - run: cd desktop && npm install --no-audit --no-fund && cd .. && npm i --no-save playwright@1.57.0
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2t64 >/dev/null
       - run: xvfb-run -a -s "-screen 0 1366x820x24" node scripts/bbtest/desktop.mjs
-        env: {BEARRO_SITE: '${{ github.workspace }}/testsite', BEARRO_NOPREFETCH: '1'}
+        env: {BEARRO_SITE: '${{ github.workspace }}/testsite', BEARRO_NOPREFETCH: '1', BEARRO_DEBUG: '1'}
       - name: 截圖印在紀錄裡
         if: always()
         run: |
