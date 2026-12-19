@@ -22,6 +22,12 @@ function scan(path, text) {
     if (!p.startsWith('assets/')) add('assets/' + p);
     if (!p.includes('/')) add('build/' + p);
   }
+  for (const m3 of text.matchAll(/url\(\s*['"]?([^'")]+?)['"]?\s*\)/g)) {
+    const u = m3[1]; if (/^(data:|https?:|#)/.test(u)) continue;
+    const parts = (dir + u).split('/'), outp = [];
+    for (const s of parts) { if (s === '..') outp.pop(); else if (s && s !== '.') outp.push(s); }
+    add(outp.join('/'));
+  }
   for (const m2 of text.matchAll(new RegExp(ORIGIN.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&') + '([^"\'`\\s)]+)', 'g'))) add(m2[1]);
 }
 async function get(path) {
@@ -38,7 +44,7 @@ async function get(path) {
     } catch (e) { if (i === 3) throw e; await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
   }
 }
-['index.html', 'sw.js', 'assets/manifest.json', 'assets/maps-packed.json', 'assets/field-data.json', 'assets/mobdefs-extra.json',
+['index.html', 'sw.js', 'splash/geffen.jpg', 'splash/geffen-mask.svg', 'assets/manifest.json', 'assets/maps-packed.json', 'assets/field-data.json', 'assets/mobdefs-extra.json',
  'app-manifest.json', 'talents.html', 'legal.html', 'credits.html', 'release.json', 'favicon.ico'].forEach(add);
 async function worker() {
   while (queue.length) {
