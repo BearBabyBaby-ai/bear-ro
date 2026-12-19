@@ -38,12 +38,12 @@ out('splashState', await ev(() => ({title: document.title, load: (document.query
 await shot('splash');
 out('offline', await ev(() => ({authed: document.documentElement.classList.contains('ro-authenticated'), box: (document.querySelector('.bb-account') || {}).innerText, tabs: [...document.querySelectorAll('[data-sp-tab]')].filter(t => t.offsetParent).map(t => t.innerText)})));
 out('info', await app.evaluate(({app}) => ({name: app.getName(), data: app.getPath('userData')})));
-await page.click('#sp-play').catch(e => out('warn', 'play ' + e.message));
+await page.click('#sp-play', {timeout: 3000}).catch(() => {});
 await page.waitForTimeout(3000);
 const createBtn = page.getByRole('button', {name: /建立角色|Create character|Crear/});
 if (await createBtn.isEnabled().catch(() => false)) {
   await createBtn.click(); await page.waitForTimeout(1500);
-  await page.getByRole('button', {name: /隨機|Random|Aleatorio/}).click().catch(() => {});
+  await page.getByRole('textbox').first().fill('bbtest' + Date.now() % 10000).catch(e => out('warn', 'name ' + e.message));
   await page.waitForTimeout(500);
   await page.getByRole('button', {name: /^(建立|Create|Crear)$/}).click().catch(e => out('warn', 'create ' + e.message));
   await page.waitForTimeout(2000);
@@ -58,6 +58,7 @@ await ev(() => { const b = document.querySelector('#npc-text [data-bank="1"]'); 
 for (let i = 0; i < 40; i++) { await page.waitForTimeout(3000); if (await ev(() => !!(window.roGame && window.roGame() && window.roGame().state === 'playing'))) break; }
 await page.waitForTimeout(6000); await shot('run');
 out('run', await ev(() => window.roGame() && {state: window.roGame().state, t: window.roGame().time}));
+out('droplogLobby', await ev(() => { const b = document.getElementById('bb-droplog'); return b ? b.hidden : 'none'; }));
 out('droplog', await ev(() => { globalThis.bbDrop && globalThis.bbDrop('¡測試掉落物!', 3); const b = document.getElementById('bb-droplog'); const c = document.getElementById('lobby-chat'), rc = document.getElementById('run-chat'); return {box: !!b, lines: b ? b.querySelectorAll('.bb-dl-l').length : 0, last: b ? b.innerText.slice(-60) : '', chatHidden: [c, rc].map(x => x ? getComputedStyle(x).display : 'none'), rect: b ? JSON.stringify(b.getBoundingClientRect()) : ''}; }));
 await shot('droplog');
 // 視窗縮小（背景）10 秒，遊戲照跑

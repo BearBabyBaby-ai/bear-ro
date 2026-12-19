@@ -824,7 +824,7 @@
     function build() {
       if (box || !document.body) return;
       var st = document.createElement('style');
-      st.textContent = '#lobby-chat,#run-chat,#chat-toggle{display:none!important}#bb-droplog{position:fixed;left:10px;bottom:10px;z-index:40;width:300px;max-height:190px;display:flex;flex-direction:column;background:rgba(255,250,242,.92);border:1px solid #f0c99a;border-radius:12px;box-shadow:0 4px 14px rgba(160,90,20,.15);font-size:12px;color:#5a3a1a;pointer-events:auto}#bb-droplog .bb-dl-h{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:#ffe2c2;border-radius:12px 12px 0 0;font-weight:600}#bb-droplog .bb-dl-h button{border:0;background:none;color:#a24f0c;cursor:pointer;font:inherit;font-size:12px}#bb-droplog .bb-dl-b{overflow-y:auto;padding:4px 10px 6px;line-height:1.5}#bb-droplog .bb-dl-l small{color:#a07a55}#bb-droplog.min .bb-dl-b{display:none}';
+      st.textContent = '#lobby-chat,#run-chat,#chat-toggle{display:none!important}#bb-droplog{position:fixed;left:10px;bottom:10px;z-index:40;width:300px;max-height:190px;display:flex;flex-direction:column;background:rgba(255,250,242,.92);border:1px solid #f0c99a;border-radius:12px;box-shadow:0 4px 14px rgba(160,90,20,.15);font-size:12px;color:#5a3a1a;pointer-events:auto}#bb-droplog .bb-dl-h{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:#ffe2c2;border-radius:12px 12px 0 0;font-weight:600}#bb-droplog .bb-dl-h button{border:0;background:none;color:#a24f0c;cursor:pointer;font:inherit;font-size:12px}#bb-droplog .bb-dl-b{overflow-y:auto;padding:4px 10px 6px;line-height:1.5}#bb-droplog .bb-dl-l small{color:#a07a55}#bb-droplog.min .bb-dl-b{display:none}#bb-droplog[hidden]{display:none!important}';
       document.head.appendChild(st);
       box = document.createElement('div'); box.id = 'bb-droplog';
       box.innerHTML = '<div class="bb-dl-h"><span>物品掉落</span><span><button type="button" data-a="c">清除</button> <button type="button" data-a="m">縮小</button></span></div><div class="bb-dl-b"></div>';
@@ -847,6 +847,8 @@
         save();
       } catch (e) {}
     };
+    // 只在廣場、遠征中顯示（角色選擇、建立角色時不擋按鈕）
+    setInterval(function () { build(); if (!box) return; var on = !!(window.roCurChar && window.roCurChar()); if (box.hidden === on) box.hidden = !on; }, 1000);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
   })();
   window.bbGame = {jobTree: jobTree, search: applySearch, warehouse: whNpc, bagOverflow: bagOverflow, auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
