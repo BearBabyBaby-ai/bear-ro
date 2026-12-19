@@ -59,9 +59,18 @@ async function fetchAsset(rel, part) {
   try { await fsp.access(file); return file; } catch {}
   if (pending.has(rel)) return pending.get(rel);
   const job = (async () => {
-    const r = await net.fetch(assetUrl(rel, part));
-    if (!r.ok) throw Error('素材 ' + r.status + ' ' + rel);
-    const buf = Buffer.from(await r.arrayBuffer());
+    // 連線不穩時重試幾次（GitHub 偶爾回 502/503），不讓遊戲卡在載入
+    let buf = null, err = null;
+    for (let i = 0; i < 5 && !buf; i++) {
+      if (i) await new Promise(ok => setTimeout(ok, 400 * 2 ** i));
+      try {
+        const r = await net.fetch(assetUrl(rel, part));
+        if (r.status === 404) throw Object.assign(Error('素材 404 ' + rel), {stop: true});
+        if (!r.ok) { err = Error('素材 ' + r.status + ' ' + rel); continue; }
+        buf = Buffer.from(await r.arrayBuffer());
+      } catch (e) { err = e; if (e.stop) break; }
+    }
+    if (!buf) throw err || Error('素材下載失敗 ' + rel);
     await fsp.mkdir(path.dirname(file), {recursive: true});
     const tmp = file + '.part' + process.pid + Math.random().toString(36).slice(2);
     await fsp.writeFile(tmp, buf); await fsp.rename(tmp, file).catch(() => {});
