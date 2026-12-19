@@ -184,8 +184,8 @@ function filterBar(F) {
   <div class="bb-row">
     <select data-sel="tier"><option value="all">全部 Tier</option>${[1, 2, 3, 4, 5].map(t => `<option value="${t}"${F.tier == t ? " selected" : ""}>Tier ${t}</option>`).join("")}</select>
     <select data-sel="aff"><option value="all">全部詞綴</option>${(F.affs || []).map(a => `<option value="${esc(a)}"${F.aff === a ? " selected" : ""}>${esc(a)}</option>`).join("")}</select>
-    <select data-sel="affk"><option value="all">全部詞綴種類</option>${["有詞綴", "沒有詞綴"].map(a => `<option value="${a}"${F.affk === a ? " selected" : ""}>${a}</option>`).join("")}</select>
-    <select data-sel="sort">${[["asc", "價格低→高"], ["desc", "價格高→低"], ["new", "最新上架"]].map(([v, n]) => `<option value="${v}"${F.sort === v ? " selected" : ""}>${n}</option>`).join("")}</select>
+    <select data-sel="affk"><option value="all">全部詞綴種類</option><optgroup label="一般詞綴有">${(F.kinds || []).map(a => `<option value="${esc(a)}"${F.affk === a ? " selected" : ""}>${esc(a)}</option>`).join("")}</optgroup><optgroup label="其他"><option value="無詞綴"${F.affk === "無詞綴" ? " selected" : ""}>沒有詞綴</option></optgroup></select>
+    <select data-sel="sort">${[["asc", "價格低→高"], ["desc", "價格高→低"], ["gs", "戰力高→低"], ["up", "比身上強最多"], ["new", "最新上架"], ["end", "快結束"]].map(([v, n]) => `<option value="${v}"${F.sort === v ? " selected" : ""}>${n}</option>`).join("")}</select>
     <label class="bb-btn" style="border-radius:10px"><input type="checkbox" data-usable${F.usable ? " checked" : ""}> 只顯示我能用的</label>
   </div>`;
 }
@@ -199,8 +199,8 @@ function matches(F, e) {
     if (F.slot !== "all" && slotGroup(d.slot) !== F.slot) return false;
     if (F.qual !== "all" && String(e.item.quality || 0) !== F.qual) return false;
     if (F.tier !== "all" && String(e.item.tier || 1) !== String(F.tier)) return false;
-    if (F.affk === "有詞綴" && !(e.item.affixes || []).length) return false;
-    if (F.affk === "沒有詞綴" && (e.item.affixes || []).length) return false;
+    if (F.affk === "無詞綴" && (e.item.affixes || []).length) return false;
+    if (F.affk !== "all" && F.affk !== "無詞綴" && !e.affs.some(a => affKind(a) === F.affk)) return false;
     if (F.aff !== "all" && !e.affs.includes(F.aff)) return false;
     if (F.usable) { const c = curChar(); if (c && !G().Ao(c, d)) return false; }
   } else if (F.slot !== "all" || F.qual !== "all" || F.tier !== "all" || F.aff !== "all" || F.affk !== "all") return false;
@@ -217,13 +217,26 @@ const newF = () => ({q: "", cat: "all", slot: "all", qual: "all", tier: "all", a
 
 // ---------- 拍賣所 ----------
 const AUC_N = 360;
+const STAT = {STR: "力量", AGI: "敏捷", VIT: "體力", INT: "智力", DEX: "靈巧", LUK: "幸運"};
+function affKind(a) { let t = String(a).replace(/[★☆]/g, "").replace(/[+\-−]?\d+(\.\d+)?%?/g, "").replace(/\s+/g, " ").trim(); t = STAT[t.toUpperCase()] || t; return t.replace(/^[:：、,\s]+|[:：、,\s]+$/g, ""); }
+function kindsOf(entries) { const k = new Set(); entries.forEach(e => e.affs.forEach(a => { const x = affKind(a); if (x) k.add(x); })); const order = Object.values(STAT); return [...k].sort((a, b) => { const ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, "zh-Hant"); }); }
+function equippedGs() { const c = curChar(), m = {}; if (!c) return m; const inv = stash().inventory; for (const uid of Object.values(c.equipped || {})) { const it = inv.find(i => i.uid === uid); if (!it) continue; const sl = (G().Ae[it.itemId] || {}).slot; const v = gsItem(it); m[sl] = m[sl] === undefined ? v : Math.min(m[sl], v); } return m; }
+function gain(e, eq) { if (e.kind !== "gear") return -1e9; const sl = (G().Ae[e.item.itemId] || {}).slot; return gsItem(e.item) - (eq[sl] || 0); }
+function endOf(e) { if (e.sellAt) return e.sellAt; if (e.ends) return e.ends; let h = 0; for (const ch of String(e.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; const m = /^a(\d{4}-\d{2}-\d{2})/.exec(String(e.id)); const d0 = new Date((m ? m[1] : today()) + "T00:00:00+08:00").getTime(); return d0 + 24 * 3600e3 + (h % (24 * 60)) * 60e3; }
+function leftText(t) { const m = Math.max(0, Math.round((t - Date.now()) / 60e3)); return m >= 60 ? `剩 ${Math.floor(m / 60)} 小時 ${m % 60} 分` : `剩 ${m} 分`; }
+function sortEntries(list, F) {
+  const gsOf = e => e.kind === "gear" ? gsItem(e.item) : gsCard(e.card);
+  const eq = F.sort === "up" ? equippedGs() : null;
+  const f = {desc: (a, b) => b.price - a.price, gs: (a, b) => gsOf(b) - gsOf(a), up: (a, b) => gain(b, eq) - gain(a, eq), new: (a, b) => String(b.id).localeCompare(String(a.id)), end: (a, b) => endOf(a) - endOf(b)}[F.sort] || ((a, b) => a.price - b.price);
+  return list.sort(f);
+}
 function today() { const d = new Date(Date.now() + 8 * 3600e3); return d.toISOString().slice(0, 10); }
 function rng(seed) { let h = 2166136261; for (const ch of seed) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
 function genAuction() {
   const g = G(), day = today(); if (data.auc.day === day && data.auc.list.length) return;
   const r = rng("bearbao-auc-" + day), gearIds = Object.values(g.Ae).filter(d => !d.starter).map(d => d.id), cardIds = Object.keys(g.Zt).map(Number);
   const jobs = ["swordsman", "mage", "archer", "acolyte", "thief", "merchant"], names = ["阿光", "小美", "波利獵人", "金苔蘚", "米勒", "凱特", "露娜", "雷歐", "小熊", "阿呆", "風之子", "夜貓"];
-  const list = [];
+  const list = (data.auc.list || []).filter(l => !l.bought && endOf(l) > Date.now());
   for (let i = 0; i < AUC_N; i++) {
     const who = names[Math.floor(r() * names.length)];
     if (r() < 0.75) {
@@ -256,13 +269,13 @@ async function auction() {
   const draw = (keepFocus) => {
     const s = stash();
     let entries;
-    if (aucTab === "browse") entries = data.auc.list.filter(l => !l.bought).map(aucEntry);
+    if (aucTab === "browse") entries = data.auc.list.filter(l => !l.bought && endOf(l) > Date.now()).map(aucEntry);
     else if (aucTab === "sell") entries = s.inventory.filter(i => !i.owner && !anyEquipped(i.uid)).map(it => { let base = 100; try { base = G().Kd(it) || 100; } catch {} return {id: it.uid, kind: "gear", item: it, price: base * 5, name: itemName(it), affs: affList(it), icon: G().Ee(it.itemId)}; })
       .concat(Object.entries(s.cards || {}).filter(([, n]) => n > 0).map(([id, n]) => { let base = 200; try { base = G().Vd(+id) || 200; } catch {} return {id: "c" + id, kind: "card", card: +id, qty: n, price: base * 5, name: G().jt(+id), affs: [], icon: G().menuCard(+id)}; }));
     else entries = data.auc.mine.map(m => m.kind === "card" ? {...m, name: G().jt(m.card), affs: [], icon: G().menuCard(m.card)} : {...m, name: itemName(m.item), affs: affList(m.item), icon: G().Ee(m.item.itemId)});
-    const allAffs = new Set(); entries.forEach(e => e.affs.forEach(a => allAffs.add(a))); aucF.affs = [...allAffs].sort();
+    const allAffs = new Set(); entries.forEach(e => e.affs.forEach(a => allAffs.add(a))); aucF.affs = [...allAffs].sort(); aucF.kinds = kindsOf(entries);
     let shown = entries.filter(e => matches(aucF, e));
-    shown.sort((a, b) => aucF.sort === "desc" ? b.price - a.price : aucF.sort === "new" ? String(b.id).localeCompare(String(a.id)) : a.price - b.price);
+    sortEntries(shown, aucF);
     const per = 120, pages = Math.max(1, Math.ceil(shown.length / per)); if (aucPage >= pages) aucPage = 0;
     const view = shown.slice(aucPage * per, aucPage * per + per);
     const tabs = [["browse", "瀏覽"], ["sell", "上架"], ["mine", "我的拍賣"]].map(([v, n]) => `<button class="bb-btn${aucTab === v ? " on" : ""}" data-tab="${v}">${n}</button>`).join("");
@@ -276,7 +289,7 @@ async function auction() {
       if (aucTab === "browse") act = `<button class="bb-btn p" data-buy="${e.id}"${(s.kafra || 0) < e.price ? " disabled" : ""}>買</button>`;
       else if (aucTab === "sell") act = `<input type="number" min="1" value="${Math.round(e.price)}" data-price="${e.id}" style="width:96px"><button class="bb-btn p" data-sell="${e.id}">上架</button>`;
       else act = e.sold ? `<b style="color:#2f9e44">已售出</b>` : `<button class="bb-btn" data-cancel="${e.id}">下架</button>`;
-      return `<div class="bb-it"><img src="${e.icon}" alt="" data-tip="${tipKey}"><div class="nm" data-tip="${tipKey}"><b style="color:${color}">${esc(e.name)}</b><span class="bb-gsb">GS ${fmt(gs)}</span>${tagOf(e.kind === "gear" ? e.item.itemId : 0, e.kind === "card" ? e.card : 0)}${fx}<small>${sub}${aucTab === "browse" ? " · 賣家 " + esc(e.who) : ""}</small></div><div class="pr">${aucTab === "sell" ? "" : fmt(e.price) + " 點<br>"}${act}</div></div>`;
+      return `<div class="bb-it"><img src="${e.icon}" alt="" data-tip="${tipKey}"><div class="nm" data-tip="${tipKey}"><b style="color:${color}">${esc(e.name)}</b><span class="bb-gsb">GS ${fmt(gs)}</span>${tagOf(e.kind === "gear" ? e.item.itemId : 0, e.kind === "card" ? e.card : 0)}${fx}<small>${sub}${aucTab === "browse" ? " · 賣家 " + esc(e.who) + " · " + leftText(endOf(e)) : aucTab === "mine" && !e.sold ? " · " + leftText(endOf(e)) : ""}</small></div><div class="pr">${aucTab === "sell" ? "" : fmt(e.price) + " 點<br>"}${act}</div></div>`;
     };
     const pager = pages > 1 ? `<div class="bb-row"><button class="bb-btn" data-pg="-1"${aucPage ? "" : " disabled"}>上一頁</button><span class="bb-note">第 ${aucPage + 1} / ${pages} 頁</span><button class="bb-btn" data-pg="1"${aucPage < pages - 1 ? "" : " disabled"}>下一頁</button></div>` : "";
     body.innerHTML = `<div class="bb-kafra">卡普拉點數 <b>${fmt(s.kafra)}</b></div><div class="bb-row">${tabs}</div>${filterBar(aucF)}
@@ -322,8 +335,8 @@ async function warehouse() {
     const bag = s.inventory.filter(i => !i.owner);
     const ent = it => ({id: it.uid, kind: "gear", item: it, price: 0, name: itemName(it), affs: affList(it), icon: G().Ee(it.itemId)});
     const pe = page.map(ent), be = bag.filter(i => !anyEquipped(i.uid)).map(ent);
-    const allAffs = new Set(); pe.concat(be).forEach(e => e.affs.forEach(a => allAffs.add(a))); whF.affs = [...allAffs].sort();
-    const ps = pe.filter(e => matches(whF, e)), bs = be.filter(e => matches(whF, e));
+    const allAffs = new Set(); pe.concat(be).forEach(e => e.affs.forEach(a => allAffs.add(a))); whF.affs = [...allAffs].sort(); whF.kinds = kindsOf(pe.concat(be));
+    const ps = sortEntries(pe.filter(e => matches(whF, e)), whF), bs = sortEntries(be.filter(e => matches(whF, e)), whF);
     const opts = Array.from({length: WH_PAGES}, (_, i) => i + 1).map(p => `<option value="${p}"${p === whPage ? " selected" : ""}>第 ${p} 頁（${(data.wh.pages[p] || []).length} / ${WH_PAGE}）</option>`).join("");
     const row = (e, act) => { const q = e.item.quality || 0; return `<div class="bb-it"><img src="${e.icon}" alt="" data-tip="${e.id}"><div class="nm" data-tip="${e.id}"><b style="color:${QC[q]}">${esc(e.name)}</b><span class="bb-gsb">GS ${fmt(gsItem(e.item))}</span>${tagOf(e.item.itemId, 0)}<small>${QN[q]} · Tier ${e.item.tier || 1}${e.affs.length ? " · " + esc(e.affs.slice(0, 2).join("、")) : ""}</small></div><div class="pr">${act}</div></div>`; };
     body.innerHTML = `<div class="bb-row"><select data-page>${opts}</select><span class="bb-note">倉庫共 ${fmt(total)} / ${fmt(WH_PAGES * WH_PAGE)} 格　背包 ${fmt(bag.length)} / ${BAG_MAX} 格</span>
@@ -413,8 +426,23 @@ globalThis.bbPlazaNpcs = plaza => {
   if (!plaza || typeof plaza.addNpc !== "function") return;
   const have = new Set((plaza.npcs || []).map(n => n.id));
   if (!have.has("bb_auction")) plaza.addNpc("bb_auction", "npc_noble", "拍賣商人", "和拍賣商人交談", -560, 470, 1, () => auction());
-  if (!have.has("bb_jobmaster")) plaza.addNpc("bb_jobmaster", "npc_bishop", "職業大師", "和職業大師交談", -330, 860, 0, () => jobTree());
+  if (!have.has("bb_jobmaster")) plaza.addNpc("bb_jobmaster", "npc_bishop", "職業大師", "和職業大師交談", -330, 860, 0, () => jobMaster());
 };
+function jobMaster() {
+  const c = curChar(); if (!c) return;
+  const g = G(), j = g._e[c.advancedJob] || g._e[c.job];
+  let jn = c.job; try { jn = g.La(j, c.look?.gender || "m"); } catch {}
+  const adv = c.advancedJob ? (glastAdvancement({job: c.job, look: c.look || {gender: "m"}})?.zh || "") : "";
+  const body = dlg("職業大師", `<p style="font-size:16px;margin:4px 0 10px">你現在是 <b>${esc(adv || jn)}</b>。</p>
+<p class="bb-note">換專精會退回這個職業天賦樹的所有點數，再到天賦頁重新選一條專精。費用與確認照遊戲原本的規則（卡普拉點數）。</p>
+<div class="bb-row" style="justify-content:flex-end;margin-top:12px"><button class="bb-btn" data-tree>看職業樹</button><button class="bb-btn p" data-spec>換專精</button></div>`);
+  body.querySelector("[data-tree]").onclick = () => jobTree();
+  body.querySelector("[data-spec]").onclick = () => {
+    close(); document.getElementById("lobby-char")?.click();
+    setTimeout(() => { document.querySelector('#charpanel [data-tab="talents"]')?.click();
+      setTimeout(() => { const b = document.getElementById("cp-spec-reset"); if (!b || b.disabled || b.offsetParent === null) toast("還沒有選專精，到天賦頁按「專精於…」就能選"); else b.click(); }, 300); }, 300);
+  };
+}
 let busy = false;
 const mo = new MutationObserver(() => { if (busy) return; busy = true; setTimeout(() => { busy = false; try { buttons(); diffNums(); bagCount(); } catch (e) { console.warn("熊寶功能", e); } }, 250); });
 mo.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});

@@ -20,6 +20,7 @@ await page.click('#btn-create').catch(e => out('warn', 'create ' + e.message)); 
 await page.fill('#cc-name', 'bbtest').catch(e => out('warn', 'name ' + e.message));
 await page.click('#cc-ok').catch(e => out('warn', 'ok ' + e.message)); await page.waitForTimeout(2500);
 await shot('charselect');
+out('vendorBtn', await ev(() => { const b = document.getElementById('btn-vendor'); return b ? getComputedStyle(b).display : 'none-el'; }));
 out('saveButtons', await vis('#save-copy-code,#save-paste-code,#save-export,#save-import,#save-history'));
 out('jobBtn', await vis('#bb-jobtree-btn'));
 await page.click('#bb-jobtree-btn').catch(e => out('warn', 'jobtree ' + e.message));
@@ -56,6 +57,14 @@ await ev(() => document.querySelector('#bb-dlg [data-x]')?.click());
 // 拍賣
 await ev(() => globalThis.bbExtra.auction()); await page.waitForTimeout(2500); await shot('auction');
 out('auction', await ev(() => ({chips: [...document.querySelectorAll('#bb-dlg [data-f]')].map(b => b.innerText.trim()), selects: [...document.querySelectorAll('#bb-dlg [data-sel]')].map(s => s.options[0].text), usable: !!document.querySelector('#bb-dlg [data-usable]'), rows: document.querySelectorAll('#bb-dlg .bb-it').length, note: document.querySelector('#bb-dlg .bb-note')?.innerText, tags: document.querySelectorAll('#bb-dlg .bb-tag').length})));
+out('aucSorts', await ev(() => [...document.querySelectorAll('#bb-dlg [data-sel="sort"] option')].map(o => o.text)));
+out('aucKinds', await ev(() => [...document.querySelectorAll('#bb-dlg [data-sel="affk"] option')].map(o => o.text)));
+for (const v of ['gs', 'up', 'end']) { await ev(v => { const s = document.querySelector('#bb-dlg [data-sel="sort"]'); s.value = v; s.dispatchEvent(new Event('change')); }, v); await page.waitForTimeout(700);
+  out('sort_' + v, await ev(() => [...document.querySelectorAll('#bb-dlg .bb-it')].slice(0, 5).map(x => x.querySelector('.bb-gsb')?.innerText + ' ' + (x.querySelector('small')?.innerText.match(/剩.*/)?.[0] || '')))); }
+await ev(() => { const s = document.querySelector('#bb-dlg [data-sel="affk"]'); s.value = '力量'; s.dispatchEvent(new Event('change')); }); await page.waitForTimeout(700);
+out('kindStr', await ev(() => ({note: document.querySelector('#bb-dlg .bb-note')?.innerText, first: [...document.querySelectorAll('#bb-dlg .bb-it small')].slice(0, 3).map(x => x.innerText)})));
+await shot('auction-kind');
+await ev(() => { const s = document.querySelector('#bb-dlg [data-sel="affk"]'); s.value = 'all'; s.dispatchEvent(new Event('change')); const t = document.querySelector('#bb-dlg [data-sel="sort"]'); t.value = 'asc'; t.dispatchEvent(new Event('change')); }); await page.waitForTimeout(700);
 out('aucGs', await ev(() => ({rows: document.querySelectorAll('#bb-dlg .bb-it').length, gs: document.querySelectorAll('#bb-dlg .bb-it .bb-gsb').length, sample: [...document.querySelectorAll('#bb-dlg .bb-it .bb-gsb')].slice(0, 4).map(x => x.innerText)})));
 await ev(() => document.querySelector('#bb-dlg [data-f="cat"][data-v="card"]')?.click()); await page.waitForTimeout(800);
 out('aucCards', await ev(() => ({rows: document.querySelectorAll('#bb-dlg .bb-it').length, gs: document.querySelectorAll('#bb-dlg .bb-it .bb-gsb').length, fx: document.querySelectorAll('#bb-dlg .bb-it .fx').length, empty: [...document.querySelectorAll('#bb-dlg .bb-it .fx')].filter(x => !x.innerText.trim()).length, sample: [...document.querySelectorAll('#bb-dlg .bb-it .nm')].slice(0, 3).map(x => x.innerText.replace(/\n/g, ' | '))})));
@@ -73,7 +82,8 @@ out('tip', await ev(() => { const t = document.getElementById('bb-tip'); return 
 await ev(() => document.querySelector('#bb-dlg [data-x]')?.click());
 out('npcs', await ev(() => { const g = globalThis.bbG; const p = g.plaza && g.plaza(); return p ? p.npcs.filter(n => n.id.startsWith('bb_')).map(n => n.name) : 'no plaza'; }));
 await ev(() => { const p = globalThis.bbG.plaza(); p.npcs.find(n => n.id === 'bb_jobmaster')?.onTalk(); }); await page.waitForTimeout(800);
-out('jobmasterDlg', await ev(() => document.querySelector('#bb-dlg .bb-head')?.innerText));
+out('jobmasterDlg', await ev(() => document.querySelector('#bb-dlg')?.innerText.slice(0, 200)));
+await shot('jobmaster');
 await ev(() => document.querySelector('#bb-dlg [data-x]')?.click());
 await ev(() => { const p = globalThis.bbG.plaza(); p.npcs.find(n => n.id === 'bb_auction')?.onTalk(); }); await page.waitForTimeout(800);
 out('auctionNpcDlg', await ev(() => document.querySelector('#bb-dlg .bb-head')?.innerText));

@@ -34,3 +34,5 @@ html.ro-authenticated .sp-tabs{display:none!important}
 html:not(.ro-authenticated) #splash [data-sp-pane="guest"]{display:none!important}
 /* 拿掉存檔碼、匯出匯入存檔、存檔紀錄 */
 #save-code-actions,#save-copy-code,#save-paste-code,#save-export,#save-import,#save-history{display:none!important}
+/* 角色選擇頁拿掉礦石商人按鈕（廣場的礦石商人照舊） */
+#btn-vendor{display:none!important}
