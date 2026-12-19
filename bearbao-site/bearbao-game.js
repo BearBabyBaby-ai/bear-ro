@@ -271,7 +271,7 @@
   }
 
   // ================= 幸運商人：樂透 =================
-  var LT_PRICE = 1000, LT_MAX = 100, LT_BASE = 10000000, LT_N = 52, LT_PICK = 6;
+  var LT_PRICE = 1000, LT_MAX = 10000, LT_BATCH = 100, LT_BASE = 10000000, LT_N = 52, LT_PICK = 6;
   var LT_SHARE = [1 / 3, 1 / 7, 5 / 21, 2 / 7]; // 頭獎(6)、貳獎(5)、參獎(4)、肆獎(3)
   var LT_NAMES = ['頭獎（中 6 個）', '貳獎（中 5 個）', '參獎（中 4 個）', '肆獎（中 3 個）'];
   function aiNames() { var a = []; try { (window.__roNpc && window.__roNpc.npcs || []).forEach(function (n) { if (n && n.name) a.push(n.name); }); } catch (e) {} if (!a.length) a = ['阿晴', '凜冬', 'Kuro', '小海豹', '老K']; return a; }
@@ -279,6 +279,8 @@
   function aiTickets(date) { var names = aiNames(), out = []; names.forEach(function (n) { var r = rng('lt-ai:' + date + ':' + n), k = 20 + Math.floor(r() * 81); for (var i = 0; i < k; i++) out.push({who: n, nums: pick6(r)}); }); return out; }
   function winNums(date) { return pick6(rng('lt-draw:' + date + ':bearbao')); }
   function ltDay(g, date) { g.lt = g.lt || {}; g.lt.days = g.lt.days || {}; return g.lt.days[date] = g.lt.days[date] || {mine: []}; }
+  function myCount(day) { var n = (day.mine || []).length; (day.batches || []).forEach(function (b) { n += b.n; }); return n; }
+  function myTickets(date, day) { var out = (day.mine || []).slice(); (day.batches || []).forEach(function (b) { var r = rng('lt-me:' + date + ':' + b.seed); for (var i = 0; i < b.n; i++) out.push(pick6(r)); }); return out; }
   function matchN(a, b) { var n = 0; a.forEach(function (x) { if (b.indexOf(x) >= 0) n++; }); return n; }
   // 把開過獎的日子依序結算（AI 也會參與）；沒人中的獎金累積到下一天
   function ltSettle() {
@@ -290,13 +292,14 @@
       while (guard++ < 400) {
         if (twAt(d, 21, 0) > now) break;
         var day = g.lt.days[d] || {mine: []}, carry = g.lt.carry || [0, 0, 0, 0], ai = aiTickets(d), w = winNums(d);
-        var all = ai.map(function (t) { return t.nums; }).concat(day.mine), sold = all.length * LT_PRICE;
+        var mine = myTickets(d, day), sold = (ai.length + mine.length) * LT_PRICE;
         var pool = Math.floor(sold * 0.9) + LT_BASE, wins = [0, 0, 0, 0], myWin = [0, 0, 0, 0];
-        all.forEach(function (t, i) { var m = matchN(t, w); if (m >= 3) { wins[6 - m]++; if (i >= ai.length) myWin[6 - m]++; } });
+        ai.forEach(function (t) { var m = matchN(t.nums, w); if (m >= 3) wins[6 - m]++; });
+        mine.forEach(function (t) { var m = matchN(t, w); if (m >= 3) { wins[6 - m]++; myWin[6 - m]++; } });
         var prize = [0, 0, 0, 0], next = [0, 0, 0, 0];
         for (var k = 0; k < 4; k++) { var amt = Math.floor(pool * LT_SHARE[k]) + (carry[k] || 0); if (wins[k]) prize[k] = Math.floor(amt / wins[k]); else next[k] = amt; }
         var got = 0; for (k = 0; k < 4; k++) got += myWin[k] * prize[k];
-        if (day.mine.length || got) { day.win = w; day.pool = pool; day.prize = prize; day.wins = wins; day.myWin = myWin; day.got = got; g.lt.days[d] = day; }
+        if (mine.length || got) { day.count = mine.length; day.win = w; day.pool = pool; day.prize = prize; day.wins = wins; day.myWin = myWin; day.got = got; g.lt.days[d] = day; }
         g.lt.carry = next; g.lt.settledTo = d; gained += got;
         d = addDays(d, 1);
       }
@@ -305,45 +308,42 @@
       return gained;
     });
   }
-  var ltPend = [], ltSel = [];
+  var ltSel = [];
   function lottoTab() {
     var gained = ltSettle(); if (gained) addKafra(gained);
     var g = G(), today = twDate(), now = Date.now(), cut = twAt(today, 20, 30), draw = twAt(today, 21, 0);
-    var day = (g.lt && g.lt.days && g.lt.days[today]) || {mine: []}, selling = now < cut, left = LT_MAX - day.mine.length;
-    var ai = aiTickets(today), sold = (ai.length + day.mine.length) * LT_PRICE, pool = Math.floor(sold * 0.9) + LT_BASE, carry = (g.lt && g.lt.carry) || [0, 0, 0, 0];
+    var day = (g.lt && g.lt.days && g.lt.days[today]) || {mine: []}, selling = now < cut, bought = myCount(day), left = LT_MAX - bought;
+    var ai = aiTickets(today), sold = (ai.length + bought) * LT_PRICE, pool = Math.floor(sold * 0.9) + LT_BASE, carry = (g.lt && g.lt.carry) || [0, 0, 0, 0];
     var sec = Math.max(0, Math.floor((cut - now) / 1000)), cd = Math.floor(sec / 3600) + ':' + String(Math.floor(sec / 60) % 60).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
     var state = selling ? '販售中' : (now < draw ? '已截止，21:00 開獎' : '已開獎');
     var html = luckyHead('lotto') + (gained ? '<div class="bb-card ok">樂透中獎，已入帳 ' + fmt(gained) + ' 卡普拉點數</div>' : '') +
-      '<div class="bb-card">今日樂透 <b>' + today + '</b>　' + state + '<br>截止 20:30　開獎 21:00' + (selling ? '　截止倒數 <b>' + cd + '</b>' : '') + '<br>票價 <b>1,000</b> 卡普拉點　每人每天上限 <b>100</b> 張　今天還能買 <b>' + left + '</b> 張　<span class="mut">卡普拉點數 ' + fmt(kafra()) + '</span></div>' +
+      '<div class="bb-card">今日樂透 <b>' + today + '</b>　' + state + '<br>截止 20:30　開獎 21:00' + (selling ? '　截止倒數 <b>' + cd + '</b>' : '') + '<br>票價 <b>1,000</b> 卡普拉點　每人每天上限 <b>10,000</b> 張　今天已買 <b>' + fmt(bought) + '</b> 張、還能買 <b>' + fmt(left) + '</b> 張　<span class="mut">卡普拉點數 ' + fmt(kafra()) + '</span></div>' +
       '<div class="bb-card">彩池 <span class="big">' + fmt(pool) + '</span><div class="mut">彩池 = 當日銷售額的 90% + 每日起始獎金 10,000,000（AI 冒險者也會買：今天 ' + fmt(ai.length) + ' 張）</div>' +
       '<table><tr><th>獎別</th><th>預估總額</th></tr>' + LT_NAMES.map(function (n, k) { return '<tr><td>' + n + '</td><td class="num">' + fmt(Math.floor(pool * LT_SHARE[k]) + (carry[k] || 0)) + '</td></tr>'; }).join('') + '</table>' +
       '<div class="mut">累積：' + LT_NAMES.map(function (n, k) { return n.slice(0, 2) + ' ' + fmt(carry[k] || 0); }).join('，') + '</div></div>';
     if (selling) {
       var balls = ''; for (var i = 1; i <= LT_N; i++) balls += '<span class="ball' + (ltSel.indexOf(i) >= 0 ? ' on' : '') + '" data-n="' + i + '">' + String(i).padStart(2, '0') + '</span>';
-      html += '<div class="bb-card">選號 已選 <b>' + ltSel.length + ' / 6</b><div>' + balls + '</div><div class="row"><button class="bb-b" data-rand>隨機選號</button><button class="bb-b" data-clr>清除</button><button class="bb-b p" data-add' + (ltSel.length === 6 ? '' : ' disabled') + '>加到待買清單</button></div>' +
-        '<div>待買清單 ' + ltPend.length + ' 張（' + fmt(ltPend.length * LT_PRICE) + ' 點）' + ltPend.map(function (t, i) { return '<div>' + t.map(function (x) { return String(x).padStart(2, '0'); }).join(' ') + ' <button class="bb-b" data-del="' + i + '">移除</button></div>'; }).join('') + '</div>' +
-        '<div class="row"><button class="bb-b" data-r10>隨機 10 張加到清單</button><button class="bb-b p" data-buy' + (ltPend.length && ltPend.length <= left ? '' : ' disabled') + '>購買</button></div></div>';
+      html += '<div class="bb-card">選號 已選 <b>' + ltSel.length + ' / 6</b><div>' + balls + '</div><div class="row"><button class="bb-b" data-rand>隨機選號</button><button class="bb-b" data-clr>清除</button><button class="bb-b p" data-one' + (ltSel.length === 6 && left >= 1 ? '' : ' disabled') + '>購買這組（1 張）</button></div>' +
+        '<div class="row"><button class="bb-b p" data-b100' + (left >= LT_BATCH ? '' : ' disabled') + '>批次隨機購買 100 張（100,000 點）</button><span class="mut">號碼不列出，開獎時直接顯示中獎結果</span></div></div>';
     }
     var days = g.lt && g.lt.days ? Object.keys(g.lt.days).sort().reverse() : [];
     html += '<div class="mut">我的彩券</div><table><tr><th>日期</th><th>張數</th><th>開獎號碼</th><th>中獎</th><th>拿到</th></tr>' +
-      (days.length ? days.map(function (d) { var x = g.lt.days[d]; return '<tr><td>' + d + '</td><td class="num">' + x.mine.length + '</td><td>' + (x.win ? x.win.map(function (n) { return String(n).padStart(2, '0'); }).join(' ') : '尚未開獎') + '</td><td>' + (x.myWin ? x.myWin.map(function (n, k) { return n ? LT_NAMES[k].slice(0, 2) + '×' + n : ''; }).filter(Boolean).join('、') || '沒中' : '') + '</td><td class="num">' + (x.got != null ? fmt(x.got) : '') + '</td></tr>'; }).join('') : '<tr><td colspan="5" class="mut">還沒有買過</td></tr>') + '</table>';
+      (days.length ? days.map(function (d) { var x = g.lt.days[d]; return '<tr><td>' + d + '</td><td class="num">' + fmt(x.count != null ? x.count : myCount(x)) + '</td><td>' + (x.win ? x.win.map(function (n) { return String(n).padStart(2, '0'); }).join(' ') : '尚未開獎') + '</td><td>' + (x.myWin ? x.myWin.map(function (n, k) { return n ? LT_NAMES[k].slice(0, 2) + '×' + n : ''; }).filter(Boolean).join('、') || '沒中' : '') + '</td><td class="num">' + (x.got != null ? fmt(x.got) : '') + '</td></tr>'; }).join('') : '<tr><td colspan="5" class="mut">還沒有買過</td></tr>') + '</table>';
     var w = dlg('幸運商人', html, []); bindLuckyTabs(w);
     w.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { var n = +b.dataset.n, i = ltSel.indexOf(n); if (i >= 0) ltSel.splice(i, 1); else if (ltSel.length < 6) ltSel.push(n); lottoTab(); }; });
     var q = function (s) { return w.querySelector(s); };
     if (q('[data-rand]')) q('[data-rand]').onclick = function () { ltSel = pick6(Math.random); lottoTab(); };
     if (q('[data-clr]')) q('[data-clr]').onclick = function () { ltSel = []; lottoTab(); };
-    if (q('[data-add]')) q('[data-add]').onclick = function () { if (ltSel.length === 6) { ltPend.push(ltSel.slice().sort(function (a, b) { return a - b; })); ltSel = []; } lottoTab(); };
-    if (q('[data-r10]')) q('[data-r10]').onclick = function () { for (var i = 0; i < 10; i++) ltPend.push(pick6(Math.random)); lottoTab(); };
-    w.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { ltPend.splice(+b.dataset.del, 1); lottoTab(); }; });
-    if (q('[data-buy]')) q('[data-buy]').onclick = function () {
-      var t = twDate(); if (Date.now() >= twAt(t, 20, 30)) { lottoTab(); return; }
-      var cnt = ltPend.length, have = (((G().lt || {}).days || {})[t] || {mine: []}).mine.length;
-      if (!cnt || have + cnt > LT_MAX) { alertIn('每人每天最多 100 張'); return; }
+    function buy(list, batch) {
+      var t2 = twDate(); if (Date.now() >= twAt(t2, 20, 30)) { lottoTab(); return; }
+      var cnt = batch ? batch : list.length, have = myCount((((G().lt || {}).days || {})[t2]) || {});
+      if (!cnt || have + cnt > LT_MAX) { alertIn('每人每天最多 10,000 張'); return; }
       if (!addKafra(-cnt * LT_PRICE)) { alertIn('卡普拉點數不夠'); return; }
-      var buy = ltPend.slice(); ltPend = [];
-      upd(function (g) { var d = ltDay(g, t); d.mine = d.mine.concat(buy); if (!g.lt.start) g.lt.start = t; });
-      lottoTab();
-    };
+      upd(function (g) { var d = ltDay(g, t2); if (batch) { d.batches = d.batches || []; d.batches.push({seed: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), n: batch}); } else d.mine = (d.mine || []).concat(list); if (!g.lt.start) g.lt.start = t2; });
+      lottoTab(); var b = body(); if (b) { var p = document.createElement('div'); p.className = 'bb-card ok'; p.textContent = '已購買 ' + cnt + ' 張，花了 ' + fmt(cnt * LT_PRICE) + ' 點'; b.insertBefore(p, b.children[1] || null); }
+    }
+    if (q('[data-one]')) q('[data-one]').onclick = function () { if (ltSel.length !== 6) return; var s = ltSel.slice().sort(function (a, b) { return a - b; }); ltSel = []; buy([s], 0); };
+    if (q('[data-b100]')) q('[data-b100]').onclick = function () { buy(null, LT_BATCH); };
   }
 
   // ================= 拍賣商人 + AI 冒險者 =================

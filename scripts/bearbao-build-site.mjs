@@ -68,6 +68,8 @@ await bbPatchFile(/^soul_linker-.*\.js$/, js => {
   js = bbRep(js, '技能格 6', /const (\w+)=0x4;function (\w+)\((\w+)=0x1\)\{return \3>=0x2\?\1\+0x1:\1;\}/, (m, a, f, r) => `const ${a}=0x6;function ${f}(${r}=0x1){return ${r}>=0x2?${a}+0x1:${a};}`);
   // 卡片資料給卡片合成師用
   js = bbRep(js, '卡片資料', /(,(\w+)=\{\};)(function (\w+)\(\w+,\w+,\w+,\w+,\w+\)\{\2\[\w+\]=\{'id':)/, '$1globalThis.bbCardDefs=$2;globalThis.bbCardDe=(...a)=>$4(...a);$3');
+  // 素質上限改為無上限（熊寶 12/19）
+  js = bbRep(js, '素質無上限', /const (\w+)=0x1,(\w+)=0x63,(\w+)=0x30;/, 'const $1=0x1,$2=0x3b9aca00,$3=0x30;');
   // 轉生額外素質點
   js = bbRep(js, '轉生素質點', /function (\w+)\((\w+),(\w+)\)\{return (\w+)\(\2\)-(\w+)\['reduce'\]/, (m, f, l, s, d, h) => `function ${f}(${l},${s}){return ${d}(${l})+(globalThis.bbStatBonus?globalThis.bbStatBonus():0)-${h}['reduce']`);
   return js;

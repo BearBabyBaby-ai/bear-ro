@@ -52,9 +52,20 @@ await ev(() => document.querySelector('#bb-dlg [data-go]').click()); await page.
 await ev(() => document.querySelector('#bb-dlg [data-h="1"]').click()); await page.waitForTimeout(400); await shot('rps-play');
 out('rps', await ev(() => document.querySelector('#bb-dlg .bb-bd').textContent.slice(0, 500)));
 await ev(() => window.bbGame.lucky('lotto')); await page.waitForTimeout(500);
-await ev(() => document.querySelector('#bb-dlg [data-r10]') && document.querySelector('#bb-dlg [data-r10]').click()); await page.waitForTimeout(300);
-await ev(() => document.querySelector('#bb-dlg [data-buy]') && document.querySelector('#bb-dlg [data-buy]').click()); await page.waitForTimeout(500); await shot('lotto');
+await ev(() => document.querySelector('#bb-dlg [data-b100]').click()); await page.waitForTimeout(500);
+await ev(() => document.querySelector('#bb-dlg [data-rand]').click()); await page.waitForTimeout(300);
+await ev(() => document.querySelector('#bb-dlg [data-one]').click()); await page.waitForTimeout(500); await shot('lotto');
+out('lottoSettle', await ev(() => { const g = JSON.parse(localStorage.getItem('bearbao-game.v1')); const t = Object.keys(g.lt.days)[0]; const d = g.lt.days[t]; const gl = JSON.parse(JSON.stringify(g)); gl.lt.days[t]; return {stored: JSON.stringify(d).length, batches: (d.batches||[]).length, mine: (d.mine||[]).length}; }));
 out('lotto', await ev(() => document.querySelector('#bb-dlg .bb-bd').textContent.slice(0, 900)));
+// 樂透：模擬昨天買了 1,000 張，看開獎結算
+out('lottoDraw', await ev(() => { const g = JSON.parse(localStorage.getItem('bearbao-game.v1')); const y = new Date(Date.now() + 8 * 3600e3 - 864e5).toISOString().slice(0, 10); g.lt.start = y; delete g.lt.settledTo; g.lt.days[y] = {mine: [], batches: [{seed: 'test', n: 1000}]}; localStorage.setItem('bearbao-game.v1', JSON.stringify(g)); window.bbGame.lucky('lotto'); const rows = [...document.querySelectorAll('#bb-dlg table')].pop().innerText; return rows.slice(0, 400); }));
+await page.waitForTimeout(400); await shot('lotto-draw');
+// 素質無上限：Lv 99 角色把 STR 設 150 看角色面板
+await ev(() => { const c = window.roCharById(window.roCurChar()); window.bbAcc.fresh(c); c.level = 99; c.stats.str = 150; window.bbAcc.save(c); document.querySelector('#bb-dlg [data-x]') && document.querySelector('#bb-dlg [data-x]').click(); document.getElementById('lobby-char') && document.getElementById('lobby-char').click(); });
+await page.waitForTimeout(1500); await shot('charpanel');
+out('charStats', await ev(() => { const el = document.querySelector('#charpanel'); return el ? el.innerText.slice(0, 500) : 'no panel'; }));
+await ev(() => { const b = document.querySelector('#charpanel .close, #charpanel [data-close], #charpanel button.x'); b && b.click(); document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'})); });
+await page.waitForTimeout(500);
 // 卡片合成師
 await ev(() => window.bbGame.fuse('', false)); await page.waitForTimeout(500); await shot('fuse');
 await ev(() => document.querySelector('#bb-dlg [data-fa]:not([disabled])') && document.querySelector('#bb-dlg [data-fa]:not([disabled])').click()); await page.waitForTimeout(500); await shot('fuse-done');
@@ -76,6 +87,7 @@ out('startBtn', await ev(() => { const b = document.querySelector('#npc-options 
 for (let i = 0; i < 15; i++) { await page.waitForTimeout(3000); if (await ev(() => !!(window.roGame && window.roGame() && window.roGame().state))) break; }
 await page.waitForTimeout(5000); await shot('run');
 out('perkdbg', await ev(() => ({fn: typeof window.bbPerks, test: JSON.stringify(window.bbPerks({banish: 0, reroll: 0, focus: 0}, 'prontera')), cur: (typeof window.roCurChar()), curId: (window.roCurChar() && (window.roCurChar().id || window.roCurChar())), reb: JSON.stringify(JSON.parse(localStorage.getItem('bearbao-game.v1')).reb), g: localStorage.getItem('bearbao-game.v1').slice(0, 200)})));
+out('statCap', await ev(() => { const c = window.roCharById(window.bbRunChar); return 'ok'; }));
 out('run', await ev(() => { const w = window.roGame && window.roGame(); return w ? {perksMax: w.perksMax, stage: w.stageId, lap: w.bbLap, mobHp: w.mobHp, mobDmg: w.mobDmg, maxSkills: w.maxSkills, perks: w.perksLeft} : null; }));
 out('lapWin', await ev(() => { const w = window.roGame(); window.bbLapWin(w); return {charId: window.bbRunChar, laps: JSON.stringify(JSON.parse(localStorage.getItem('bearbao-game.v1')).laps)}; }));
 out('logs', logs.slice(0, 60));
