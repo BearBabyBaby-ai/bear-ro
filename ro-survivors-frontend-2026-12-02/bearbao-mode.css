@@ -17,3 +17,5 @@
 .bb-big{font:900 clamp(52px,7vw,104px) "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;color:#ff8a33;-webkit-text-stroke:0;text-shadow:0 0 0 #fff,3px 3px 0 #fff,-3px -3px 0 #fff,3px -3px 0 #fff,-3px 3px 0 #fff,0 6px 14px #b0601f55}
 .bb-ribbon{padding:.18em 1.1em;font:900 clamp(22px,3vw,44px) "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;letter-spacing:.15em;color:#fff;background:linear-gradient(#ffc58f,#ff9a4a);border:3px solid #fff;border-radius:999px;text-shadow:1px 1px 0 #b0601f;box-shadow:0 4px 12px #b0601f40}
 .bb-logo .bb-sub{color:#7a4520;background:#ffffffd9;box-shadow:0 2px 8px #b0601f2e}
+/* 今日更新標題 */
+#splash #sp-today .sp-today-heading{background:linear-gradient(#ffe0bf,#ffc58f);border-bottom-color:#e8a46a}
