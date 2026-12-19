@@ -1,8 +1,9 @@
 // 熊寶倖存者 Windows 單機版
 // 遊戲程式與素材都存在電腦裡，由電腦自己執行；開啟時到 GitHub 檢查新版，有就下載更新。
-const {app, BrowserWindow, protocol, net, Menu, shell} = require('electron');
+const {app, BrowserWindow, net, Menu, shell} = require('electron');
+const http = require('node:http');
+const PORT = 47615; // 固定埠：存檔（localStorage）跟著網址走，固定才不會不見
 const path = require('node:path');
-const {pathToFileURL} = require('node:url');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const AdmZip = require('adm-zip');
@@ -17,7 +18,6 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
 
-protocol.registerSchemesAsPrivileged([{scheme: 'bearro', privileges: {standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, codeCache: true}}]);
 
 const DATA = () => app.getPath('userData');
 const BUNDLED = () => process.env.BEARRO_SITE || path.join(process.resourcesPath || __dirname, 'site');
@@ -83,34 +83,45 @@ async function prefetchAll(win) {
 }
 
 const MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.bin': 'application/octet-stream', '.webmanifest': 'application/manifest+json'};
-async function send(file) {
-  const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
-  const r = await net.fetch(pathToFileURL(file).toString());
-  return new Response(r.body, {status: 200, headers: {'content-type': type}});
-}
-
-function handler() {
-  protocol.handle('bearro', async (req) => {
-    const u = new URL(req.url);
-    if (process.env.BEARRO_DEBUG) console.log('serve', req.url);
+async function serve(req, res) {
+  try {
+    const u = new URL(req.url, 'http://127.0.0.1');
     let rel = decodeURIComponent(u.pathname).replace(/^\/+/, '');
     if (!rel || rel.endsWith('/')) rel += 'index.html';
-    if (rel.split('/').includes('..')) return new Response('', {status: 400});
-    if (rel === 'sw.js') return new Response('', {status: 404}); // 單機版不用網頁背景程式
-    try {
-      if (rel.startsWith('assets/')) return await send(await fetchAsset(rel));
-      for (const root of [siteRoot, BUNDLED()]) { const f = path.join(root, ...rel.split('/')); if (fs.existsSync(f) && fs.statSync(f).isFile()) return await send(f); }
-      return new Response('', {status: 404});
-    } catch (e) { return new Response(String(e.message || e), {status: 502}); }
+    if (process.env.BEARRO_DEBUG) console.log('serve', rel);
+    if (rel.split('/').includes('..')) { res.writeHead(400); return res.end(); }
+    if (rel === 'sw.js') { res.writeHead(404); return res.end(); } // 單機版不用網頁背景程式
+    let file = null;
+    if (rel.startsWith('assets/')) file = await fetchAsset(rel);
+    else for (const root of [siteRoot, BUNDLED()]) { const f = path.join(root, ...rel.split('/')); if (fs.existsSync(f) && fs.statSync(f).isFile()) { file = f; break; } }
+    if (!file) { res.writeHead(404); return res.end(); }
+    const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
+    const size = fs.statSync(file).size, range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+    if (range) {
+      const start = range[1] ? +range[1] : 0, end = range[2] ? Math.min(+range[2], size - 1) : size - 1;
+      res.writeHead(206, {'content-type': type, 'content-range': `bytes ${start}-${end}/${size}`, 'accept-ranges': 'bytes', 'content-length': end - start + 1});
+      return fs.createReadStream(file, {start, end}).pipe(res);
+    }
+    res.writeHead(200, {'content-type': type, 'content-length': size, 'accept-ranges': 'bytes', 'cache-control': 'no-cache'});
+    fs.createReadStream(file).pipe(res);
+  } catch (e) { try { res.writeHead(502); res.end(String(e.message || e)); } catch {} }
+}
+function startServer() {
+  return new Promise((ok, bad) => {
+    const srv = http.createServer(serve);
+    srv.once('error', bad);
+    srv.listen(PORT, '127.0.0.1', () => ok(srv));
   });
 }
 
 async function main() {
+  if (!app.requestSingleInstanceLock()) { app.quit(); return; }
+  app.on('second-instance', () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
   await app.whenReady();
   Menu.setApplicationMenu(null);
   const local = SITE_DIR();
   siteRoot = fs.existsSync(path.join(local, 'index.html')) && siteVersion(local) && (process.env.BEARRO_SITE ? false : true) ? local : BUNDLED();
-  handler();
+  try { await startServer(); } catch (e) { const {dialog} = require('electron'); dialog.showErrorBox('熊寶倖存者', '熊寶倖存者已經開著了（或埠 ' + PORT + ' 被占用）。'); app.quit(); return; }
   const win = new BrowserWindow({width: 1366, height: 820, minWidth: 900, minHeight: 600, title: '熊寶倖存者', backgroundColor: '#fdf6ec', icon: path.join(__dirname, 'icon.png'),
     webPreferences: {backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, spellcheck: false}});
   win.on('page-title-updated', e => e.preventDefault());
@@ -119,7 +130,7 @@ async function main() {
   win.webContents.on('before-input-event', (e, inp) => { if (inp.type === 'keyDown' && inp.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
   const updated = await updateSite(win);
   win.setTitle('熊寶倖存者');
-  await win.loadURL('bearro://app/index.html');
+  await win.loadURL('http://127.0.0.1:' + PORT + '/index.html');
   if (updated) win.webContents.executeJavaScript("console.log('熊寶單機版：已更新到最新版')").catch(() => {});
   if (!process.env.BEARRO_NOPREFETCH) prefetchAll(win).catch(() => {});
 }

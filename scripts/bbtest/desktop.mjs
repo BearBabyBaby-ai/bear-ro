@@ -11,7 +11,7 @@ const page = await app.firstWindow();
 page.on('request', r => console.log('req', r.url().slice(0, 140)));
 page.on('requestfinished', r => console.log('done', r.url().slice(0, 140)));
 out('windows', await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows().map(w => w.webContents.getURL())));
-out('proto', await app.evaluate(async ({net}) => { try { const r = await net.fetch('bearro://app/index.html'); const t = await r.text(); return r.status + ' ' + r.headers.get('content-type') + ' ' + t.length + ' ' + t.slice(0, 120); } catch (e) { return 'ERR ' + e.message; } }));
+out('proto', await app.evaluate(async ({net}) => { try { const r = await net.fetch('http://127.0.0.1:47615/bearbao-mode.js'); const t = await r.text(); return r.status + ' ' + r.headers.get('content-type') + ' ' + t.length + ' ' + t.slice(0, 120); } catch (e) { return 'ERR ' + e.message; } }));
 const logs = [];
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(m.type() + ' ' + m.text().slice(0, 250)); });
 page.on('pageerror', e => logs.push('pageerror ' + String(e).slice(0, 300)));
