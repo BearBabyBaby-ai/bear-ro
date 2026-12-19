@@ -1,0 +1,17 @@
+name: 熊寶 下載三四轉素材
+on:
+  push:
+    branches: [bbfetch]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    if: github.repository == 'BearBabyBaby-ai/bear-ro'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with: {node-version: '24'}
+      - run: node scripts/bbfetch/fetch.mjs ro-survivors-frontend-2026-12-02
+      - run: git config user.name "bearbao-bot" && git config user.email "bearbao-bot@users.noreply.github.com" && git add ro-survivors-frontend-2026-12-02/assets && git commit -qm "三轉四轉素材（人物圖、技能特效）" && git push origin HEAD:bbassets
