@@ -19,11 +19,8 @@
 .bb-logo .bb-sub{color:#7a4520;background:#ffffffd9;box-shadow:0 2px 8px #b0601f2e}
 /* 今日更新標題 */
 #splash #sp-today .sp-today-heading{background:linear-gradient(#ffe0bf,#ffc58f);border-bottom-color:#e8a46a}
-/* 只留訪客：拿掉登入、建立帳號（帳號資料不送外部伺服器） */
-#splash .sp-tabs,#splash #sp-account-tabs,#splash [data-sp-pane="login"],#splash [data-sp-pane="register"],#splash [data-sp-pane="recover"],#splash .sp-account-pane,#splash #sp-cloud{display:none!important}
 /* 拿掉連外功能入口：南門組隊聊天、快速組隊 */
 #sp-town,#lobby-town,#lobby-quick,#btn-town{display:none!important}
-#pb-register,#splash [data-legacy-account-copy]{display:none!important}
 /* 私服版：拿掉忘記密碼問題、上傳選項等用不到的欄位 */
 #sp-register .rq-head,#sp-register .sp-check,#sp-rq-help,#sp-rq-declined,#sp-register [data-questions],#sp-upload,#sp-upload-note,#sp-guest-note,#sp-forgot,.sp-soon,#talents-btn{display:none!important}
 .bb-account{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff6ea;color:#7a4520;font-size:13px;line-height:1.5}
