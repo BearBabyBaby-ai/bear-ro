@@ -7,6 +7,7 @@ const out = (k, v) => console.log('@@' + k + ' ' + (typeof v === 'string' ? v : 
 const browser = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
 const page = await browser.newPage({viewport: {width: W, height: H}});
 const logs = [];
+const bad = new Set(); page.on('response', r => { if (r.status() >= 400) bad.add(r.status() + ' ' + r.url().replace(/^https?:\/\/[^/]+/, '')); });
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(m.type() + ' ' + m.text().slice(0, 300)); });
 page.on('pageerror', e => logs.push('pageerror ' + String(e).slice(0, 400)));
 let n = 0;
@@ -55,5 +56,5 @@ out('state', await ev(() => window.roGame() && window.roGame().state));
 await page.waitForTimeout(20000);
 out('broken', await ev(() => [...document.querySelectorAll('img')].filter(i => i.complete && i.naturalWidth === 0 && i.src).map(i => i.src.replace(location.origin, '')).slice(0, 50)));
 out('runItems', await ev(() => [...document.querySelectorAll('#hud img, .run-items img, [class*=item] img')].slice(0, 30).map(i => i.src.replace(location.origin, '') + ':' + i.naturalWidth)));
-out('miss', logs.filter(l => /404|Failed to load/.test(l)).slice(0, 40));
+out('bad', [...bad].slice(0, 60));
 await browser.close();
