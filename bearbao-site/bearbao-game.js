@@ -551,7 +551,7 @@
   // 背包上限 500 格；倉庫每頁 500 格、共 100 頁（下拉切換）；背包超過 500 格時，多出來的自動放進倉庫，不會不見
   var BAG_MAX = 500, WH_PAGE = 500, WH_PAGES = 100, whPage = 1;
   function whData(g) { g.wh = g.wh || {pages: {}}; g.wh.pages = g.wh.pages || {}; return g.wh; }
-  function equippedSet(c) { var s = {}; try { Object.values(c.equipped || {}).forEach(function (u) { if (u) s[u] = 1; }); } catch (e) {} return s; }
+  function equippedSet(c) { var s = {}; try { Object.values(c.equipped || {}).forEach(function (u) { var id = u && typeof u === 'object' ? u.uid : u; if (id) s[id] = 1; }); } catch (e) {} return s; }
   function bagCount(c) { return (c.inventory || []).length; }
   function whPut(items) {
     var left = items.slice(), placed = 0;
@@ -755,7 +755,7 @@
   function tipHide() { if (tipBox) tipBox.style.display = 'none'; tipPin = null; }
   document.addEventListener('error', function (e) { var im = e.target; if (!im || im.tagName !== 'IMG' || im.dataset.bbFb) return; if (!im.closest || !im.closest('.item-cell,#cp-inventory,#cp-cards,.bb-tip')) return; im.dataset.bbFb = '1'; var sp = document.createElement('span'); sp.className = 'bb-ico-fb'; sp.textContent = '🎒'; sp.style.cssText = 'display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px'; im.replaceWith(sp); }, true);
   document.addEventListener('mouseover', function (e) { var el = e.target.closest && e.target.closest('.bb-tip'); if (el && !tipPin) tipShow(el, e.clientX, e.clientY); });
-  document.addEventListener('mousemove', function (e) { var el = e.target.closest && e.target.closest('.bb-tip'); if (el && !tipPin) tipShow(el, e.clientX, e.clientY); });
+  document.addEventListener('mousemove', function (e) { if (!tipBox || tipBox.style.display === 'none' || tipPin) return; tipBox.style.left = Math.max(8, Math.min(e.clientX + 16, innerWidth - tipBox.offsetWidth - 8)) + 'px'; tipBox.style.top = Math.max(8, Math.min(e.clientY + 12, innerHeight - tipBox.offsetHeight - 8)) + 'px'; });
   document.addEventListener('mouseout', function (e) { var el = e.target.closest && e.target.closest('.bb-tip'); if (el && !tipPin && !(e.relatedTarget && el.contains(e.relatedTarget))) tipHide(); });
   document.addEventListener('click', function (e) {
     var el = e.target.closest && e.target.closest('.bb-tip');
@@ -772,20 +772,23 @@
       box.innerHTML = '<input type="search" placeholder="' + (key === 'inv' ? '搜尋裝備／技能（名稱、技能或插的卡片）' : '搜尋卡片／技能') + '"><small></small>';
       var i = box.querySelector('input');
       i.value = bbQ[key];
-      i.addEventListener('input', function () { bbQ[key] = i.value.trim(); applySearch(); });
+      i.addEventListener('input', function () { bbQ[key] = i.value.trim(); applySearch(true); });
       ['keydown', 'keyup', 'keypress'].forEach(function (ev) { i.addEventListener(ev, function (e) { e.stopPropagation(); }, true); });
       var g = document.getElementById(grid); if (g && g.parentNode) g.parentNode.insertBefore(box, g); else t.insertBefore(box, t.firstChild);
     }
     return box;
   }
-  function applySearch() {
+  var searchSig = '';
+  function applySearch(force) {
+    var sig = bbQ.inv + '|' + bbQ.cards + '|' + document.querySelectorAll('#cp-inventory .item-cell,#cp-cards .item-cell').length;
+    if (!force && sig === searchSig) return; searchSig = sig;
     var ib = searchBox('cp-tab-inv', 'inv', 'cp-inventory'), cb = searchBox('cp-tab-cards', 'cards', 'cp-cards');
     if (!ib && !cb) return;
     var c = cur();
     if (ib) {
       var q = bbQ.inv.toLowerCase(), byUid = {}, shown = 0, all = 0;
       if (q && c) (c.inventory || []).forEach(function (it) { var n = itemName(it.itemId) + ' ' + skillTextOf({item: it}); (it.cards || []).forEach(function (cd) { if (cd) n += ' ' + cardName(cd) + ' ' + skillTextOf({card: cd}); }); byUid[it.uid] = n.toLowerCase(); });
-      document.querySelectorAll('#cp-inventory .item-cell[data-uid]').forEach(function (el) { all++; var ok = !q || (byUid[el.dataset.uid] || '').indexOf(q) >= 0; el.style.display = ok ? '' : 'none'; if (ok) shown++; });
+      document.querySelectorAll('#cp-inventory .item-cell[data-uid]').forEach(function (el) { all++; var eq = el.classList.contains('equipped') || el.dataset.equipped; var ok = eq || !q || (byUid[el.dataset.uid] || '').indexOf(q) >= 0; el.style.display = ok ? '' : 'none'; if (ok) shown++; });
       var t1 = q ? shown + ' / ' + all : ''; if (ib.querySelector('small').textContent !== t1) ib.querySelector('small').textContent = t1;
     }
     if (cb) {
@@ -851,13 +854,15 @@
       var inv = document.getElementById('cp-tab-inv'); if (inv && !inv.classList.contains('hidden')) try { bagBar(); } catch (e) {}
       try { applySearch(); } catch (e) {}
     }
-    try { document.querySelectorAll('button,a,[role=button]').forEach(function(el){ if((el.textContent||'').trim()==='前往南門') el.remove(); }); } catch (e) {}
-    try { delBtn(); } catch (e) {}
-    try { jobBtn(); } catch (e) {}
-    var s = document.getElementById('lobby-shop'); if (s) s.remove();
+    if (now - slowAt > 3000) { slowAt = now;
+      try { document.querySelectorAll('button,a,[role=button]').forEach(function(el){ if((el.textContent||'').trim()==='前往南門') el.remove(); }); } catch (e) {}
+      try { delBtn(); } catch (e) {}
+      try { jobBtn(); } catch (e) {}
+      var s = document.getElementById('lobby-shop'); if (s) s.remove();
+    }
   }
-  var stallAt = 0;
-  var mo = new MutationObserver(function () { if (moBusy) return; moBusy = true; setTimeout(moRun, 250); });
+  var stallAt = 0, slowAt = 0;
+  var mo = new MutationObserver(function (ms) { if (moBusy) return; var own = ms.every(function (m) { var t = m.target; return t && t.closest && t.closest('#bb-droplog,.bb-tipbox,.bb-search,.bb-whbar'); }); if (own) return; moBusy = true; setTimeout(moRun, 1000); });
   function start() { css(); mo.observe(document.documentElement, {childList: true, subtree: true}); ensureAllFused(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   setInterval(function () { if (!(window.roGame && window.roGame())) ensureAllFused(); }, 15000);
