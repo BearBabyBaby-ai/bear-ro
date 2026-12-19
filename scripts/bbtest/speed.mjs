@@ -46,7 +46,7 @@ out('afterRange', await ev(() => { const r = document.querySelectorAll('#npc-tex
 await shot('difficulty-num');
 out('loot', await ev(() => { const r = document.querySelectorAll('#npc-text .diff-row')[3].querySelector('.bb-num'); r.value = 12550; r.dispatchEvent(new Event('change', {bubbles: true})); return [...document.querySelectorAll('#npc-text .diff-row')].map(x => x.innerText.replace(/\s+/g, ' ')).join(' / ') + ' || ' + (document.querySelector('#npc-text').innerText.match(/戰利品[^\n]*/) || [''])[0]; }));
 await page.waitForTimeout(300); await shot('difficulty-loot');
-await ev(() => { const s = [...document.querySelectorAll('#npc-text [data-speed]')]; s.length && s[0].click(); });
+await ev(() => { const s = [...document.querySelectorAll('#npc-text [data-speed]')]; s.length && s[0].click(); const b = document.querySelector('#npc-text [data-bank="1"]'); b && b.click(); const r = document.querySelectorAll('#npc-text .diff-row .bb-num'); r.forEach(x => { x.value = 100; x.dispatchEvent(new Event('change', {bubbles: true})); }); });
 out('speedOpts', await ev(() => [...document.querySelectorAll('#npc-text [data-speed]')].map(b => b.textContent + (b.classList.contains('active') ? '*' : ''))));
 out('start', await ev(() => { const b = document.querySelector('#npc-options .ro-btn.primary'); if (b) { b.click(); return b.textContent; } return 'none'; }));
 for (let i = 0; i < 40; i++) { await page.waitForTimeout(3000); if (await ev(() => !!(window.roGame && window.roGame() && window.roGame().state === 'playing'))) break; }
