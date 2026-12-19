@@ -43,7 +43,7 @@
   // ---------- 對話框（淺色） ----------
   var CSS = '#speed-btn{display:none!important}.bb-spd{display:inline-flex!important;align-items:center;gap:5px;pointer-events:auto;cursor:default}.bb-spd input{width:90px;accent-color:#f08a2c;cursor:pointer}.bb-spd b{min-width:30px;text-align:center}' +
     '#ro-drop-opts{flex-direction:row!important;justify-content:center;flex-wrap:nowrap}#ro-drop-opts>*{white-space:nowrap}' +
-    '.diff-row .bb-num{width:76px;flex:none;margin-left:6px;padding:3px 5px;border:1px solid #e0b98a;border-radius:8px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px;text-align:center}' +
+    '.diff-row:has(.bb-num){grid-template-columns:1fr 110px 44px 72px}.diff-row input.bb-num{grid-column:4!important;grid-row:1!important;width:72px;padding:3px 5px;border:1px solid #e0b98a;border-radius:8px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px;text-align:center}' +
     '#bb-dlg{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(80,50,20,.25);font-family:inherit}' +
     '#bb-dlg .bb-box{background:#fffaf3;color:#4a3320;border:2px solid #f3b878;border-radius:14px;box-shadow:0 10px 30px rgba(120,70,20,.25);width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}' +
     '#bb-dlg .bb-hd{background:linear-gradient(#ffb066,#ff9440);color:#fff;font-weight:700;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:17px}' +

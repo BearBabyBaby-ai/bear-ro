@@ -47,8 +47,9 @@ await shot('difficulty-num');
 await ev(() => { const s = [...document.querySelectorAll('#npc-text [data-speed]')]; s.length && s[0].click(); });
 out('speedOpts', await ev(() => [...document.querySelectorAll('#npc-text [data-speed]')].map(b => b.textContent + (b.classList.contains('active') ? '*' : ''))));
 out('start', await ev(() => { const b = document.querySelector('#npc-options .ro-btn.primary'); if (b) { b.click(); return b.textContent; } return 'none'; }));
-for (let i = 0; i < 15; i++) { await page.waitForTimeout(3000); if (await ev(() => !!(window.roGame && window.roGame() && window.roGame().state))) break; }
-await page.waitForTimeout(4000); await shot('run');
+for (let i = 0; i < 40; i++) { await page.waitForTimeout(3000); if (await ev(() => !!(window.roGame && window.roGame() && window.roGame().state === 'playing'))) break; }
+await page.waitForTimeout(6000); await shot('run');
+out('state', await ev(() => window.roGame() && window.roGame().state));
 out('hud', await ev(() => { const sp = document.getElementById('speed-btn'), a = document.getElementById('ro-lite'), b = document.getElementById('ro-lootmin'); const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return {speed: sp.className + ' ' + sp.textContent, lite: [ra.top, ra.left, ra.width], loot: [rb.top, rb.left, rb.width, b.className], dir: getComputedStyle(document.getElementById('ro-drop-opts')).flexDirection}; }));
 await ev(() => { const c = document.getElementById('ro-lite-cb'); c && !c.checked && c.click(); });
 await page.waitForTimeout(500); await shot('run-lite');
