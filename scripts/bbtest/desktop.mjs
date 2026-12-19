@@ -8,8 +8,7 @@ const app = await electron.launch({executablePath: electronPath, args: ['desktop
 app.process().stdout.on('data', d => console.log('main', String(d).slice(0, 300)));
 app.process().stderr.on('data', d => console.log('mainerr', String(d).slice(0, 300)));
 const page = await app.firstWindow();
-page.on('request', r => console.log('req', r.url().slice(0, 140)));
-page.on('requestfinished', r => console.log('done', r.url().slice(0, 140)));
+const cloud = []; page.on('request', r => { if (/script\.google|bearbao-cloud/.test(r.url())) cloud.push(r.url().slice(0, 100)); });
 await new Promise(r => setTimeout(r, 5000));
 out('windows', await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows().map(w => w.webContents.getURL())).catch(e => 'ERR ' + e.message.slice(0, 200)));
 out('proto', await app.evaluate(async ({net}) => { try { const r = await net.fetch('http://127.0.0.1:47615/bearbao-mode.js'); const t = await r.text(); return r.status + ' ' + r.headers.get('content-type') + ' ' + t.length + ' ' + t.slice(0, 120); } catch (e) { return 'ERR ' + e.message; } }).catch(e => 'ERR ' + e.message.slice(0, 200)));
@@ -37,6 +36,7 @@ await shot('blank');
 out('content', (await page.content().catch(e => 'ERR ' + e.message)).slice(0, 500));
 out('splashState', await ev(() => ({title: document.title, load: (document.querySelector('#loading') || {}).innerText, sw: 'serviceWorker' in navigator, body: document.body.innerText.slice(0, 300)})));
 await shot('splash');
+out('offline', await ev(() => ({authed: document.documentElement.classList.contains('ro-authenticated'), box: (document.querySelector('.bb-account') || {}).innerText, tabs: [...document.querySelectorAll('[data-sp-tab]')].filter(t => t.offsetParent).map(t => t.innerText)})));
 out('info', await app.evaluate(({app}) => ({name: app.getName(), data: app.getPath('userData')})));
 await page.click('#sp-play').catch(e => out('warn', 'play ' + e.message));
 await page.waitForTimeout(3000);
@@ -58,6 +58,8 @@ await ev(() => { const b = document.querySelector('#npc-text [data-bank="1"]'); 
 for (let i = 0; i < 40; i++) { await page.waitForTimeout(3000); if (await ev(() => !!(window.roGame && window.roGame() && window.roGame().state === 'playing'))) break; }
 await page.waitForTimeout(6000); await shot('run');
 out('run', await ev(() => window.roGame() && {state: window.roGame().state, t: window.roGame().time}));
+out('droplog', await ev(() => { globalThis.bbDrop && globalThis.bbDrop('¡測試掉落物!', 3); const b = document.getElementById('bb-droplog'); const c = document.getElementById('lobby-chat'), rc = document.getElementById('run-chat'); return {box: !!b, lines: b ? b.querySelectorAll('.bb-dl-l').length : 0, last: b ? b.innerText.slice(-60) : '', chatHidden: [c, rc].map(x => x ? getComputedStyle(x).display : 'none'), rect: b ? JSON.stringify(b.getBoundingClientRect()) : ''}; }));
+await shot('droplog');
 // 視窗縮小（背景）10 秒，遊戲照跑
 const t0 = await ev(() => window.roGame().time);
 await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].minimize());
@@ -70,5 +72,6 @@ out('titleAfter', await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWi
 out('mainResponsive', await app.evaluate(() => { const t = Date.now(); return 'ok ' + (Date.now() - t); }));
 await page.waitForTimeout(20000);
 out('title', await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].getTitle()));
+out('cloud', cloud);
 out('logs', logs.slice(0, 30));
 await app.close();

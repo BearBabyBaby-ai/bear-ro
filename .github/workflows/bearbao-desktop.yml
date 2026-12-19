@@ -34,8 +34,6 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
         with: {name: site, path: testsite}
-      # 測試用：只在這份打開訪客
-      - run: sed -i "s#document.addEventListener('click', e => {#document.addEventListener('bbtest-off', e => {#" testsite/bearbao-lobby.js && sed -i 's#if (!session() \&\& document.querySelector#if (false \&\& document.querySelector#' testsite/bearbao-lobby.js && sed -i 's#html:not(.ro-authenticated) \[data-sp-tab="guest"\]{display:none!important}##' testsite/bearbao-mode.css
       - uses: actions/setup-node@v6
         with: {node-version: '24'}
       - run: cd desktop && npm install --no-audit --no-fund && cd .. && npm i --no-save playwright@1.57.0

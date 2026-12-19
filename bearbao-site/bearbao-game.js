@@ -779,8 +779,7 @@
   }
   setInterval(function () { if (window.roGame && window.roGame()) try { spdBar(); } catch (e) {} }, 500);
   function jobBtn() {
-    if (!window.bbJobTreeOn) return;
-    var gs = document.getElementById('cp-gs'); if (!gs || document.getElementById('cp-jobtree')) return;
+        var gs = document.getElementById('cp-gs'); if (!gs || document.getElementById('cp-jobtree')) return;
     var b = document.createElement('button'); b.type = 'button'; b.id = 'cp-jobtree'; b.className = 'ro-btn small'; b.textContent = '職業樹';
     b.onclick = function () { jobTree(); };
     (gs.closest('.cp-gs, .gs-box, div') || gs).after(b);
@@ -814,5 +813,41 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   setInterval(function () { if (!(window.roGame && window.roGame())) ensureAllFused(); }, 15000);
   setInterval(bagOverflow, 5000);
+
+  // ---------- 左下角：物品掉落頻道（取代聊天頻道） ----------
+  (function () {
+    var KEY = 'bearbao-droplog.v1', MAX = 200, QC = ['#6b4a2b', '#2e7d32', '#1565c0', '#7b3fb0', '#d9480f'];
+    var list = []; try { list = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+    var box, log, saveT = 0;
+    function hhmm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+    function line(o) { var d = document.createElement('div'); d.className = 'bb-dl-l'; d.innerHTML = '<small>' + hhmm(o.t) + '</small> '; var b = document.createElement('span'); b.textContent = o.s; b.style.color = QC[o.q] || QC[0]; d.appendChild(b); return d; }
+    function build() {
+      if (box || !document.body) return;
+      var st = document.createElement('style');
+      st.textContent = '#lobby-chat,#run-chat,#chat-toggle{display:none!important}#bb-droplog{position:fixed;left:10px;bottom:10px;z-index:40;width:300px;max-height:190px;display:flex;flex-direction:column;background:rgba(255,250,242,.92);border:1px solid #f0c99a;border-radius:12px;box-shadow:0 4px 14px rgba(160,90,20,.15);font-size:12px;color:#5a3a1a;pointer-events:auto}#bb-droplog .bb-dl-h{display:flex;align-items:center;justify-content:space-between;padding:4px 10px;background:#ffe2c2;border-radius:12px 12px 0 0;font-weight:600}#bb-droplog .bb-dl-h button{border:0;background:none;color:#a24f0c;cursor:pointer;font:inherit;font-size:12px}#bb-droplog .bb-dl-b{overflow-y:auto;padding:4px 10px 6px;line-height:1.5}#bb-droplog .bb-dl-l small{color:#a07a55}#bb-droplog.min .bb-dl-b{display:none}';
+      document.head.appendChild(st);
+      box = document.createElement('div'); box.id = 'bb-droplog';
+      box.innerHTML = '<div class="bb-dl-h"><span>物品掉落</span><span><button type="button" data-a="c">清除</button> <button type="button" data-a="m">縮小</button></span></div><div class="bb-dl-b"></div>';
+      log = box.querySelector('.bb-dl-b');
+      box.querySelector('[data-a=c]').onclick = function () { list = []; log.innerHTML = ''; save(); };
+      box.querySelector('[data-a=m]').onclick = function (e) { box.classList.toggle('min'); e.target.textContent = box.classList.contains('min') ? '展開' : '縮小'; };
+      ['keydown', 'pointerdown', 'mousedown', 'click', 'wheel'].forEach(function (ev) { box.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+      list.forEach(function (o) { log.appendChild(line(o)); });
+      document.body.appendChild(box); log.scrollTop = log.scrollHeight;
+    }
+    function save() { clearTimeout(saveT); saveT = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} }, 2000); }
+    globalThis.bbDrop = function (s, q) {
+      try {
+        s = String(s == null ? '' : s).replace(/^¡/, '').replace(/!$/, ''); if (!s) return;
+        var o = {t: Date.now(), s: s, q: +q || 0}; list.push(o); if (list.length > MAX) list.splice(0, list.length - MAX);
+        build(); if (!log) return;
+        var near = log.scrollHeight - log.scrollTop - log.clientHeight < 30;
+        log.appendChild(line(o)); while (log.childNodes.length > MAX) log.removeChild(log.firstChild);
+        if (near) log.scrollTop = log.scrollHeight;
+        save();
+      } catch (e) {}
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+  })();
   window.bbGame = {jobTree: jobTree, search: applySearch, warehouse: whNpc, bagOverflow: bagOverflow, auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
 })();
