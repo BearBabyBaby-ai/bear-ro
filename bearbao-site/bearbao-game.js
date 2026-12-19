@@ -43,7 +43,7 @@
   }
 
   // ---------- 對話框（淺色） ----------
-  var CSS = '.bb-jh{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 6px;text-align:center;font-weight:600}.bb-jh span{padding:4px;border-radius:8px}.r1{background:#ffe2c2}.r2{background:#dcf2d2}.r3{background:#e9e0fb}.r4{background:#ffdbe6}.bb-jtab{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:6px 4px;margin-top:6px}.bb-jtab th{padding:6px;border-radius:8px;font-weight:600;color:#4a3320}.bb-jtab td{vertical-align:middle;padding:0}.bb-jtab tr.gtop td{border-top:2px solid #f1d2ad;padding-top:6px}.bb-jb{display:flex;align-items:flex-start;gap:8px}.bb-jk{display:flex;flex-direction:column;gap:6px;flex:3}.bb-jb>.bb-jn{flex:1}.bb-jt>.bb-jb{padding:6px;border:1px solid #f1d2ad;border-radius:12px;background:#fffaf2}.bb-jn{display:flex;align-items:center;gap:6px;width:100%;min-height:40px;padding:4px 8px;border:1px solid #e8c49b;border-radius:10px;color:#4a3320;font:inherit;font-size:13px;cursor:pointer;text-align:left}.bb-jn img{width:26px;height:26px;object-fit:contain}.bb-jn i{width:26px;height:26px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;color:#c25e10;flex:none}.bb-jn.mine{border:2px solid #e0761d;box-shadow:0 0 0 2px #ffd3a6}.bb-jn.sel{outline:2px dashed #c25e10}.bb-jinfo{padding:8px 12px;border-radius:12px;border:1px solid #f1d2ad;font-size:13px;line-height:1.5}.bb-jinfo b{font-size:15px}#cp-jobtree{margin-left:8px}#charselect .select-window .btn-row.ro-action-row{grid-template-columns:1fr 1fr 1fr!important}' +
+  var CSS = '.bb-jh{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 6px;text-align:center;font-weight:600}.bb-jh span{padding:4px;border-radius:8px}.r1{background:#ffe2c2}.r2{background:#dcf2d2}.r3{background:#e9e0fb}.r4{background:#ffdbe6}.bb-jtab{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:6px 4px;margin-top:6px}.bb-jtab th{padding:6px;border-radius:8px;font-weight:600;color:#4a3320}.bb-jtab td{vertical-align:middle;padding:0}.bb-jtab tr.gtop td{border-top:2px solid #f1d2ad;padding-top:6px}.bb-jb{display:flex;align-items:flex-start;gap:8px}.bb-jk{display:flex;flex-direction:column;gap:6px;flex:3}.bb-jb>.bb-jn{flex:1}.bb-jt>.bb-jb{padding:6px;border:1px solid #f1d2ad;border-radius:12px;background:#fffaf2}.bb-jn{display:flex;align-items:center;gap:6px;width:100%;min-height:40px;padding:4px 8px;border:1px solid #e8c49b;border-radius:10px;color:#4a3320;font:inherit;font-size:13px;cursor:pointer;text-align:left}.bb-jn img{width:26px;height:26px;object-fit:contain}.bb-jn i{width:26px;height:26px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;color:#c25e10;flex:none}.bb-jn.mine{border:2px solid #e0761d;box-shadow:0 0 0 2px #ffd3a6}.bb-jn.sel{outline:2px dashed #c25e10}.bb-jinfo{padding:8px 12px;border-radius:12px;border:1px solid #f1d2ad;font-size:13px;line-height:1.5}.bb-jinfo b{font-size:15px}#charselect #cp-jobtree{min-height:44px;width:100%}#charselect .select-window .btn-row.ro-action-row{grid-template-columns:1fr 1fr 1fr 1fr!important}' +
     '.bb-tip{cursor:help;display:inline-flex;align-items:center;gap:6px}.bb-tip:hover{text-decoration:underline dotted #d9a46b}.bb-ico{width:28px;height:28px;object-fit:contain;flex:none;image-rendering:pixelated}.bb-ico.card{width:24px;height:32px}.bb-tip:hover{color:#c25e10}.bb-tipbox{position:fixed!important;z-index:2147483600!important;pointer-events:none;max-width:360px}.bb-tipfuse{margin-top:6px;color:#e07a1f}' +
     '.bb-search{display:flex;align-items:center;gap:8px;margin:4px 0 6px}.bb-search input{flex:1;min-width:0;padding:5px 10px;border:1px solid #e0b98a;border-radius:10px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px}.bb-search small{color:#8a5a2a;white-space:nowrap}' +
     '#speed-btn{display:none!important}.bb-spd{display:inline-flex!important;align-items:center;gap:5px;pointer-events:auto;cursor:default}.bb-spd input{width:90px;accent-color:#f08a2c;cursor:pointer}.bb-spd b{min-width:30px;text-align:center}' +
@@ -76,7 +76,7 @@
     '.item-cell{position:relative}.item-cell .bb-gs{position:absolute;left:1px;bottom:1px;font-size:9px;line-height:12px;padding:0 3px;border-radius:4px;background:rgba(255,255,255,.88);color:#c25f10;font-weight:700;pointer-events:none;white-space:nowrap}' +
     '.bb-whbar{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:4px 0}.bb-whbar button{background:#fff;border:1.5px solid #f3b878;color:#c25f10;border-radius:9px;padding:3px 12px;cursor:pointer;font-size:13px}.bb-whbar span{font-size:12px;color:#7a5a3a}' +
     '#lobby-shop,.vend-side,#vend-side,#ro-vend-side,.field-shop-side{display:none!important}' +
-    '@media (max-width:600px){#bb-dlg .bb-box{width:100vw;max-height:100vh;border-radius:0}#bb-dlg td,#bb-dlg th{padding:5px 3px;font-size:13px;white-space:normal}#bb-dlg td .bb-b{display:block;margin:3px auto;padding:5px 8px}}';
+    '.bb-mkt{table-layout:fixed}.bb-mkt th,.bb-mkt td{overflow:hidden;text-overflow:ellipsis}.bb-mkt td:first-child,.bb-mkt th:first-child{text-align:left}.bb-mkt .bb-tip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+'.bb-auto{background:#ece9d8;border:2px solid #7a7a7a;border-radius:6px;padding:12px;line-height:2}.bb-auto .bb-list{background:#fff;border:1px solid #aaa;height:180px;overflow:auto;padding:8px;line-height:1.7;font-family:monospace;font-size:13px}.bb-auto label{display:block}'+'@media (max-width:600px){#bb-dlg .bb-box{width:100vw;max-height:100vh;border-radius:0}#bb-dlg td,#bb-dlg th{padding:5px 3px;font-size:13px;white-space:normal}#bb-dlg td .bb-b{display:block;margin:3px auto;padding:5px 8px}}';
   function css() { if (document.getElementById('bb-game-css')) return; var s = document.createElement('style'); s.id = 'bb-game-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
   var dlgOnClose = null;
   function dlg(title, html, buttons, onClose) {
@@ -105,7 +105,7 @@
   window.bbLapPick = function (stage) {
     if (!stage || stage === 'training' || stage === 'tower' || stage === 'endless') return 1;
     if (window.bbDiffStage !== stage) return 1;
-    var n = (G().lapSel || {})[stage] || 1; return Math.max(1, Math.min(LAP_MAX, n | 0));
+    var au = G().auto || {}; if (au.on && au.lapAuto) { var dn = cleared(stage); return dn.length ? Math.max.apply(null, dn) : 1; } var n = (G().lapSel || {})[stage] || 1; return Math.max(1, Math.min(LAP_MAX, n | 0));
   };
   function cleared(stage) { var c = cur(); var L = (G().laps || {})[c ? c.id : '-'] || {}; return L[stage] || []; }
   window.bbLapWin = function (world) {
@@ -421,7 +421,14 @@
     return msgs;
   }
   function listName(l) { return l.card ? cardName(l.card) : itemName(l.item.itemId) + (l.item.refine ? ' +' + l.item.refine : ''); }
-  function listKind(l) { if (l.card) return '卡片'; var d = itemDef(l.item.itemId); return SLOT_ZH[itemSlot(d)] ? '裝備' : '材料'; }
+  function skillTextOf(o) { var t = ''; try { t += tipHtml(o).replace(/<[^>]+>/g, ' '); } catch (e) {} try { var d = o.card ? (window.bbCardDefs || {})[fuseBase(o.card)] : itemDef(o.item && o.item.itemId); t += ' ' + JSON.stringify(d || {}); } catch (e) {} return t; }
+  function listKind(l) { if (l.card) return '卡片'; var d = itemDef(l.item.itemId) || {}, nm = itemName(l.item.itemId), st = skillTextOf({item: l.item});
+    if (/pet|egg/i.test(String(d.type || d.slot || '')) || /寵物蛋|蛋$/.test(nm)) return '寵物蛋';
+    if (/costume|fashion/i.test(String(d.type || d.slot || '')) || /時裝|造型/.test(nm)) return '時裝';
+    if (SLOT_ZH[itemSlot(d)]) return /技能|skill/i.test(st) && (d.skill || d.skills || d.skillId) ? '技能' : '裝備';
+    if (d.skill || d.skills || d.skillId || /技能書|技能卷|秘藥|祝福/.test(nm)) return '技能';
+    if (/potion|consumable|usable/i.test(String(d.type || '')) || /藥水|藥劑|食物|料理|卷軸/.test(nm)) return '消耗品';
+    return '材料'; }
   var aucF = {tab: 'browse', cat: '', slot: '', qual: '', tier: '', sort: 'new', mine: false, q: ''};
   function aucNpc(tab) {
     if (tab) aucF.tab = tab;
@@ -446,19 +453,19 @@
       if (aucF.qual !== '' && (l.card || itemQual(l.item) !== +aucF.qual)) return false;
       if (aucF.tier && (l.card ? ((window.bbCardDefs || {})[fuseBase(l.card)] || {}).tier : itemTier(itemDef(l.item.itemId))) != aucF.tier) return false;
       if (aucF.mine && !canUse(l)) return false;
-      if (aucF.q && listName(l).indexOf(aucF.q) < 0) return false;
+      if (aucF.q && (listName(l) + ' ' + listKind(l) + ' ' + skillTextOf(l.card ? {card: l.card} : {item: l.item})).toLowerCase().indexOf(aucF.q.toLowerCase()) < 0) return false;
       return true;
     });
     L.sort(aucF.sort === 'low' ? function (a, b) { return a.price - b.price; } : aucF.sort === 'high' ? function (a, b) { return b.price - a.price; } : function (a, b) { return b.at - a.at; });
     var sel = function (k, opts) { return '<select data-f="' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(aucF[k]) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
-    return '<div class="row">' + sel('cat', [['', '全部類別'], ['裝備', '裝備'], ['卡片', '卡片'], ['材料', '材料'], ['寵物蛋', '寵物蛋'], ['時裝', '時裝']]) +
+    return '<div class="row">' + sel('cat', [['', '全部類別'], ['裝備', '裝備'], ['技能', '技能'], ['卡片', '卡片'], ['消耗品', '消耗品'], ['材料', '材料'], ['寵物蛋', '寵物蛋'], ['時裝', '時裝']]) +
       sel('slot', [['', '全部部位'], ['武器', '武器'], ['盔甲', '盔甲'], ['盾牌', '盾牌'], ['披肩', '披肩'], ['鞋子', '鞋子'], ['頭飾', '頭飾'], ['飾品', '飾品']]) +
       sel('qual', [['', '全部品質']].concat(QUAL.map(function (q, i) { return [i, q]; }))) +
       sel('tier', [['', '全部 Tier'], [1, 'Tier 1'], [2, 'Tier 2'], [3, 'Tier 3'], [4, 'Tier 4'], [5, 'Tier 5']]) +
       sel('sort', [['new', '最新上架'], ['low', '價格低到高'], ['high', '價格高到低']]) +
-      '<label><input type="checkbox" data-mineuse' + (aucF.mine ? ' checked' : '') + '> 只顯示我能用的</label><input data-q placeholder="搜尋名稱" value="' + esc(aucF.q) + '" style="width:130px"></div>' +
-      '<div class="ilist"><table><tr><th>物品</th><th>類別</th><th>賣家</th><th>價格</th><th></th></tr>' +
-      L.slice(0, 200).map(function (l) { return '<tr><td>' + tipName(l.card ? {card: l.card} : {item: l.item}, listName(l)) + (l.item && itemQual(l.item) ? '　<span class="mut">' + QUAL[itemQual(l.item)] + '</span>' : '') + '</td><td>' + listKind(l) + '</td><td>' + esc(l.seller) + (l.ai ? '<span class="ai">AI</span>' : '') + '</td><td class="num">' + fmt(l.price) + '</td><td>' + (l.ai ? '<button class="bb-b p" data-buyid="' + l.id + '"' + (kafra() >= l.price ? '' : ' disabled') + '>購買</button>' : '<span class="mut">我的</span>') + '</td></tr>'; }).join('') +
+      '<label><input type="checkbox" data-mineuse' + (aucF.mine ? ' checked' : '') + '> 只顯示我能用的</label><input data-q placeholder="搜尋名稱／技能／職業" value="' + esc(aucF.q) + '" style="width:130px"></div>' +
+       '<div class="ilist"><table class="bb-mkt"><colgroup><col style="width:42%"><col style="width:13%"><col style="width:17%"><col style="width:16%"><col style="width:12%"></colgroup><tr><th>物品</th><th>類別</th><th>賣家</th><th>價格</th><th></th></tr>' +
+      L.slice(0, 200).map(function (l) { return '<tr><td>' + tipName(l.card ? {card: l.card} : {item: l.item}, listName(l), true) + (l.item && itemQual(l.item) ? '　<span class="mut">' + QUAL[itemQual(l.item)] + '</span>' : '') + '</td><td>' + listKind(l) + '</td><td>' + esc(l.seller) + (l.ai ? '<span class="ai">AI</span>' : '') + '</td><td class="num">' + fmt(l.price) + '</td><td>' + (l.ai ? '<button class="bb-b p" data-buyid="' + l.id + '"' + (kafra() >= l.price ? '' : ' disabled') + '>購買</button>' : '<span class="mut">我的</span>') + '</td></tr>'; }).join('') +
       (L.length ? '' : '<tr><td colspan="5" class="mut">目前沒有符合的商品</td></tr>') + '</table></div><div class="mut">共 ' + L.length + ' 件</div>';
   }
   function bindBrowse(w) {
@@ -652,7 +659,7 @@
       (r.parentNode.querySelector('b[data-out], output') || r).after(n);
     });
   }
-  // 職業樹：一轉到四轉一覽（角色畫面的「職業樹」按鈕）
+  // 職業樹：一轉到四轉一覽（角色選擇畫面的「職業樹」按鈕）
   var TIER_ZH = ['', '一轉', '二轉', '三轉', '四轉'];
   function jobIcon(id) { return ['assassin', 'blacksmith', 'knight', 'monk', 'rogue', 'sage', 'soul_linker', 'alchemist', 'bard', 'hunter', 'priest', 'star_gladiator', 'wizard', 'crusader', 'dancer'].indexOf(id) >= 0 ? 'assets/icons/job_' + id + '.png' : ''; }
   function jobRank(j) { return j.rank || (j.base ? 2 : 1); }
@@ -699,7 +706,7 @@
     var m = /<img[^>]+src="([^"]+)"/.exec(tipHtml(o.card ? {card: fuseBase(o.card)} : o) || '');
     return (icoCache[key] = m ? m[1] : '');
   }
-  function tipName(o, label) { var k = 't' + (++tipSeq); TIPS[k] = o; if (tipSeq % 2000 === 0) TIPS = {}; var ic = iconOf(o); return '<span class="bb-tip" data-ti="' + k + '">' + (ic ? '<img class="bb-ico' + (o.card ? ' card' : '') + '" src="' + esc(ic) + '" alt="">' : '') + esc(label) + '</span>'; }
+  function tipName(o, label, noIcon) { var k = 't' + (++tipSeq); TIPS[k] = o; if (tipSeq % 2000 === 0) TIPS = {}; var ic = noIcon ? '' : iconOf(o); var fb = /吸血/.test(label) ? '🩸' : /護甲|盾/.test(label) ? '🛡️' : o.card ? '🃏' : '🎒'; return '<span class="bb-tip" data-ti="' + k + '">' + (noIcon ? '' : ic ? '<img class="bb-ico' + (o.card ? ' card' : '') + '" src="' + esc(ic) + '" alt="" onerror="this.outerHTML=\'<span class=bb-ico-fb>' + fb + '</span>\'">' : '<span class="bb-ico-fb">' + fb + '</span>') + esc(label) + '</span>'; }
   function tipHtml(o) {
     var T = window.bbTip; if (!T) return '';
     if (o.card) { var id = +o.card, lv = fuseLv(id), h = T.card(id) || T.card(fuseBase(id)); if (lv) h += '<div class="bb-tipfuse">卡片合成 ·改' + lv + '：效果 ×' + (1 + 0.5 * lv).toFixed(1) + '</div>'; return h; }
@@ -715,6 +722,7 @@
     tipBox.style.left = Math.max(8, left) + 'px'; tipBox.style.top = Math.max(8, top) + 'px';
   }
   function tipHide() { if (tipBox) tipBox.style.display = 'none'; tipPin = null; }
+  document.addEventListener('error', function (e) { var im = e.target; if (!im || im.tagName !== 'IMG' || im.dataset.bbFb) return; if (!im.closest || !im.closest('.item-cell,#cp-inventory,#cp-cards,.bb-tip')) return; im.dataset.bbFb = '1'; var sp = document.createElement('span'); sp.className = 'bb-ico-fb'; sp.textContent = '🎒'; sp.style.cssText = 'display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px'; im.replaceWith(sp); }, true);
   document.addEventListener('mouseover', function (e) { var el = e.target.closest && e.target.closest('.bb-tip'); if (el && !tipPin) tipShow(el, e.clientX, e.clientY); });
   document.addEventListener('mousemove', function (e) { var el = e.target.closest && e.target.closest('.bb-tip'); if (el && !tipPin) tipShow(el, e.clientX, e.clientY); });
   document.addEventListener('mouseout', function (e) { var el = e.target.closest && e.target.closest('.bb-tip'); if (el && !tipPin && !(e.relatedTarget && el.contains(e.relatedTarget))) tipHide(); });
@@ -730,7 +738,7 @@
     var box = t.querySelector('.bb-search');
     if (!box) {
       box = document.createElement('div'); box.className = 'bb-search';
-      box.innerHTML = '<input type="search" placeholder="' + (key === 'inv' ? '搜尋裝備（名稱或插的卡片）' : '搜尋卡片') + '"><small></small>';
+      box.innerHTML = '<input type="search" placeholder="' + (key === 'inv' ? '搜尋裝備／技能（名稱、技能或插的卡片）' : '搜尋卡片／技能') + '"><small></small>';
       var i = box.querySelector('input');
       i.value = bbQ[key];
       i.addEventListener('input', function () { bbQ[key] = i.value.trim(); applySearch(); });
@@ -745,13 +753,13 @@
     var c = cur();
     if (ib) {
       var q = bbQ.inv.toLowerCase(), byUid = {}, shown = 0, all = 0;
-      if (q && c) (c.inventory || []).forEach(function (it) { var n = itemName(it.itemId); (it.cards || []).forEach(function (cd) { if (cd) n += ' ' + cardName(cd); }); byUid[it.uid] = n.toLowerCase(); });
+      if (q && c) (c.inventory || []).forEach(function (it) { var n = itemName(it.itemId) + ' ' + skillTextOf({item: it}); (it.cards || []).forEach(function (cd) { if (cd) n += ' ' + cardName(cd) + ' ' + skillTextOf({card: cd}); }); byUid[it.uid] = n.toLowerCase(); });
       document.querySelectorAll('#cp-inventory .item-cell[data-uid]').forEach(function (el) { all++; var ok = !q || (byUid[el.dataset.uid] || '').indexOf(q) >= 0; el.style.display = ok ? '' : 'none'; if (ok) shown++; });
       var t1 = q ? shown + ' / ' + all : ''; if (ib.querySelector('small').textContent !== t1) ib.querySelector('small').textContent = t1;
     }
     if (cb) {
       var q2 = bbQ.cards.toLowerCase(), s2 = 0, a2 = 0;
-      document.querySelectorAll('#cp-cards .item-cell[data-card]').forEach(function (el) { a2++; var ok = !q2 || cardName(el.dataset.card).toLowerCase().indexOf(q2) >= 0; el.style.display = ok ? '' : 'none'; if (ok) s2++; });
+      document.querySelectorAll('#cp-cards .item-cell[data-card]').forEach(function (el) { a2++; var ok = !q2 || (cardName(el.dataset.card) + ' ' + skillTextOf({card: +el.dataset.card})).toLowerCase().indexOf(q2) >= 0; el.style.display = ok ? '' : 'none'; if (ok) s2++; });
       var t2 = q2 ? s2 + ' / ' + a2 : ''; if (cb.querySelector('small').textContent !== t2) cb.querySelector('small').textContent = t2;
     }
   }
@@ -774,11 +782,15 @@
     var t = 'x' + v; if (el.querySelector('b').textContent !== t) el.querySelector('b').textContent = t;
   }
   setInterval(function () { if (window.roGame && window.roGame()) try { spdBar(); } catch (e) {} }, 500);
+  // 角色選擇：把「職業樹」放到下方按鈕列（跟刪除角色同一列）
   function jobBtn() {
-        var gs = document.getElementById('cp-gs'); if (!gs || document.getElementById('cp-jobtree')) return;
-    var b = document.createElement('button'); b.type = 'button'; b.id = 'cp-jobtree'; b.className = 'ro-btn small'; b.textContent = '職業樹';
+    var row = document.querySelector('#charselect .ro-action-row'); if (!row) return;
+    var b = document.getElementById('cp-jobtree');
+    if (b && b.parentNode === row) return;
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'cp-jobtree'; }
+    b.className = 'ro-btn small'; b.textContent = '職業樹'; b.style.cssText = 'min-height:44px;width:100%';
     b.onclick = function () { jobTree(); };
-    (gs.closest('.cp-gs, .gs-box, div') || gs).after(b);
+    row.appendChild(b);
   }
   // 角色選擇：把「刪除角色」放到下方按鈕列（原本被擠到看不到）
   function delBtn() {
@@ -798,9 +810,9 @@
     if (open) {
       var inv = document.getElementById('cp-tab-inv'); if (inv && !inv.classList.contains('hidden')) try { bagBar(); } catch (e) {}
       try { applySearch(); } catch (e) {}
-      try { jobBtn(); } catch (e) {}
     }
     try { delBtn(); } catch (e) {}
+    try { jobBtn(); } catch (e) {}
     var s = document.getElementById('lobby-shop'); if (s) s.remove();
   }
   var stallAt = 0;
@@ -847,5 +859,74 @@
     setInterval(function () { build(); if (!box) return; var on = !!((window.roCurChar && window.roCurChar()) || (window.roGame && window.roGame())); if (box.hidden === on) box.hidden = !on; }, 1000);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
   })();
-  window.bbGame = {jobTree: jobTree, search: applySearch, warehouse: whNpc, bagOverflow: bagOverflow, auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
+  // ================= 自動遠征（自動練功，喝水程式清單勾選式） =================
+  function autoCfg() { var a = G().auto || {}; return {on: !!a.on, lapAuto: a.lapAuto !== false, hp: a.hp || 50, keep: a.keep || [], sell: !!a.sell}; }
+  function keepOptions() {
+    var out = [], seen = {};
+    ['技能', '裝備', '卡片', '消耗品', '材料', '寵物蛋', '時裝'].forEach(function (k) { out.push('種類：' + k); });
+    QUAL.forEach(function (q) { out.push('品質：' + q); });
+    var c = cur(); if (c && c.job) out.push('職業：' + c.job);
+    try { (window.bbJobs ? window.bbJobs() : []).forEach(function (j) { out.push('職業：' + j.name); }); } catch (e) {}
+    if (c) (c.inventory || []).slice(0, 300).forEach(function (it) { var n = itemName(it.itemId); if (!seen[n]) { seen[n] = 1; out.push('物品：' + n); } });
+    return out;
+  }
+  function autoPanel() {
+    var a = autoCfg(), opts = keepOptions();
+    var html = '<div class="bb-auto">' +
+      '<label><input type="checkbox" data-au="on"' + (a.on ? ' checked' : '') + '> 自動遠征（自動練功）</label>' +
+      '<label><input type="checkbox" data-au="lapAuto"' + (a.lapAuto ? ' checked' : '') + '> 自動挑可打周目（已通關最高周目）</label>' +
+      '<div>HP 低於 <input type="number" data-au="hp" value="' + a.hp + '" min="1" max="99" style="width:56px"> % 喝水</div>' +
+      '<label><input type="checkbox" data-au="sell"' + (a.sell ? ' checked' : '') + '> 背包只留想要的（不符合的自動存倉庫）</label>' +
+      '<div>保留清單（技能／職業／物品種類勾選）</div><div class="bb-list">' +
+      opts.map(function (o) { return '<label><input type="checkbox" data-keep="' + esc(o) + '"' + (a.keep.indexOf(o) >= 0 ? ' checked' : '') + '> ' + esc(o) + '</label>'; }).join('') +
+      '</div></div>';
+    var w = dlg('自動遠征設定', html, [{label: '取消'}, {label: '確定', primary: true, run: function () {
+      var keep = []; w.querySelectorAll('[data-keep]:checked').forEach(function (x) { keep.push(x.dataset.keep); });
+      upd(function (g) { g.auto = {on: w.querySelector('[data-au="on"]').checked, lapAuto: w.querySelector('[data-au="lapAuto"]').checked, hp: Math.max(1, Math.min(99, +w.querySelector('[data-au="hp"]').value || 50)), sell: w.querySelector('[data-au="sell"]').checked, keep: keep}; });
+      toast('自動遠征' + (autoCfg().on ? '開啟' : '關閉'));
+    }}]);
+  }
+  function autoBtn() {
+    var row = document.getElementById('lobby-actions'); if (!row || document.getElementById('bb-auto-btn')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'bb-auto-btn'; b.className = 'ro-btn'; b.textContent = '自動遠征';
+    b.onclick = autoPanel; row.appendChild(b);
+  }
+  function wantKeep(it) {
+    var a = autoCfg(); if (!a.keep.length) return true;
+    var kind = listKind({item: it}), nm = itemName(it.itemId), st = skillTextOf({item: it}), c = cur();
+    return a.keep.some(function (k) {
+      if (k === '種類：' + kind) return true;
+      if (k === '品質：' + QUAL[itemQual(it)]) return true;
+      if (k.indexOf('物品：') === 0 && nm.indexOf(k.slice(3)) >= 0) return true;
+      if (k.indexOf('職業：') === 0 && (st.indexOf(k.slice(3)) >= 0 || (c && k.slice(3) === c.job && canUse({item: it})))) return true;
+      return false;
+    });
+  }
+  function autoBag() {
+    var a = autoCfg(); if (!a.on || !a.sell || (window.roGame && window.roGame())) return;
+    var c = liveChar(); if (!c) return; var eq = equippedSet(c), out = [];
+    c.inventory = (c.inventory || []).filter(function (it) { if (!eq[it.uid] && !wantKeep(it)) { out.push(it); return false; } return true; });
+    if (out.length) { var r = whPut(out); if (r.left.length) c.inventory = c.inventory.concat(r.left); saveChar(c); toast('自動遠征：' + r.placed + ' 件不符合保留清單，已存倉庫'); }
+  }
+  var autoAt = 0;
+  function autoTick() {
+    try { autoBtn(); } catch (e) {}
+    var a = autoCfg(); if (!a.on) return;
+    var now = Date.now(); if (now - autoAt < 1500) return; autoAt = now;
+    var vis = function (el) { return el && !el.classList.contains('hidden') && el.offsetParent !== null; };
+    // 結算畫面：回人物，下一輪自動再出發
+    var go = document.getElementById('gameover'); if (vis(go)) { var r = document.getElementById('btn-restart'); if (r) r.click(); return; }
+    // 升級選技能：優先保留清單內的技能，否則第一張
+    var cards = [].slice.call(document.querySelectorAll('#levelup .choice, #level-up .choice, .levelup-card, [data-choice]')).filter(vis);
+    if (cards.length) { var pick = cards.filter(function (x) { return a.keep.some(function (k) { return x.textContent.indexOf(k.replace(/^[^：]+：/, '')) >= 0; }); })[0] || cards[0]; pick.click(); return; }
+    // 遠征選關畫面：挑可打周目後出發
+    var st = document.getElementById('stages');
+    if (vis(st)) { var g = document.getElementById('stg-go'); if (g && !g.disabled) g.click(); return; }
+    // NPC 難度畫面：周目已由 bbLapPick 自動挑，按開始
+    var diff = document.querySelector('#npc-text .diff');
+    if (diff) { var s = document.querySelector('#npc-options .ro-btn.primary'); if (s) { s.click(); return; } }
+    autoBag();
+  }
+  setInterval(autoTick, 1000);
+  window.bbGame = {auto: autoPanel, jobTree: jobTree, search: applySearch, warehouse: whNpc, bagOverflow: bagOverflow, auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
 })();

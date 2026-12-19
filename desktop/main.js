@@ -16,7 +16,9 @@ const ASSET_PARTS = 3, ASSET_SALT = 0;
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
-app.commandLine.appendSwitch('ignore-gpu-blocklist');
+app.commandLine.appendSwitch('ignore-gpu-blocklist'); // 保留：拿掉可能讓部分 Windows 內顯被封鎖、改用軟體渲染反而更卡
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+if (process.env.BEARRO_DISABLE_GPU) app.disableHardwareAcceleration(); // 排查用：設 BEARRO_DISABLE_GPU=1 可 A/B 測試是否 GPU 驅動造成卡頓
 
 
 const DATA = () => app.getPath('userData');
@@ -47,6 +49,7 @@ async function updateSite(win, onDownload) {
     await fsp.rm(SITE_DIR(), {recursive: true, force: true});
     await fsp.rename(tmp, SITE_DIR());
     siteRoot = SITE_DIR();
+    statCache.clear(); assetMiss.clear(); // 換了新版程式，舊的檔案資訊/缺檔記錄作廢
     return true;
   } catch (e) { console.warn('更新失敗', e); return false; }
 }
@@ -54,26 +57,35 @@ async function updateSite(win, onDownload) {
 function assetPart(rel) { let h = 2166136261 >>> 0; const s = ASSET_SALT + ':' + rel; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h % ASSET_PARTS; }
 function assetUrl(rel, part) { return ASSET_BASE + ((part == null ? assetPart(rel) : part) + 1) + '/' + rel.split('/').map(encodeURIComponent).join('/'); }
 const pending = new Map();
+const assetMiss = new Map(); // rel -> 到期時間：缺檔短期記住，立刻回失敗、不重複重試。HTTP/1.1 每主機只有 6 條連線，幾個缺檔請求掛著重試會擋住後面全部素材（新人物進場卡住無法移動的主因）
+const statCache = new Map(); // rel -> {file, size, etag}：記住檔案大小/版本標籤，同一素材不再每次 stat（Windows 防毒逐檔掃描時差距很大）
+function rememberFile(rel, file, st) { statCache.set(rel, {file, size: st.size, etag: '"' + st.size.toString(36) + '-' + Math.floor(st.mtimeMs).toString(36) + '"'}); }
 async function fetchAsset(rel, part) {
+  const missUntil = assetMiss.get(rel);
+  if (missUntil && missUntil > Date.now()) throw Error('素材暫時缺失 ' + rel);
   const file = path.join(ASSET_DIR(), ...rel.split('/'));
-  try { await fsp.access(file); return file; } catch {}
+  const cached = statCache.get(rel);
+  if (cached && cached.file === file) return file;
+  try { const st = await fsp.stat(file); if (st.isFile()) { rememberFile(rel, file, st); return file; } } catch {}
   if (pending.has(rel)) return pending.get(rel);
   const job = (async () => {
-    // 連線不穩時重試幾次（GitHub 偶爾回 502/503），不讓遊戲卡在載入
+    // 只重試 1 次、每次最多等 8 秒：缺檔/斷線要快點失敗讓遊戲繼續，不能無限掛著（舊版 5 次重試且無逾時，最壞掛數分鐘）
     let buf = null, err = null;
-    for (let i = 0; i < 5 && !buf; i++) {
-      if (i) await new Promise(ok => setTimeout(ok, 400 * 2 ** i));
+    for (let i = 0; i < 2 && !buf; i++) {
+      if (i) await new Promise(ok => setTimeout(ok, 300));
       try {
-        const r = await net.fetch(assetUrl(rel, part));
+        const r = await net.fetch(assetUrl(rel, part), {signal: AbortSignal.timeout(8000)});
         if (r.status === 404) throw Object.assign(Error('素材 404 ' + rel), {stop: true});
         if (!r.ok) { err = Error('素材 ' + r.status + ' ' + rel); continue; }
         buf = Buffer.from(await r.arrayBuffer());
       } catch (e) { err = e; if (e.stop) break; }
     }
-    if (!buf) throw err || Error('素材下載失敗 ' + rel);
+    if (!buf) { assetMiss.set(rel, Date.now() + 30000); throw err || Error('素材下載失敗 ' + rel); }
     await fsp.mkdir(path.dirname(file), {recursive: true});
     const tmp = file + '.part' + process.pid + Math.random().toString(36).slice(2);
     await fsp.writeFile(tmp, buf); await fsp.rename(tmp, file).catch(() => {});
+    assetMiss.delete(rel);
+    try { rememberFile(rel, file, await fsp.stat(file)); } catch { statCache.delete(rel); }
     return file;
   })();
   pending.set(rel, job);
@@ -91,8 +103,12 @@ function prefetchAll() {
     const {Worker} = require('node:worker_threads');
     const w = new Worker(path.join(__dirname, 'prefetch.js').replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep), {workerData: {list, dir: ASSET_DIR(), base: ASSET_BASE}});
     prog.stage = 'assets';
-    w.on('message', m => { Object.assign(prog, m); if (m.done) resolve(); });
-    w.on('error', e => { console.warn('素材下載', e); prog.fail = prog.fail || 1; prog.done = true; resolve(); });
+    let lastMsg = Date.now();
+    const watchdog = setInterval(() => { // 下載執行緒掛住（例如連線無逾時）不能永遠擋在更新畫面：45 秒沒進度就先進遊戲，缺的素材進場時即時補
+      if (Date.now() - lastMsg > 45000) { clearInterval(watchdog); try { w.terminate(); } catch {} prog.done = true; assetMiss.clear(); resolve(); }
+    }, 5000);
+    w.on('message', m => { lastMsg = Date.now(); Object.assign(prog, m); if (m.done) { clearInterval(watchdog); assetMiss.clear(); statCache.clear(); resolve(); } });
+    w.on('error', e => { clearInterval(watchdog); console.warn('素材下載', e); prog.fail = prog.fail || 1; prog.done = true; resolve(); });
   });
 }
 const UPDATER = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>熊寶倖存者</title><style>
@@ -164,6 +180,7 @@ async function downloadInstaller() {
   } catch (e) { console.warn('下載安裝檔', e); inst.state = 'fail'; }
 }
 
+let iconBuf = null;
 const MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.bin': 'application/octet-stream', '.webmanifest': 'application/manifest+json'};
 async function serve(req, res) {
   try {
@@ -171,35 +188,50 @@ async function serve(req, res) {
     let rel = decodeURIComponent(u.pathname).replace(/^\/+/, '');
     if (!rel || rel.endsWith('/')) rel += 'index.html';
     if (process.env.BEARRO_DEBUG) console.log('serve', rel);
-    if (rel.split('/').includes('..')) { res.writeHead(400); return res.end(); }
-    if (rel === 'bb-updater.html') { res.writeHead(200, {'content-type': 'text/html; charset=utf-8'}); return res.end(UPDATER); }
+    if (rel.split('/').includes('..')) { res.writeHead(400, {'cache-control': 'no-store'}); return res.end(); }
+    if (rel === 'bb-updater.html') { res.writeHead(200, {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'}); return res.end(UPDATER); }
     if (rel === 'bb-progress.json') { res.writeHead(200, {'content-type': 'application/json', 'cache-control': 'no-store'}); return res.end(JSON.stringify(prog)); }
-    if (rel === 'bb-icon.png') { res.writeHead(200, {'content-type': 'image/png'}); return res.end(fs.readFileSync(path.join(__dirname, 'icon.png'))); }
+    if (rel === 'bb-icon.png') { if (!iconBuf) iconBuf = fs.readFileSync(path.join(__dirname, 'icon.png')); res.writeHead(200, {'content-type': 'image/png', 'cache-control': 'public, max-age=604800'}); return res.end(iconBuf); }
     if (rel === 'bb-inst.json') { res.writeHead(200, {'content-type': 'application/json', 'cache-control': 'no-store'}); return res.end(JSON.stringify({ver: inst.ver, state: inst.state, got: inst.got, size: inst.size})); }
     if (rel === 'bb-inst-dl') { res.writeHead(200); res.end('ok'); downloadInstaller(); return; }
     if (rel === 'bb-inst-dir') { res.writeHead(200); res.end('ok'); if (inst.file) shell.showItemInFolder(inst.file); return; }
     if (rel === 'bb-inst-run') { res.writeHead(200); res.end('ok'); if (inst.file) shell.openPath(inst.file).then(() => setTimeout(() => app.quit(), 1500)); return; }
     if (rel === 'bb-go') { res.writeHead(200); res.end('ok'); if (goGame) goGame(); return; }
     if (rel === 'bb-retry') { res.writeHead(200); res.end('ok'); if (prog.done && prog.fail) { prog.done = false; prog.fail = 0; prefetchAll().then(() => { if (!prog.fail && goGame) goGame(); }); } return; }
-    if (rel === 'sw.js') { res.writeHead(404); return res.end(); } // 單機版不用網頁背景程式
+    if (rel === 'sw.js') { res.writeHead(404, {'cache-control': 'no-store'}); return res.end(); } // 單機版不用網頁背景程式
     let file = null;
     if (rel.startsWith('assets/')) file = await fetchAsset(rel);
-    else for (const root of [siteRoot, BUNDLED()]) { const f = path.join(root, ...rel.split('/')); const st = await fsp.stat(f).catch(() => null); if (st && st.isFile()) { file = f; break; } }
-    if (!file) { res.writeHead(404); return res.end(); }
+    else {
+      const cached = statCache.get(rel);
+      if (cached) file = cached.file;
+      else for (const root of [siteRoot, BUNDLED()]) { const f = path.join(root, ...rel.split('/')); const st = await fsp.stat(f).catch(() => null); if (st && st.isFile()) { file = f; rememberFile(rel, f, st); break; } }
+    }
+    if (!file) { res.writeHead(404, {'cache-control': 'no-store'}); return res.end(); } // 錯誤回應絕不快取，免得缺檔被瀏覽器記住、補齊了還讀不到
     const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
-    const size = (await fsp.stat(file)).size, range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+    const meta = statCache.get(rel);
+    const size = meta && meta.file === file ? meta.size : (await fsp.stat(file)).size;
+    const etag = meta && meta.file === file ? meta.etag : null;
+    // 素材長期快取（7 天）：瀏覽器直接用快取、不再逐檔問本機伺服器（舊版全部 no-cache 又沒版本標籤，每張圖每次都要重讀硬碟）。
+    // 程式檔 no-cache + ETag：每次確認但沒改就回 304 空回應，更新後不會用到舊版。手動重新整理時素材也會帶 ETag 確認，換過的圖會更新。
+    const cache = rel.startsWith('assets/') ? 'public, max-age=604800' : 'no-cache';
+    if (etag && req.headers['if-none-match'] === etag) { res.writeHead(304, {etag, 'cache-control': cache}); return res.end(); }
+    const range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
     if (range) {
       const start = range[1] ? +range[1] : 0, end = range[2] ? Math.min(+range[2], size - 1) : size - 1;
-      res.writeHead(206, {'content-type': type, 'content-range': `bytes ${start}-${end}/${size}`, 'accept-ranges': 'bytes', 'content-length': end - start + 1});
+      res.writeHead(206, {'content-type': type, 'content-range': `bytes ${start}-${end}/${size}`, 'accept-ranges': 'bytes', 'content-length': end - start + 1, 'cache-control': cache, ...(etag ? {etag} : {})});
       return fs.createReadStream(file, {start, end}).pipe(res);
     }
-    res.writeHead(200, {'content-type': type, 'content-length': size, 'accept-ranges': 'bytes', 'cache-control': 'no-cache'});
+    res.writeHead(200, {'content-type': type, 'content-length': size, 'accept-ranges': 'bytes', 'cache-control': cache, ...(etag ? {etag} : {})});
     fs.createReadStream(file).pipe(res);
-  } catch (e) { try { res.writeHead(502); res.end(String(e.message || e)); } catch {} }
+  } catch (e) { try { res.writeHead(502, {'cache-control': 'no-store'}); res.end(String(e.message || e)); } catch {} }
 }
 function startServer() {
   return new Promise((ok, bad) => {
     const srv = http.createServer(serve);
+    srv.keepAliveTimeout = 65000; // 連線保持久一點，素材逐檔載入時重用同一條連線，不反覆建連線
+    srv.headersTimeout = 66000;
+    srv.requestTimeout = 0;
+    srv.on('connection', s => s.setNoDelay(true));
     srv.once('error', bad);
     srv.listen(PORT, '127.0.0.1', () => ok(srv));
   });
