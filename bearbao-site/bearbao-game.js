@@ -660,7 +660,7 @@
       i.value = bbQ[key];
       i.addEventListener('input', function () { bbQ[key] = i.value.trim(); applySearch(); });
       ['keydown', 'keyup', 'keypress'].forEach(function (ev) { i.addEventListener(ev, function (e) { e.stopPropagation(); }, true); });
-      var g = document.getElementById(grid); (g || t.firstChild) && t.insertBefore(box, g || t.firstChild);
+      var g = document.getElementById(grid); if (g && g.parentNode) g.parentNode.insertBefore(box, g); else t.insertBefore(box, t.firstChild);
     }
     return box;
   }
