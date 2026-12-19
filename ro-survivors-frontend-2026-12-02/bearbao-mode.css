@@ -1,0 +1,19 @@
+/* 熊寶模式：首頁配色與版面（顏色可直接改這裡） */
+#splash{--ro-title:linear-gradient(180deg,#ffc58f 0%,#ffad66 50%,#ff9142 100%);--ro-border:#e8a46a;--ro-panel:#fff6ea;--ro-panel-2:#ffe8ce;--ro-line:#f3d2ad;--ro-text:#6b3f1d;--ro-muted:#a0703f;--ro-blue-1:#ff9a4a;--ro-blue-2:#f07c2a;--ro-blue-3:#b0601f;--ro-slot-border:#ecbd8f}
+#splash .ro-window{background:linear-gradient(180deg,#fffdf9,#fff6ea 60%,#fff0de)}
+#splash .ro-title{text-shadow:1px 1px 0 #b0601f;border-bottom-color:#e08a40}
+#splash .ro-btn{color:#7a4520;background:linear-gradient(#fff,#ffe8ce);border-color:#f0c08f;box-shadow:0 2px #f3cfa6,inset 0 1px #fff}
+#splash .ro-btn.primary{color:#fff;background:linear-gradient(#ffbf85,#ff9a4a 50%,#f07c2a);border-color:#c8681f;text-shadow:1px 1px 0 #a0521a;box-shadow:0 2px #c8681f,inset 0 1px #ffffff8c}
+#splash .sp-tabs button.active{color:#f07c2a;box-shadow:0 1px 4px #f07c2a33}
+#splash .sp-field input:focus{box-shadow:0 0 0 3px #ff9a4a40}
+#splash .sp-card{box-shadow:0 18px 50px #b0601f40,0 2px #fff inset}
+/* 拿掉上方按鈕列與底下聲明 */
+.sp-top,#sp-top,.sp-foot{display:none!important}
+/* 熊寶標題 */
+.bb-logo{gap:10px}
+.bb-logo-row{display:flex;align-items:center;gap:clamp(8px,1.5vw,20px);animation:pk-float 3.4s ease-in-out infinite alternate}
+.bb-bear{width:clamp(120px,17vw,250px);height:auto;filter:drop-shadow(0 6px 12px #b0601f40)}
+.bb-title{display:flex;flex-direction:column;align-items:center;gap:6px;line-height:1}
+.bb-big{font:900 clamp(52px,7vw,104px) "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;color:#ff8a33;-webkit-text-stroke:0;text-shadow:0 0 0 #fff,3px 3px 0 #fff,-3px -3px 0 #fff,3px -3px 0 #fff,-3px 3px 0 #fff,0 6px 14px #b0601f55}
+.bb-ribbon{padding:.18em 1.1em;font:900 clamp(22px,3vw,44px) "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;letter-spacing:.15em;color:#fff;background:linear-gradient(#ffc58f,#ff9a4a);border:3px solid #fff;border-radius:999px;text-shadow:1px 1px 0 #b0601f;box-shadow:0 4px 12px #b0601f40}
+.bb-logo .bb-sub{color:#7a4520;background:#ffffffd9;box-shadow:0 2px 8px #b0601f2e}

@@ -33,6 +33,7 @@
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
+    <script src="./bearbao-mode.js"></script>
     <script type="module" src="./standalone-phone.js"></script>
     <script type="module" crossorigin src="./build/main-B5fPZH1M.js"></script>
     <link rel="modulepreload" crossorigin href="./build/soul_linker-JI7_ZzFw.js">
@@ -47,6 +48,7 @@
     </template>
     <link rel="stylesheet" href="./standalone-splash.css">
     <link rel="stylesheet" href="./cloud-save.css">
+    <link rel="stylesheet" href="./bearbao-mode.css">
     <link rel="stylesheet" href="./standalone-guilds.css">
     <template data-scene-styles>
       <link rel="stylesheet" href="./standalone-guild-war.css">
@@ -915,13 +917,13 @@
       <canvas id="sp-parade"></canvas>
       <canvas id="sp-parade-fly"></canvas>
       <div class="sp-motes"></div>
-      <div class="sp-logo">
-        <div class="sp-logo-name"><span>RO</span><b>Survivors</b></div>
-        <small>Un survivors inspirado en Ragnarok Online</small>
-        <div class="sp-tags"><span class="sp-tag">BETA</span><span class="sp-tag light">ro-survivors.com</span></div>
+      <!-- 熊寶模式：標題區塊（文字可直接改這裡） -->
+      <div class="sp-logo bb-logo">
+        <div class="bb-logo-row"><img class="bb-bear" src="app-icons/bearbao.png" alt="熊寶" /><div class="bb-title"><span class="bb-big">熊寶</span><b class="bb-ribbon">倖存者</b></div></div>
+        <small class="bb-sub">熊寶模式・RO Survivors</small>
       </div>
       <div class="ro-window sp-card">
-        <div class="ro-title">Geffen te espera</div>
+        <div class="ro-title">熊寶在吉芬等你</div>
         <div class="ro-body">
           <div class="sp-tabs" role="tablist">
             <button role="tab" data-sp-tab="guest" class="active">Invitado</button>
