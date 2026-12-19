@@ -65,6 +65,7 @@ function bbRep(js, name, re, to) {
 }
 await bbPatchFile(/^soul_linker-.*\.js$/, js => {
   // 底下技能格預設 6 格（二轉以上 7 格）
+  { const jm = js.match(/if\(!(\w+)\["some"\]\(\w+=>\w+\['id'\]==="guillotine_cross"\)\)/); js = bbRep(js, '職業資料', jm ? /(\}catch\(\w+\)\{console\['error'\]\('三轉職業登錄失敗')/ : /@@none@@/, jm ? 'globalThis.bbJobs=()=>' + jm[1] + ';$1' : ''); }
   js = bbRep(js, '技能格 6', /const (\w+)=0x4;function (\w+)\((\w+)=0x1\)\{return \3>=0x2\?\1\+0x1:\1;\}/, (m, a, f, r) => `const ${a}=0x6;function ${f}(${r}=0x1){return ${r}>=0x2?${a}+0x1:${a};}`);
   // 卡片資料給卡片合成師用
   js = bbRep(js, '卡片資料', /(,(\w+)=\{\};)(function (\w+)\(\w+,\w+,\w+,\w+,\w+\)\{\2\[\w+\]=\{'id':)/, '$1globalThis.bbCardDefs=$2;globalThis.bbCardDe=(...a)=>$4(...a);$3');
