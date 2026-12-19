@@ -29,14 +29,16 @@ await page.getByRole('button', {name: /^(開始遊戲|Play|Jugar)$/}).last().cli
 for (let i = 0; i < 30; i++) { await page.waitForTimeout(4000); if (await ev(() => !!window.__bbPlaza)) break; }
 await page.waitForTimeout(6000);
 for (let i = 0; i < 30; i++) { await page.waitForTimeout(4000); if (await ev(() => !!window.__bbPlaza)) break; }
-await page.waitForTimeout(5000);
+for (let i = 0; i < 30; i++) { if (await ev(() => !!(window.roCurChar && window.roCurChar()))) break; await page.waitForTimeout(3000); }
+await page.waitForTimeout(3000); await shot('plaza');
+out('cur', await ev(() => String(window.roCurChar && window.roCurChar())));
 const cid = () => (typeof window.roCurChar() === 'string' ? window.roCurChar() : window.roCurChar().id);
 out('stageOpen', await ev(`(()=>{try{window.roStartStage(window.roCharById(${cid.toString()}()),'prontera');return 'ok'}catch(e){return String(e)}})()`));
 await page.waitForTimeout(2500); await shot('difficulty');
 out('rows', await ev(() => [...document.querySelectorAll('#npc-text .diff-row')].map(r => r.innerText.replace(/\s+/g, ' ') + ' | num=' + (r.querySelector('.bb-num') ? r.querySelector('.bb-num').value : 'none') + ' range=' + (r.querySelector('input[type=range]') || {}).value)));
 // 數字輸入 300 → 滑桿跟著變
-await page.locator('#npc-text .diff-row .bb-num').first().fill('300');
-await page.locator('#npc-text .diff-row .bb-num').first().press('Enter');
+await page.locator('#npc-text .diff-row .bb-num').first().fill('300', {timeout: 8000}).catch(e => out('warn', 'fill ' + e.message));
+await page.locator('#npc-text .diff-row .bb-num').first().press('Enter', {timeout: 8000}).catch(() => {});
 await page.waitForTimeout(400);
 out('afterNum', await ev(() => { const r = document.querySelector('#npc-text .diff-row'); return r.innerText.replace(/\s+/g, ' ') + ' range=' + r.querySelector('input[type=range]').value + ' num=' + r.querySelector('.bb-num').value; }));
 // 拖滑桿 → 數字跟著變
