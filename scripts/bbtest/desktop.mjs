@@ -1,0 +1,48 @@
+// 熊寶倖存者 Windows 單機版：用 Electron 實際開程式測試
+import {_electron as electron} from 'playwright';
+import {writeFileSync} from 'node:fs';
+const out = (k, v) => console.log('@@' + k + ' ' + (typeof v === 'string' ? v : JSON.stringify(v)));
+const app = await electron.launch({args: ['desktop/main.js', '--no-sandbox'], env: {...process.env}});
+const page = await app.firstWindow();
+const logs = [];
+page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(m.type() + ' ' + m.text().slice(0, 250)); });
+page.on('pageerror', e => logs.push('pageerror ' + String(e).slice(0, 300)));
+let n = 0;
+const shot = async name => { const b = await page.screenshot({type: 'jpeg', quality: 50}); writeFileSync('shot-' + String(++n).padStart(2, '0') + '-' + name + '.jpg', b); };
+const ev = (f, a) => page.evaluate(f, a).catch(e => 'ERR ' + e.message);
+await page.waitForLoadState('load');
+out('url', page.url());
+await page.waitForFunction(() => { const b = document.querySelector('#sp-play'); return b && !b.disabled; }, null, {timeout: 180000}).catch(() => out('warn', 'play not ready'));
+await shot('splash');
+out('info', await app.evaluate(({app}) => ({name: app.getName(), data: app.getPath('userData')})));
+await page.click('#sp-play').catch(e => out('warn', 'play ' + e.message));
+await page.waitForTimeout(3000);
+const createBtn = page.getByRole('button', {name: /建立角色|Create character|Crear/});
+if (await createBtn.isEnabled().catch(() => false)) {
+  await createBtn.click(); await page.waitForTimeout(1500);
+  await page.getByRole('button', {name: /隨機|Random|Aleatorio/}).click().catch(() => {});
+  await page.waitForTimeout(500);
+  await page.getByRole('button', {name: /^(建立|Create|Crear)$/}).click().catch(e => out('warn', 'create ' + e.message));
+  await page.waitForTimeout(2000);
+}
+await page.getByRole('button', {name: /^(開始遊戲|Play|Jugar)$/}).last().click().catch(e => out('warn', 'start ' + e.message));
+for (let i = 0; i < 40; i++) { await page.waitForTimeout(4000); if (await ev(() => !!(window.roCurChar && window.roCurChar()))) break; }
+await page.waitForTimeout(8000); await shot('plaza');
+out('plaza', await ev(() => ({cur: String(window.roCurChar && window.roCurChar()), npcs: (window.__bbPlaza && window.__bbPlaza.npcs || []).length, game: !!window.bbGame})));
+out('stage', await ev(() => { try { const id = window.roCurChar(); window.roStartStage(window.roCharById(typeof id === 'string' ? id : id.id), 'prontera'); return 'ok'; } catch (e) { return String(e); } }));
+await page.waitForTimeout(2500);
+await ev(() => { const b = document.querySelector('#npc-text [data-bank="1"]'); b && b.click(); const s = document.querySelector('#npc-options .ro-btn.primary'); s && s.click(); });
+for (let i = 0; i < 40; i++) { await page.waitForTimeout(3000); if (await ev(() => !!(window.roGame && window.roGame() && window.roGame().state === 'playing'))) break; }
+await page.waitForTimeout(6000); await shot('run');
+out('run', await ev(() => window.roGame() && {state: window.roGame().state, t: window.roGame().time}));
+// 視窗縮小（背景）10 秒，遊戲照跑
+const t0 = await ev(() => window.roGame().time);
+await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].minimize());
+await new Promise(r => setTimeout(r, 10000));
+const t1 = await ev(() => window.roGame().time);
+await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].restore());
+out('minimized10s', {before: t0, after: t1});
+out('assetsOnDisk', await app.evaluate(async ({app}) => { const r = process.mainModule.require; const fs = r('node:fs'); const path = r('node:path'); let n = 0, bytes = 0; const walk = d => { for (const e of fs.readdirSync(d, {withFileTypes: true})) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else { n++; bytes += fs.statSync(p).size; } } }; try { walk(path.join(app.getPath('userData'), 'assets')); } catch {} return {files: n, MB: Math.round(bytes / 1e6)}; }));
+out('title', await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].getTitle()));
+out('logs', logs.slice(0, 30));
+await app.close();

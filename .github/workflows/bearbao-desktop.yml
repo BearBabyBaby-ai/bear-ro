@@ -1,0 +1,76 @@
+name: 熊寶 Windows 單機版
+on:
+  push:
+    branches: [main, bbdev]
+    paths: ['desktop/**', 'scripts/bearbao-desktop-pack.mjs', 'scripts/bbtest/desktop.mjs', '.github/workflows/bearbao-desktop.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: bearbao-desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  site:
+    if: github.repository == 'BearBabyBaby-ai/bear-ro'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false, ref: privserver-code, path: privsrc}
+      - uses: actions/setup-node@v6
+        with: {node-version: '24'}
+      - run: node scripts/bearbao-build-site.mjs privsrc "$RUNNER_TEMP/site"
+      - run: node scripts/bearbao-desktop-pack.mjs "$RUNNER_TEMP/site" && rm -f "$RUNNER_TEMP/site/desktop/site.zip"
+        env: {GH_TOKEN: '${{ github.token }}'}
+      - uses: actions/upload-artifact@v4
+        with: {name: site, path: '${{ runner.temp }}/site', retention-days: 3}
+  test:
+    needs: site
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: site, path: testsite}
+      # 測試用：只在這份打開訪客
+      - run: sed -i "s#document.addEventListener('click', e => {#document.addEventListener('bbtest-off', e => {#" testsite/bearbao-lobby.js && sed -i 's#if (!session() \&\& document.querySelector#if (false \&\& document.querySelector#' testsite/bearbao-lobby.js && sed -i 's#html:not(.ro-authenticated) \[data-sp-tab="guest"\]{display:none!important}##' testsite/bearbao-mode.css
+      - uses: actions/setup-node@v6
+        with: {node-version: '24'}
+      - run: cd desktop && npm install --no-audit --no-fund && cd .. && npm i --no-save playwright@1.57.0
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2t64 >/dev/null
+      - run: xvfb-run -a -s "-screen 0 1366x820x24" node scripts/bbtest/desktop.mjs
+        env: {BEARRO_SITE: '${{ github.workspace }}/testsite', BEARRO_NOPREFETCH: '1'}
+      - name: 截圖印在紀錄裡
+        if: always()
+        run: |
+          for f in shot-*.jpg; do [ -f "$f" ] || continue; base64 -w0 "$f" | fold -w 6000 | awk -v f="$f" '{print "@@img " f " " NR " " $0}'; done
+  build:
+    needs: test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: site, path: desktop/site}
+      - uses: actions/setup-node@v6
+        with: {node-version: '24'}
+      - name: 打包安裝檔
+        shell: bash
+        run: |
+          cd desktop
+          npm install --no-audit --no-fund
+          npm version --no-git-tag-version "1.0.${{ github.run_number }}"
+          npx electron-builder --win nsis --publish never
+          ls -la dist
+      - uses: actions/upload-artifact@v4
+        with: {name: installer, path: desktop/dist/*.exe, retention-days: 7}
+      - name: 放到 GitHub 下載頁
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          f=$(ls desktop/dist/*.exe | head -1)
+          gh release create "desktop-v1.0.${{ github.run_number }}" "$f" -R "${{ github.repository }}" --title "熊寶倖存者 Windows 單機版 1.0.${{ github.run_number }}" --notes "下載 exe 安裝。遊戲更新會在開程式時自動下載，不用重裝。" --latest

@@ -651,7 +651,7 @@
   // 背包、卡片搜尋：打字篩選裝備或卡片（名稱；裝備也比對插的卡片）
   var bbQ = {inv: '', cards: ''};
   function searchBox(tab, key, grid) {
-    var t = document.getElementById(tab); if (!t || !t.offsetParent) return null;
+    var t = document.getElementById(tab); if (!t || !t.getClientRects().length) return null;
     var box = t.querySelector('.bb-search');
     if (!box) {
       box = document.createElement('div'); box.className = 'bb-search';
@@ -705,7 +705,7 @@
     lapUi(); diffNums();
     if (inRun) return;
     var now = Date.now(); if (now - stallAt > 3000) { stallAt = now; hideStalls(); }
-    var inv = document.getElementById('cp-tab-inv'); if (inv && inv.offsetParent) try { bagBar(); } catch (e) {}
+    var inv = document.getElementById('cp-tab-inv'); if (inv && inv.getClientRects().length) try { bagBar(); } catch (e) {}
     try { applySearch(); } catch (e) {}
     var s = document.getElementById('lobby-shop'); if (s) s.remove();
   }

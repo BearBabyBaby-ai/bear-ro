@@ -45,6 +45,10 @@ jobs:
           node-version: '24'
       - name: 組網站
         run: node scripts/bearbao-build-site.mjs privsrc "$RUNNER_TEMP/site"
+      - name: 單機版更新包
+        run: node scripts/bearbao-desktop-pack.mjs "$RUNNER_TEMP/site"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
