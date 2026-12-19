@@ -29,6 +29,9 @@ await page.getByRole('button', {name: /^(開始遊戲|Play|Jugar)$/}).last().cli
 for (let i = 0; i < 30; i++) { await page.waitForTimeout(4000); if (await ev(() => !!window.__bbPlaza)) break; }
 await page.waitForTimeout(6000);
 await shot('plaza');
+await ev(() => { try { window.__bbPlaza.moveTo(1520, 2700); } catch (e) {} });
+await page.waitForTimeout(9000);
+await shot('plaza-npcs');
 out('npcs', await ev(() => (window.__bbPlaza.npcs || []).map(n => n.id + ':' + n.name + '@' + Math.round(n.x) + ',' + Math.round(n.y))));
 out('hooks', await ev(() => ({acc: !!window.bbAcc, mk: !!window.bbMk, items: window.bbItems ? Object.keys(window.bbItems).length : 0, cards: window.bbCardDefs ? Object.keys(window.bbCardDefs).length : 0, stall: !!document.getElementById('lobby-shop')})));
 out('samples', await ev(() => { const I = window.bbItems || {}, ids = Object.keys(I).slice(0, 3); const D = window.bbCardDefs || {}; return {items: ids.map(i => i + ' ' + JSON.stringify(I[i]).slice(0, 300)), card: JSON.stringify(D[4001] || D[Object.keys(D)[0]]).slice(0, 400)}; }));
@@ -72,6 +75,7 @@ await page.waitForTimeout(300); await shot('difficulty-lap3');
 out('startBtn', await ev(() => { const b = document.querySelector('#npc-options .ro-btn.primary'); if (b) { const t = b.textContent; b.click(); return t; } return 'none'; }));
 for (let i = 0; i < 15; i++) { await page.waitForTimeout(3000); if (await ev(() => !!(window.roGame && window.roGame() && window.roGame().state))) break; }
 await page.waitForTimeout(5000); await shot('run');
-out('run', await ev(() => { const w = window.roGame && window.roGame(); return w ? {stage: w.stageId, lap: w.bbLap, mobHp: w.mobHp, mobDmg: w.mobDmg, maxSkills: w.maxSkills, perks: w.perksLeft} : null; }));
+out('perkdbg', await ev(() => ({fn: typeof window.bbPerks, test: JSON.stringify(window.bbPerks({banish: 0, reroll: 0, focus: 0}, 'prontera')), cur: (typeof window.roCurChar()), g: localStorage.getItem('bearbao-game.v1').slice(0, 200)})));
+out('run', await ev(() => { const w = window.roGame && window.roGame(); return w ? {perksMax: w.perksMax, stage: w.stageId, lap: w.bbLap, mobHp: w.mobHp, mobDmg: w.mobDmg, maxSkills: w.maxSkills, perks: w.perksLeft} : null; }));
 out('logs', logs.slice(0, 60));
 await browser.close();

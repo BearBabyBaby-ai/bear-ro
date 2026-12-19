@@ -361,8 +361,8 @@
   var AI_MAX_FUSE = 5;
   function aiPools() {
     var eq = [], cards = [];
-    try { var I = window.bbItems || {}; Object.keys(I).forEach(function (id) { var d = I[id]; id = +id; if (!d || id >= 700000) return; if ((d.cardSlots != null || itemSlot(d)) && itemSlot(d) && SLOT_ZH[itemSlot(d)]) eq.push(id); }); } catch (e) {}
-    try { var D = window.bbCardDefs || {}; Object.keys(D).forEach(function (id) { id = +id; if (id < FUSE_BASE && D[id] && D[id].bonuses && D[id].bonuses.length) cards.push(id); }); } catch (e) {}
+    try { var I = window.bbItems || {}; Object.keys(I).forEach(function (id) { var d = I[id]; id = +id; if (!d || id >= 700000 || d.starter) return; if (itemName(id).charAt(0) === '#') return; if ((d.cardSlots != null || itemSlot(d)) && itemSlot(d) && SLOT_ZH[itemSlot(d)]) eq.push(id); }); } catch (e) {}
+    try { var D = window.bbCardDefs || {}; Object.keys(D).forEach(function (id) { id = +id; if (id < FUSE_BASE && D[id] && D[id].bonuses && D[id].bonuses.length && itemName(id, true).charAt(0) !== '#') cards.push(id); }); } catch (e) {}
     return {eq: eq, cards: cards};
   }
   function aiTick() {
@@ -377,11 +377,12 @@
           // 打怪拿到的東西上架（每小時 0~2 件）
           var k = Math.floor(r() * 3);
           for (var i = 0; i < k; i++) {
-            var L = {id: A.seq++, seller: n, ai: true, at: h * H, qty: 1};
+            var key = h + ':' + n + ':' + i; if (A.keys && A.keys[key]) { r(); r(); r(); r(); continue; }
+            var L = {id: A.seq++, seller: n, ai: true, at: h * H, qty: 1, key: key};
             if (r() < 0.55 && P.eq.length) { var id = P.eq[Math.floor(r() * P.eq.length)], it = window.bbMk ? window.bbMk(id) : {uid: 'ai' + A.seq, itemId: id, cards: []}; var q = r(); it.quality = q < 0.55 ? 0 : q < 0.8 ? 1 : q < 0.93 ? 2 : q < 0.99 ? 3 : 4; L.item = it; L.price = Math.round(priceGuess(it) * (0.8 + r() * 0.7) / 100) * 100; }
             else if (P.cards.length) { var c = P.cards[Math.floor(r() * P.cards.length)], lv = r() < 0.85 ? 0 : 1 + Math.floor(r() * AI_MAX_FUSE); if (lv > AI_MAX_FUSE) lv = AI_MAX_FUSE; L.card = fuseId(c, lv); L.price = Math.round(priceGuess(null, L.card) * (0.8 + r() * 0.7) / 100) * 100; }
             else continue;
-            A.list.push(L);
+            A.list.push(L); A.keys = A.keys || {}; A.keys[key] = h;
           }
           // 買玩家上架的東西（價格不超過估價 1.3 倍，每小時有機會）
           A.list.forEach(function (l) { if (l.ai || l.soldTo) return; var v = l.card ? priceGuess(null, l.card) : priceGuess(l.item); if (l.price <= v * 1.3 && r() < 0.12) { l.soldTo = n; l.soldAt = h * H; } });
@@ -391,6 +392,7 @@
       }
       // AI 上架品放 48 小時；清掉太舊的
       A.list = A.list.filter(function (l) { return !(l.ai && (now - l.at > 48 * H || l.buyer)); }).slice(-400);
+      if (A.keys) Object.keys(A.keys).forEach(function (k) { if (A.keys[k] < last - 50) delete A.keys[k]; });
       A.aiAt = now;
     });
   }
