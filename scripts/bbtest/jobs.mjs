@@ -37,4 +37,10 @@ out('tabs', await ev(() => [...document.querySelectorAll('#charpanel [data-tab]'
 await ev(() => { const b = [...document.querySelectorAll('#charpanel [data-tab]')].find(x => x.textContent.trim() === '職業'); b && b.click(); }); await page.waitForTimeout(1200); await shot('tab-職業');
 out('jobTab', await ev(() => { const p = [...document.querySelectorAll('#charpanel .tab')].find(x => x.getClientRects().length && !x.classList.contains('hidden')); return p ? p.id + ' ' + p.innerText.slice(0, 1500) : 'none'; }));
 out('icons', await ev(() => [...document.querySelectorAll('#charpanel img')].slice(0, 20).map(i => i.src.split('/').slice(-2).join('/'))));
+await ev(() => { const b = [...document.querySelectorAll('#charpanel button')].find(x => /返回/.test(x.textContent)); b && b.click(); });
+await page.waitForTimeout(800);
+await ev(() => { const b = [...document.querySelectorAll('button')].find(x => /切換角色/.test(x.textContent)); b && b.click(); });
+await page.waitForTimeout(1500); await shot('charselect');
+out('delBtn', await ev(() => { const b = document.getElementById('btn-delete'); if (!b) return 'none'; const chain = []; for (let e = b; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); chain.push((e.id || e.className) + ':' + cs.display + '/' + cs.visibility + '/' + e.hidden); } return chain.join(' > '); }));
+out('rowHtml', await ev(() => { const r = document.getElementById('btn-delete'); return r ? r.parentElement.outerHTML.slice(0, 600) : ''; }));
 await browser.close();
