@@ -92,6 +92,11 @@ await bbPatchFile(/^main-.*\.js$/, js => {
   js = bbRep(js, '帳號存取', "window['roCharById']=st;", "window['roCharById']=st;window.bbAcc={get:()=>Pt(),set:a=>Yo(a),fresh:c=>{try{YI(c);}catch(e){}return c;},save:c=>io(c)};");
   const mk = js.match(/\{\.\.\.(\w+)\((\w+)\[0x0\],(\w+)\[\2\[0x0\]\]\["cardSlots"\]\|\|0x0\)/);
   js = bbRep(js, '物品產生', 'window["roGMGive"]=', mk ? `window.bbMk=(id,o)=>({...${mk[1]}(id,(${mk[3]}[id]||{})["cardSlots"]||0x0),...(o||{})}),window.bbItems=${mk[3]},window["roGMGive"]=` : 'window["roGMGive"]=');
+  // 切到背景也繼續跑：背景計時不再限連線模式、切走不自動暫停
+  js = bbRep(js, '背景執行', /if\(!document\['hidden'\]\|\|!W\|\|!Ot\|\|(\w+)\|\|(\w+)\)return;try\{W\["advance"\]\((\w+)\*(\w+)\),Ot\["update"\]\(\3\);\}/, 'if(!document[\'hidden\']||!W||$1||$2)return;try{W["advance"]($3*$4),Ot&&Ot["update"]($3);}');
+  js = bbRep(js, '背景不暫停', /document\["hidden"\]&&(\w+)\["autoPause"\]&&/, 'document["hidden"]&&!1&&$1["autoPause"]&&');
+  // 局內速度倍率 x1 也顯示
+  js = bbRep(js, '速度倍率顯示', /(\w+)!==0x1&&\((\w+)\(!0x0\),(document\['getElementById'\]\("speed-label"\))/, '($1!==0x1&&$2(!0x0),$3');
   return js;
 });
 console.log('熊寶遊戲修改：\n  ' + bbLog.join('\n  '));

@@ -41,7 +41,9 @@
   }
 
   // ---------- 對話框（淺色） ----------
-  var CSS = '#bb-dlg{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(80,50,20,.25);font-family:inherit}' +
+  var CSS = '#ro-drop-opts{flex-direction:row!important;justify-content:center;flex-wrap:nowrap}#ro-drop-opts>*{white-space:nowrap}' +
+    '.diff-row .bb-num{width:76px;flex:none;margin-left:6px;padding:3px 5px;border:1px solid #e0b98a;border-radius:8px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px;text-align:center}' +
+    '#bb-dlg{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(80,50,20,.25);font-family:inherit}' +
     '#bb-dlg .bb-box{background:#fffaf3;color:#4a3320;border:2px solid #f3b878;border-radius:14px;box-shadow:0 10px 30px rgba(120,70,20,.25);width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}' +
     '#bb-dlg .bb-hd{background:linear-gradient(#ffb066,#ff9440);color:#fff;font-weight:700;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:17px}' +
     '#bb-dlg .bb-hd button{background:#fff;color:#e07020;border:0;border-radius:8px;padding:4px 10px;font-size:14px;cursor:pointer}' +
@@ -629,10 +631,34 @@
       if (/^\s*(露天商店|開店)\s*$/.test(t)) { var box = el.closest('aside, section, .panel, [class*=side], [class*=shop], [class*=vend]') || el; box.style.display = 'none'; box.dataset.bbHidden = '1'; }
     });
   }
-  var mo = new MutationObserver(function () { lapUi(); hideStalls(); try { bagBar(); } catch (e) {} var s = document.getElementById('lobby-shop'); if (s) s.remove(); });
+  // 難度六條：拖曳之外右邊加數字輸入（與滑桿同步）
+  function diffNums() {
+    document.querySelectorAll('#npc-text .diff-row input[type=range]').forEach(function (r) {
+      if (r.dataset.bbNum) return; r.dataset.bbNum = '1';
+      var pct = (+r.step || 1) < 1, n = document.createElement('input');
+      n.type = 'number'; n.className = 'bb-num'; n.min = pct ? Math.round(r.min * 100) : r.min; n.max = pct ? Math.round(r.max * 100) : r.max; n.step = pct ? 5 : (r.step || 1);
+      var sync = function () { n.value = pct ? Math.round(r.value * 100) : r.value; };
+      sync(); r.addEventListener('input', sync); r.addEventListener('change', sync);
+      var apply = function () { var v = +n.value; if (!isFinite(v)) return sync(); r.value = pct ? v / 100 : v; r.dispatchEvent(new Event('input', {bubbles: true})); r.dispatchEvent(new Event('change', {bubbles: true})); };
+      n.addEventListener('change', apply); n.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') { apply(); n.blur(); } }, true);
+      ['keyup', 'keypress'].forEach(function (ev) { n.addEventListener(ev, function (e) { e.stopPropagation(); }, true); });
+      n.addEventListener('click', function (e) { e.stopPropagation(); }); n.addEventListener('mousedown', function (e) { e.stopPropagation(); });
+      (r.parentNode.querySelector('b[data-out], output') || r).after(n);
+    });
+  }
+  // 減少 LAG：畫面變動合併處理，關卡中不做大廳掃描
+  var moBusy = false;
+  function moRun() {
+    moBusy = false;
+    var inRun = !!(window.roGame && window.roGame());
+    lapUi(); diffNums();
+    if (inRun) return;
+    hideStalls(); try { bagBar(); } catch (e) {} var s = document.getElementById('lobby-shop'); if (s) s.remove();
+  }
+  var mo = new MutationObserver(function () { if (moBusy) return; moBusy = true; setTimeout(moRun, 120); });
   function start() { css(); mo.observe(document.documentElement, {childList: true, subtree: true}); ensureAllFused(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
-  setInterval(ensureAllFused, 15000);
+  setInterval(function () { if (!(window.roGame && window.roGame())) ensureAllFused(); }, 15000);
   setInterval(bagOverflow, 5000);
   window.bbGame = {warehouse: whNpc, bagOverflow: bagOverflow, auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
 })();
