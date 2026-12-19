@@ -285,7 +285,8 @@
   var LT_SHARE = [1 / 3, 1 / 7, 5 / 21, 2 / 7]; // 頭獎(6)、貳獎(5)、參獎(4)、肆獎(3)
   var LT_NAMES = ['頭獎（中 6 個）', '貳獎（中 5 個）', '參獎（中 4 個）', '肆獎（中 3 個）'];
   var AI_POOL = ['阿晴','凜冬','Kuro','小海豹','老K','夜櫻','蒼月','小熊軟糖','澎湖灣','風痕','星野','阿哲','Mika','雷恩','雪莉','大叔','小葵','黑貓','白狼','櫻桃','阿凱','Luna','鐵牛','小魚','月讀','阿翔','Nana','狂戰士','法師塔','弓箭手小林','祭司安安','盜賊阿飛','商人阿金','騎士團長','魔女莉莉'];
-  function aiNames() { var a = [], seen = {}; try { (window.__roNpc && window.__roNpc.npcs || []).forEach(function (n) { if (n && n.name && !seen[n.name]) { seen[n.name]=1; a.push(n.name); } }); } catch (e) {} AI_POOL.forEach(function(n){ if(!seen[n]){seen[n]=1;a.push(n);} }); return a; }
+  function aiCount(){ var n=parseInt(localStorage.getItem('bbAiCount')||'35',10); return isFinite(n)?Math.max(0,Math.min(200,n)):35; }
+  function aiNames() { var a = [], seen = {}; try { (window.__roNpc && window.__roNpc.npcs || []).forEach(function (n) { if (n && n.name && !seen[n.name]) { seen[n.name]=1; a.push(n.name); } }); } catch (e) {} AI_POOL.forEach(function(n){ if(!seen[n]){seen[n]=1;a.push(n);} }); var want=aiCount(); for(var i=a.length;i<want;i++) a.push('冒險者'+(i+1)); return a.slice(0,want); }
   function pick6(r) { var s = []; while (s.length < LT_PICK) { var x = 1 + Math.floor(r() * LT_N); if (s.indexOf(x) < 0) s.push(x); } return s.sort(function (a, b) { return a - b; }); }
   function aiTickets(date) { var names = aiNames(), out = []; names.forEach(function (n) { var r = rng('lt-ai:' + date + ':' + n), k = 20 + Math.floor(r() * 81); for (var i = 0; i < k; i++) out.push({who: n, nums: pick6(r)}); }); return out; }
   function winNums(date) { return pick6(rng('lt-draw:' + date + ':bearbao')); }
@@ -551,7 +552,7 @@
   // 背包上限 500 格；倉庫每頁 500 格、共 100 頁（下拉切換）；背包超過 500 格時，多出來的自動放進倉庫，不會不見
   var BAG_MAX = 500, WH_PAGE = 500, WH_PAGES = 100, whPage = 1;
   function whData(g) { g.wh = g.wh || {pages: {}}; g.wh.pages = g.wh.pages || {}; return g.wh; }
-  function equippedSet(c) { var s = {}; try { Object.values(c.equipped || {}).forEach(function (u) { var id = u && typeof u === 'object' ? u.uid : u; if (id) s[id] = 1; }); } catch (e) {} return s; }
+  function equippedSet(c) { var s = {}; try { Object.values(c.equipped || {}).forEach(function (u) { if (u) s[u] = 1; }); } catch (e) {} return s; }
   function bagCount(c) { return (c.inventory || []).length; }
   function whPut(items) {
     var left = items.slice(), placed = 0;
@@ -561,7 +562,6 @@
   function bagOverflow() {
     try {
       if (window.roGame && window.roGame()) return; // 關卡中不動背包
-      var tb=document.getElementById('timer-box'); if (tb && !tb.classList.contains('hidden') && tb.offsetParent!==null) return;
       var c = liveChar(); if (!c || bagCount(c) <= BAG_MAX) return;
       var eq = equippedSet(c), extra = [], keep = [], over = bagCount(c) - BAG_MAX;
       for (var i = c.inventory.length - 1; i >= 0; i--) { var it = c.inventory[i]; if (over > 0 && !eq[it.uid]) { extra.push(it); over--; } else keep.unshift(it); }
@@ -648,6 +648,14 @@
   }
   // 難度六條：拖曳之外右邊加數字輸入（與滑桿同步）
   function diffNums() {
+    var diffBox=document.querySelector('#npc-text .diff');
+    if(diffBox && !diffBox.querySelector('[data-bb-ai-count]')){
+      var row=document.createElement('div'); row.className='diff-row'; row.setAttribute('data-bb-ai-count','1');
+      row.innerHTML='<label>AI 冒險者數量</label><input type="range" min="0" max="200" step="1" value="'+aiCount()+'"><b data-out>'+aiCount()+'</b>';
+      var rngEl=row.querySelector('input'), out=row.querySelector('b');
+      rngEl.addEventListener('input',function(){ out.textContent=rngEl.value; try{localStorage.setItem('bbAiCount',rngEl.value);}catch(e){} });
+      diffBox.appendChild(row);
+    }
     document.querySelectorAll('#npc-text .diff-row input[type=range]').forEach(function (r) {
       if (r.dataset.bbNum) return; r.dataset.bbNum = '1';
       var pct = (+r.step || 1) < 1, n = document.createElement('input');
@@ -755,7 +763,7 @@
   function tipHide() { if (tipBox) tipBox.style.display = 'none'; tipPin = null; }
   document.addEventListener('error', function (e) { var im = e.target; if (!im || im.tagName !== 'IMG' || im.dataset.bbFb) return; if (!im.closest || !im.closest('.item-cell,#cp-inventory,#cp-cards,.bb-tip')) return; im.dataset.bbFb = '1'; var sp = document.createElement('span'); sp.className = 'bb-ico-fb'; sp.textContent = '🎒'; sp.style.cssText = 'display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:28px'; im.replaceWith(sp); }, true);
   document.addEventListener('mouseover', function (e) { var el = e.target.closest && e.target.closest('.bb-tip'); if (el && !tipPin) tipShow(el, e.clientX, e.clientY); });
-  document.addEventListener('mousemove', function (e) { if (!tipBox || tipBox.style.display === 'none' || tipPin) return; tipBox.style.left = Math.max(8, Math.min(e.clientX + 16, innerWidth - tipBox.offsetWidth - 8)) + 'px'; tipBox.style.top = Math.max(8, Math.min(e.clientY + 12, innerHeight - tipBox.offsetHeight - 8)) + 'px'; });
+  document.addEventListener('mousemove', function (e) { var el = e.target.closest && e.target.closest('.bb-tip'); if (el && !tipPin) tipShow(el, e.clientX, e.clientY); });
   document.addEventListener('mouseout', function (e) { var el = e.target.closest && e.target.closest('.bb-tip'); if (el && !tipPin && !(e.relatedTarget && el.contains(e.relatedTarget))) tipHide(); });
   document.addEventListener('click', function (e) {
     var el = e.target.closest && e.target.closest('.bb-tip');
@@ -772,23 +780,20 @@
       box.innerHTML = '<input type="search" placeholder="' + (key === 'inv' ? '搜尋裝備／技能（名稱、技能或插的卡片）' : '搜尋卡片／技能') + '"><small></small>';
       var i = box.querySelector('input');
       i.value = bbQ[key];
-      i.addEventListener('input', function () { bbQ[key] = i.value.trim(); applySearch(true); });
+      i.addEventListener('input', function () { bbQ[key] = i.value.trim(); applySearch(); });
       ['keydown', 'keyup', 'keypress'].forEach(function (ev) { i.addEventListener(ev, function (e) { e.stopPropagation(); }, true); });
       var g = document.getElementById(grid); if (g && g.parentNode) g.parentNode.insertBefore(box, g); else t.insertBefore(box, t.firstChild);
     }
     return box;
   }
-  var searchSig = '';
-  function applySearch(force) {
-    var sig = bbQ.inv + '|' + bbQ.cards + '|' + document.querySelectorAll('#cp-inventory .item-cell,#cp-cards .item-cell').length;
-    if (!force && sig === searchSig) return; searchSig = sig;
+  function applySearch() {
     var ib = searchBox('cp-tab-inv', 'inv', 'cp-inventory'), cb = searchBox('cp-tab-cards', 'cards', 'cp-cards');
     if (!ib && !cb) return;
     var c = cur();
     if (ib) {
       var q = bbQ.inv.toLowerCase(), byUid = {}, shown = 0, all = 0;
       if (q && c) (c.inventory || []).forEach(function (it) { var n = itemName(it.itemId) + ' ' + skillTextOf({item: it}); (it.cards || []).forEach(function (cd) { if (cd) n += ' ' + cardName(cd) + ' ' + skillTextOf({card: cd}); }); byUid[it.uid] = n.toLowerCase(); });
-      document.querySelectorAll('#cp-inventory .item-cell[data-uid]').forEach(function (el) { all++; var eq = el.classList.contains('equipped') || el.dataset.equipped; var ok = eq || !q || (byUid[el.dataset.uid] || '').indexOf(q) >= 0; el.style.display = ok ? '' : 'none'; if (ok) shown++; });
+      document.querySelectorAll('#cp-inventory .item-cell[data-uid]').forEach(function (el) { all++; var ok = !q || (byUid[el.dataset.uid] || '').indexOf(q) >= 0; el.style.display = ok ? '' : 'none'; if (ok) shown++; });
       var t1 = q ? shown + ' / ' + all : ''; if (ib.querySelector('small').textContent !== t1) ib.querySelector('small').textContent = t1;
     }
     if (cb) {
@@ -834,35 +839,24 @@
   }
   // 減少 LAG：畫面變動合併處理，關卡中不做大廳掃描
   var moBusy = false;
-  function expeditionBusy() {
-    try {
-      if (window.roGame && window.roGame()) return true;
-      var vis = function (el) { return el && !el.classList.contains('hidden') && el.offsetParent !== null; };
-      if (vis(document.getElementById('timer-box'))) return true;
-      var loads = document.querySelectorAll('#loading,.loading,[id*="loading"],[class*="loading"]');
-      for (var i = 0; i < loads.length; i++) if (vis(loads[i])) return true;
-    } catch (e) {}
-    return false;
-  }
   function moRun() {
     moBusy = false;
-    if (expeditionBusy()) return; // 遠征載入/進行中完全不掃描、不移除按鈕，避免進場被跳出
+    var inRun = !!(window.roGame && window.roGame());
     lapUi(); diffNums();
+    if (inRun) return;
     var now = Date.now(); if (now - stallAt > 3000) { stallAt = now; hideStalls(); }
     var cp = document.getElementById('charpanel'), open = cp && !cp.classList.contains('hidden');
     if (open) {
       var inv = document.getElementById('cp-tab-inv'); if (inv && !inv.classList.contains('hidden')) try { bagBar(); } catch (e) {}
       try { applySearch(); } catch (e) {}
     }
-    if (now - slowAt > 3000) { slowAt = now;
-      try { document.querySelectorAll('button,a,[role=button]').forEach(function(el){ if((el.textContent||'').trim()==='前往南門') el.remove(); }); } catch (e) {}
-      try { delBtn(); } catch (e) {}
-      try { jobBtn(); } catch (e) {}
-      var s = document.getElementById('lobby-shop'); if (s) s.remove();
-    }
+    try { document.querySelectorAll('button,a,[role=button]').forEach(function(el){ if((el.textContent||'').trim()==='前往南門') el.remove(); }); } catch (e) {}
+    try { delBtn(); } catch (e) {}
+    try { jobBtn(); } catch (e) {}
+    var s = document.getElementById('lobby-shop'); if (s) s.remove();
   }
-  var stallAt = 0, slowAt = 0;
-  var mo = new MutationObserver(function (ms) { if (moBusy) return; var own = ms.every(function (m) { var t = m.target; return t && t.closest && t.closest('#bb-droplog,.bb-tipbox,.bb-search,.bb-whbar'); }); if (own) return; moBusy = true; setTimeout(moRun, 1000); });
+  var stallAt = 0;
+  var mo = new MutationObserver(function () { if (moBusy) return; moBusy = true; setTimeout(moRun, 250); });
   function start() { css(); mo.observe(document.documentElement, {childList: true, subtree: true}); ensureAllFused(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   setInterval(function () { if (!(window.roGame && window.roGame())) ensureAllFused(); }, 15000);
