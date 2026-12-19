@@ -12,6 +12,7 @@ const vis = sel => page.evaluate(s => [...document.querySelectorAll(s)].filter(e
 await page.goto('http://127.0.0.1:8080/', {waitUntil: 'load'});
 await page.waitForTimeout(12000);
 await shot('home');
+out('today', await vis('#sp-today'));
 out('tabs', await vis('.sp-tabs button'));
 out('guestTab', await vis('[data-sp-tab="guest"]'));
 out('town', await vis('#sp-town,#lobby-town,#btn-town'));

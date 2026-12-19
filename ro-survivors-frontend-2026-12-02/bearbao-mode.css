@@ -29,3 +29,5 @@
 /* 拿掉訪客：沒登入只能用帳號進入 */
 html:not(.ro-authenticated) [data-sp-tab="guest"]{display:none!important}
 html.ro-authenticated .sp-tabs{display:none!important}
+/* 拿掉首頁今日更新 */
+#splash #sp-today{display:none!important}

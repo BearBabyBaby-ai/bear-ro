@@ -97,8 +97,6 @@ function saveState(state,env){
 export async function runAutoSync(command,env=process.env){
   const context=actionsContext(env);
   if(command==="plan"){
-    // 熊寶模式：停用自動同步原作，避免外部程式碼自動進入本站
-    if(env.GITHUB_WORKFLOW==="Auto Sync"){console.log("熊寶模式：已停用自動同步原作");writeOutputs({download:false,lookup:false,marker:""},env);return;}
     const plan=await autoSyncPlan(context,{latestRelease:latestUpstreamRelease,compareFork:compareWithUpstream(context.repository)});
     saveState(plan,env);
     console.log(plan.download
