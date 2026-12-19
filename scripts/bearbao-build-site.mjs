@@ -95,6 +95,10 @@ await bbPatchFile(/^main-.*\.js$/, js => {
   // 切到背景也繼續跑：背景計時不再限連線模式、切走不自動暫停
   js = bbRep(js, '背景執行', /if\(!document\['hidden'\]\|\|!W\|\|!Ot\|\|(\w+)\|\|(\w+)\)return;try\{W\["advance"\]\((\w+)\*(\w+)\),Ot\["update"\]\(\3\);\}/, 'if(!document[\'hidden\']||!W||$1||$2)return;try{W["advance"]($3*$4),Ot&&Ot["update"]($3);}');
   js = bbRep(js, '背景不暫停', /document\["hidden"\]&&(\w+)\["autoPause"\]&&/, 'document["hidden"]&&!1&&$1["autoPause"]&&');
+  // 戰利品倍率：滑桿超過原上限也照比例加，不再封頂
+  js = bbRep(js, '戰利品倍率', /Math\["min"\]\((\w+),(\w+)\["soloMax"\]\)-\2\["max"\]\)/, '$1-$2["max"])');
+  // 倍速不被每格上限卡住（原本每格最多 5 步，x3 會反而變慢）
+  js = bbRep(js, '倍速每格上限', /(this\["stepAcc"\]=Math\["min"\]\(this\["stepAcc"\]\+\w+,(\w+)\['STEP'\]\*)0x5\)/, '$10x1e)');
   // 局內速度倍率 x1 也顯示
   js = bbRep(js, '速度倍率顯示', /(\w+)!==0x1&&\((\w+)\(!0x0\),(document\['getElementById'\]\("speed-label"\))/, '($1!==0x1&&$2(!0x0),$3');
   {

@@ -671,9 +671,12 @@
     var inRun = !!(window.roGame && window.roGame());
     lapUi(); diffNums();
     if (inRun) return;
-    hideStalls(); try { bagBar(); } catch (e) {} var s = document.getElementById('lobby-shop'); if (s) s.remove();
+    var now = Date.now(); if (now - stallAt > 3000) { stallAt = now; hideStalls(); }
+    var inv = document.getElementById('cp-tab-inv'); if (inv && inv.offsetParent) try { bagBar(); } catch (e) {}
+    var s = document.getElementById('lobby-shop'); if (s) s.remove();
   }
-  var mo = new MutationObserver(function () { if (moBusy) return; moBusy = true; setTimeout(moRun, 120); });
+  var stallAt = 0;
+  var mo = new MutationObserver(function () { if (moBusy) return; moBusy = true; setTimeout(moRun, 250); });
   function start() { css(); mo.observe(document.documentElement, {childList: true, subtree: true}); ensureAllFused(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   setInterval(function () { if (!(window.roGame && window.roGame())) ensureAllFused(); }, 15000);

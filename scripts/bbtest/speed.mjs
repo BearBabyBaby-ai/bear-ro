@@ -44,6 +44,8 @@ out('afterNum', await ev(() => { const r = document.querySelector('#npc-text .di
 // 拖滑桿 → 數字跟著變
 out('afterRange', await ev(() => { const r = document.querySelectorAll('#npc-text .diff-row')[1]; const g = r.querySelector('input[type=range]'); g.value = 2; g.dispatchEvent(new Event('input', {bubbles: true})); return r.innerText.replace(/\s+/g, ' ') + ' num=' + r.querySelector('.bb-num').value; }));
 await shot('difficulty-num');
+out('loot', await ev(() => { const r = document.querySelectorAll('#npc-text .diff-row')[3].querySelector('.bb-num'); r.value = 12550; r.dispatchEvent(new Event('change', {bubbles: true})); return [...document.querySelectorAll('#npc-text .diff-row')].map(x => x.innerText.replace(/\s+/g, ' ')).join(' / ') + ' || ' + (document.querySelector('#npc-text').innerText.match(/戰利品[^\n]*/) || [''])[0]; }));
+await page.waitForTimeout(300); await shot('difficulty-loot');
 await ev(() => { const s = [...document.querySelectorAll('#npc-text [data-speed]')]; s.length && s[0].click(); });
 out('speedOpts', await ev(() => [...document.querySelectorAll('#npc-text [data-speed]')].map(b => b.textContent + (b.classList.contains('active') ? '*' : ''))));
 out('start', await ev(() => { const b = document.querySelector('#npc-options .ro-btn.primary'); if (b) { b.click(); return b.textContent; } return 'none'; }));
@@ -64,13 +66,11 @@ if (hb) { const b = await page.screenshot({type: 'jpeg', quality: 70, clip: {x: 
 await ev(() => { const r = document.querySelector('.bb-spd input'); r.value = 1; r.dispatchEvent(new Event('input', {bubbles: true})); });
 // 背景執行：切到別的分頁
 const t0 = await ev(() => ({t: window.roGame().time, st: window.roGame().state}));
-const p2 = await page.context().newPage(); await p2.goto('about:blank'); await p2.bringToFront();
-await page.waitForTimeout(500);
-out('vis', await ev(() => document.visibilityState));
+await ev(() => { window.__raf = window.requestAnimationFrame; window.requestAnimationFrame = () => 0; Object.defineProperty(document, 'hidden', {configurable: true, get: () => true}); Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => 'hidden'}); document.dispatchEvent(new Event('visibilitychange')); });
 await page.waitForTimeout(10000);
-const t1 = await ev(() => ({t: window.roGame().time, st: window.roGame().state, vis: document.visibilityState}));
+const t1 = await ev(() => ({t: window.roGame().time, st: window.roGame().state}));
 out('background', {before: t0, after10s: t1});
-await page.bringToFront(); await p2.close();
+await ev(() => { delete document.hidden; delete document.visibilityState; window.requestAnimationFrame = window.__raf; document.dispatchEvent(new Event('visibilitychange')); });
 await page.waitForTimeout(1500);
 out('back', await ev(() => ({t: window.roGame().time, st: window.roGame().state, paused: !document.getElementById('pause') || document.getElementById('pause').className})));
 // LAG：每秒畫面數
