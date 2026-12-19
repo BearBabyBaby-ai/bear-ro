@@ -61,7 +61,7 @@ async function worker() {
         scan(path, text);
         if (path === 'sw.js') { const b = /atob\('([^']+)'\)/.exec(text); if (b) try { for (const [f] of JSON.parse(Buffer.from(b[1], 'base64').toString())) add(f); } catch {} }
         // 沒打包的地圖：程式會組出這些檔名，原始碼裡找不到
-        { const mm = /^assets\/maps\/([^/]+)\/map\.json$/.exec(path); if (mm) for (const f of ['models.bin', 'models.json', 'ambient.json', 'altitude.bin', 'atlas.png', 'cells.bin', 'heights.bin', 'light.png', 'minimap.png', 'shadow.png', 'walk.bin', 'walls.bin', 'water.bin', 'water.png', 'water.json', 'effects.json', 'sounds.json', 'lights.json']) add('assets/maps/' + mm[1] + '/' + f); }
+        { const mm = /^assets\/maps\/([^/]+)\/map\.json$/.exec(path); if (mm) for (const f of ['models.bin', 'models.json', 'ambient.json', 'altitude.bin', 'atlas.png', 'cells.bin', 'heights.bin', 'light.png', 'minimap.png', 'shadow.png', 'walk.bin', 'walls.bin', 'water.bin', 'water.png', 'water.json', 'effects.json', 'sounds.json', 'lights.json', ...Array.from({length: 32}, (_, i) => 'water/w' + i + '.jpg')]) add('assets/maps/' + mm[1] + '/' + f); }
         if (path === 'assets/maps-packed.json') { try { const j = JSON.parse(text); for (const n of (Array.isArray(j) ? j : Object.keys(j))) add('assets/maps/' + n + '.pack'); } catch {} }
         if (/\.json$/i.test(path)) { try { JSON.stringify(JSON.parse(text), (k, v) => { if (typeof v === 'string' && EXT.test(v)) { add(v); add('assets/' + v.replace(/^\.?\//, '')); if (dir(path)) add(dir(path) + v.replace(/^\.?\//, '')); } return v; }); } catch {} }
       }
