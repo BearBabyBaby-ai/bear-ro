@@ -686,6 +686,7 @@
       });
     });
     var head = '<tr>' + [1, 2, 3, 4].map(function (r) { return '<th class="r' + r + '">' + TIER_ZH[r] + '</th>'; }).join('') + '</tr>';
+    var info = sel ? '<div class="bb-jinfo r' + jobRank(sel) + '"><b>' + esc(sel.name) + (sel.nameF ? '／' + esc(sel.nameF) : '') + '</b>　' + TIER_ZH[jobRank(sel)] + (sel.base && by[sel.base] ? '　由 ' + esc(by[sel.base].name) + ' 轉職' : '') + '<div>' + esc(sel.desc || '') + '</div><div class="mut">生命 ' + (sel.hp || '-') + '　移動 ' + (sel.speed || '-') + '</div></div>' : '<div class="bb-jinfo mut">點職業看說明；你目前走的路線用粗框標出。</div>';
     var w = dlg('職業樹', info + '<table class="bb-jtab">' + head + rows + '</table>', []);
     w.querySelectorAll('[data-job]').forEach(function (b) { b.onclick = function () { jobTree(b.dataset.job); }; });
   }
