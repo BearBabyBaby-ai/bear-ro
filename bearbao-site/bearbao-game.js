@@ -402,6 +402,21 @@
           (A.buy || []).forEach(function (b) { if (b.done || b.ai) return; var v = b.card ? priceGuess(null, b.card) : (b.itemId ? priceGuess({itemId: b.itemId}) : 0); if (v && b.price >= v * 0.9 && r() < 0.15) { b.done = n; b.doneAt = h * H; } });
         });
       }
+      // 隨機新增：AI 打到東西就上架，每次開拍賣都隨機進新貨，不再固定同一批
+      P = P || aiPools();
+      if (names.length && (P.eq.length || P.cards.length)) {
+        var fresh = 3 + Math.floor(Math.random() * Math.max(3, Math.min(10, Math.round(names.length / 4))));
+        for (var fi = 0; fi < fresh; fi++) {
+          var seller = names[Math.floor(Math.random() * names.length)];
+          var NL = {id: A.seq++, seller: seller, ai: true, at: now - Math.floor(Math.random() * 60000), qty: 1, key: 'rnd:' + now + ':' + fi + ':' + Math.random().toString(36).slice(2, 8)};
+          if (Math.random() < 0.55 && P.eq.length) { var nid = P.eq[Math.floor(Math.random() * P.eq.length)], nit2 = window.bbMk ? window.bbMk(nid) : {uid: 'ai' + A.seq, itemId: nid, cards: []}; var nq = Math.random(); nit2.quality = nq < 0.55 ? 0 : nq < 0.8 ? 1 : nq < 0.93 ? 2 : nq < 0.99 ? 3 : 4; NL.item = nit2; NL.price = Math.round(priceGuess(nit2) * (0.8 + Math.random() * 0.7) / 100) * 100; }
+          else if (P.cards.length) { var nc = P.cards[Math.floor(Math.random() * P.cards.length)], nlv = Math.random() < 0.85 ? 0 : 1 + Math.floor(Math.random() * AI_MAX_FUSE); NL.card = fuseId(nc, Math.min(nlv, AI_MAX_FUSE)); NL.price = Math.round(priceGuess(null, NL.card) * (0.8 + Math.random() * 0.7) / 100) * 100; }
+          else continue;
+          A.list.push(NL);
+        }
+        // 舊的 AI 商品隨機被其他買家買走下架，拍賣所才會一直換新
+        A.list = A.list.filter(function (l) { return !(l.ai && !l.buyer && now - l.at > 10 * 60e3 && Math.random() < 0.08); });
+      }
       // AI 上架品放 48 小時；清掉太舊的
       A.list = A.list.filter(function (l) { return !(l.ai && (now - l.at > 48 * H || l.buyer)); }).slice(-400);
       if (A.keys) Object.keys(A.keys).forEach(function (k) { if (A.keys[k] < last - 50) delete A.keys[k]; });
@@ -431,7 +446,7 @@
     if (d.skill || d.skills || d.skillId || /技能書|技能卷|秘藥|祝福/.test(nm)) return '技能';
     if (/potion|consumable|usable/i.test(String(d.type || '')) || /藥水|藥劑|食物|料理|卷軸/.test(nm)) return '消耗品';
     return '材料'; }
-  var aucF = {tab: 'browse', cat: '', slot: '', qual: '', tier: '', affix: '', affixKind: '', sort: 'low', mine: false, q: ''};
+  var aucF = {tab: 'browse', cat: '', slot: '', qual: '', tier: '', affix: '', affixKind: '', sort: 'new', mine: false, q: ''};
   var QUAL_COLOR = ['#6b7280', '#22c55e', '#3b82f6', '#a855f7', '#f97316'];
   function affixText(l) { var t = skillTextOf(l.card ? {card: l.card} : {item: l.item}); try { t += ' ' + JSON.stringify(l.item || {}); } catch (e) {} return t; }
   function aucNpc(tab) {
