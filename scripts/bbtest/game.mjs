@@ -33,7 +33,7 @@ out('npcs', await ev(() => (window.__bbPlaza.npcs || []).map(n => n.id + ':' + n
 out('hooks', await ev(() => ({acc: !!window.bbAcc, mk: !!window.bbMk, items: window.bbItems ? Object.keys(window.bbItems).length : 0, cards: window.bbCardDefs ? Object.keys(window.bbCardDefs).length : 0, stall: !!document.getElementById('lobby-shop')})));
 out('samples', await ev(() => { const I = window.bbItems || {}, ids = Object.keys(I).slice(0, 3); const D = window.bbCardDefs || {}; return {items: ids.map(i => i + ' ' + JSON.stringify(I[i]).slice(0, 300)), card: JSON.stringify(D[4001] || D[Object.keys(D)[0]]).slice(0, 400)}; }));
 // 測試資料：給卡普拉點數與卡片
-out('seed', await ev(() => { const a = window.bbAcc.get(); a.kafra = 5000000; window.bbAcc.set(a); const c = window.roCharById(window.roCurChar().id); window.bbAcc.fresh(c); c.cards = c.cards || {}; c.cards[4001] = 13; window.bbAcc.save(c); return window.bbAcc.get().kafra + ' cards ' + JSON.stringify(window.bbAcc.get().cards); }));
+out('seed', await ev(() => { const a = window.bbAcc.get(); a.kafra = 5000000; window.bbAcc.set(a); const c = window.roCharById(typeof window.roCurChar()==='string'?window.roCurChar():window.roCurChar().id); window.bbAcc.fresh(c); c.cards = c.cards || {}; c.cards[4001] = 13; window.bbAcc.save(c); return window.bbAcc.get().kafra + ' cards ' + JSON.stringify(window.bbAcc.get().cards); }));
 // 拍賣：讓 AI 補 24 小時的貨
 await ev(() => { const g = JSON.parse(localStorage.getItem('bearbao-game.v1') || '{}'); g.auc = g.auc || {list: [], buy: [], sold: [], seq: 1}; g.auc.aiAt = Date.now() - 24 * 3600e3; localStorage.setItem('bearbao-game.v1', JSON.stringify(g)); });
 await ev(() => window.bbGame.auction('browse')); await page.waitForTimeout(800); await shot('auction-browse');
@@ -58,10 +58,10 @@ await ev(() => document.querySelector('#bb-dlg [data-fa]:not([disabled])') && do
 out('fuse', await ev(() => document.querySelector('#bb-dlg .bb-bd').innerText.slice(0, 600)));
 out('fusedDef', await ev(() => JSON.stringify(window.bbCardDefs[4001 + 9000000] || null).slice(0, 400)));
 // 轉生師
-await ev(() => { const c = window.roCharById(window.roCurChar().id); window.bbAcc.fresh(c); c.level = 80; window.bbAcc.save(c); });
+await ev(() => { const c = window.roCharById(typeof window.roCurChar()==='string'?window.roCurChar():window.roCurChar().id); window.bbAcc.fresh(c); c.level = 80; window.bbAcc.save(c); });
 await ev(() => window.bbGame.rebirth()); await page.waitForTimeout(500); await shot('rebirth');
 await ev(() => { const b = [...document.querySelectorAll('#bb-dlg .bb-ft button')].find(x => x.textContent === '轉生'); b && b.click(); }); await page.waitForTimeout(800); await shot('rebirth-done');
-out('rebirth', await ev(() => { const c = window.roCurChar(); return {lv: c.level, stats: c.stats, bonus: window.bbStatBonus()}; }));
+out('rebirth', await ev(() => { const c = window.roCharById(typeof window.roCurChar()==='string'?window.roCurChar():window.roCurChar().id); return {lv: c.level, stats: c.stats, bonus: window.bbStatBonus()}; }));
 await ev(() => { const x = document.querySelector('#bb-dlg [data-x]'); x && x.click(); });
 // 周目：開關卡難度視窗
 out('stageOpen', await ev(() => { try { window.roStartStage(window.roCurChar(), 0); return 'ok'; } catch (e) { return String(e); } }));

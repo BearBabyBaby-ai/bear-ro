@@ -7,7 +7,8 @@
   function G() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
   function S(g) { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {} }
   function upd(fn) { var g = G(); var r = fn(g); S(g); return r; }
-  function cur() { try { return window.roCurChar && window.roCurChar(); } catch (e) { return null; } }
+  function curId() { try { var c = window.roCurChar && window.roCurChar(); return typeof c === 'string' ? c : c && c.id; } catch (e) { return null; } }
+  function cur() { var id = curId(); if (!id) return null; try { return (window.roCharById && window.roCharById(id)) || null; } catch (e) { return null; } }
   function flush() { try { window.roFlushSave && window.roFlushSave(); } catch (e) {} }
   function fmt(n) { return Math.round(n || 0).toLocaleString('en-US'); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
@@ -26,7 +27,7 @@
   function acc() { return window.bbAcc ? window.bbAcc.get() : null; }
   function kafra() { var a = acc(); return a ? a.kafra || 0 : 0; }
   function addKafra(n) { var a = acc(); if (!a) return false; if ((a.kafra || 0) + n < 0) return false; a.kafra = (a.kafra || 0) + n; window.bbAcc.set(a); flush(); return true; }
-  function liveChar() { var c = cur(); if (!c) return null; try { c = (window.roCharById && window.roCharById(c.id)) || c; } catch (e) {} try { window.bbAcc.fresh(c); } catch (e) {} c.cards = c.cards || {}; c.inventory = c.inventory || []; return c; }
+  function liveChar() { var c = cur(); if (!c) return null; try { window.bbAcc.fresh(c); } catch (e) {} c.cards = c.cards || {}; c.inventory = c.inventory || []; return c; }
   function saveChar(c) { try { window.bbAcc.save(c); } catch (e) { console.warn('熊寶存檔', e); } flush(); }
   function itemDef(id) { return (window.bbItems && window.bbItems[id]) || null; }
   var nameCache = {};
