@@ -530,7 +530,7 @@
 
   // ================= 廣場：加 NPC、拿掉露天商店與開店 =================
   var NPCS = [
-    ['bb_auction', 'npc_vending', '拍賣商人', '和拍賣商人交談', -560, 470, 1, function () { aucNpc('browse'); }],
+    ['bb_auction', 'npc_noble', '拍賣商人', '和拍賣商人交談', -560, 470, 1, function () { aucNpc('browse'); }],
     ['bb_lucky', 'npc_jester', '幸運商人', '和幸運商人交談', -600, 610, 1, function () { luckyNpc('rps'); }],
     ['bb_fuse', 'npc_jeweler', '卡片合成師', '和卡片合成師交談', -560, 760, 2, function () { fuseNpc('', false); }],
     ['bb_rebirth', 'npc_bishop', '轉生師', '和轉生師交談', -330, 860, 0, rebirthNpc]
