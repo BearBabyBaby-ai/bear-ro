@@ -95,6 +95,7 @@ async function fetchAsset(rel, part) {
 // 開啟時先更新：檢查遊戲新版 → 把全部素材下載到電腦（另一條執行緒，不卡視窗）→ 完成才進登入畫面
 const prog = {stage: 'check', have: 0, total: 0, fail: 0, bytes: 0, need: 0, done: false};
 let goGame = null;
+let gameStarted = false; // 進遊戲後不再跳更新，更新按鈕只在登入前出現
 function prefetchAll() {
   return new Promise(resolve => {
     let list = readJson(path.join(siteRoot, 'desktop', 'assets-list.json'));
@@ -151,8 +152,7 @@ async function checkInstaller(win) {
   } catch (e) { console.warn('檢查新版', e); }
 }
 function showBanner(win) {
-  return; // 遊戲內更新按鈕已拿掉，不再注入橫幅
-  if (!win || win.isDestroyed() || inst.state === 'none') return;
+  if (gameStarted || !win || win.isDestroyed() || inst.state === 'none') return; // 只在遊戲外／登入前出現，遊戲內不跳
   win.webContents.executeJavaScript(`(function(){var b=document.getElementById('bb-upd');if(!b){b=document.createElement('div');b.id='bb-upd';b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:2147483647;background:#fffaf2;border:2px solid #f3b878;border-radius:14px;box-shadow:0 8px 24px rgba(160,90,20,.25);padding:12px 16px;font:14px "Microsoft JhengHei",sans-serif;color:#5a3a1a;max-width:320px';document.body.appendChild(b);}
 var go=function(u){fetch(u).then(function(){setTimeout(tick,300)})};
 function tick(){fetch('/bb-inst.json?'+Date.now()).then(function(r){return r.json()}).then(function(s){var mb=function(n){return (n/1048576).toFixed(0)+' MB'};
@@ -161,7 +161,7 @@ else if(s.state==='downloading'){b.innerHTML='<b>下載新版 '+s.ver+'</b><div 
 else if(s.state==='done'){b.innerHTML='<b>新版 '+s.ver+' 已下載</b><div style="margin:6px 0">檔案在「下載」資料夾。點安裝會關閉遊戲並開始安裝。</div><button id="bb-ur">安裝</button> <button id="bb-uf">開啟資料夾</button> <button id="bb-ux">稍後</button>';}
 else if(s.state==='fail'){b.innerHTML='<b>新版下載失敗</b><div style="margin:6px 0">可以再試一次。</div><button id="bb-ud">重新下載</button> <button id="bb-ux">稍後</button>';}
 b.querySelectorAll('button').forEach(function(x){x.style.cssText='font:inherit;padding:5px 12px;border-radius:10px;border:1px solid #f0a35a;background:'+(x.id==='bb-ux'?'#fff3e3':'#f08a2c')+';color:'+(x.id==='bb-ux'?'#a24f0c':'#fff')+';cursor:pointer;margin-right:4px'});
-var q=function(id){return b.querySelector('#'+id)};if(q('bb-ud'))q('bb-ud').onclick=function(){go('/bb-inst-dl')};if(q('bb-ur'))q('bb-ur').onclick=function(){go('/bb-inst-run')};if(q('bb-uf'))q('bb-uf').onclick=function(){go('/bb-inst-dir')};if(q('bb-ux'))q('bb-ux').onclick=function(){b.remove()};})}
+var q=function(id){return b.querySelector('#'+id)};if(q('bb-ud'))q('bb-ud').onclick=function(){go('/bb-inst-dl')};if(q('bb-ur'))q('bb-ur').onclick=function(){go('/bb-inst-run')};if(q('bb-uf'))q('bb-uf').onclick=function(){go('/bb-inst-dir')};if(q('bb-ux'))q('bb-ux').onclick=function(){b.remove();go('/bb-inst-dismiss')};})}
 tick();})();`).catch(() => {});
 }
 async function downloadInstaller() {
@@ -194,6 +194,7 @@ async function serve(req, res) {
     if (rel === 'bb-progress.json') { res.writeHead(200, {'content-type': 'application/json', 'cache-control': 'no-store'}); return res.end(JSON.stringify(prog)); }
     if (rel === 'bb-icon.png') { if (!iconBuf) iconBuf = fs.readFileSync(path.join(__dirname, 'icon.png')); res.writeHead(200, {'content-type': 'image/png', 'cache-control': 'public, max-age=604800'}); return res.end(iconBuf); }
     if (rel === 'bb-inst.json') { res.writeHead(200, {'content-type': 'application/json', 'cache-control': 'no-store'}); return res.end(JSON.stringify({ver: inst.ver, state: inst.state, got: inst.got, size: inst.size})); }
+    if (rel === 'bb-inst-dismiss') { res.writeHead(200); res.end('ok'); inst.state = 'none'; if (prog.done && !prog.fail && goGame) goGame(); return; }
     if (rel === 'bb-inst-dl') { res.writeHead(200); res.end('ok'); downloadInstaller(); return; }
     if (rel === 'bb-inst-dir') { res.writeHead(200); res.end('ok'); if (inst.file) shell.showItemInFolder(inst.file); return; }
     if (rel === 'bb-inst-run') { res.writeHead(200); res.end('ok'); if (inst.file) shell.openPath(inst.file).then(() => setTimeout(() => app.quit(), 1500)); return; }
@@ -256,14 +257,17 @@ async function main() {
   win.setTitle('熊寶倖存者');
   await win.loadURL('http://127.0.0.1:' + PORT + '/bb-updater.html');
   let started = false;
-  goGame = () => { if (started || win.isDestroyed()) return; started = true; win.loadURL('http://127.0.0.1:' + PORT + '/index.html'); };
-  // 遊戲內不跳更新按鈕、不檢查新版：更新延後到下次開啟遊戲前，避免遊玩中卡頓還跳提示
+  goGame = () => { if (started || win.isDestroyed()) return; started = true; gameStarted = true; win.loadURL('http://127.0.0.1:' + PORT + '/index.html'); };
+  win.webContents.on('did-finish-load', () => { if (!started) showBanner(win); }); // 登入前更新畫面才顯示更新按鈕
+  const instCheck = checkInstaller(win); // 開啟時、進遊戲前檢查新版，遊戲內不再檢查、不跳更新
   prog.stage = 'check';
   await updateSite(win, () => { prog.stage = 'site'; });
   win.setTitle('熊寶倖存者');
   if (!process.env.BEARRO_NOPREFETCH) await prefetchAll();
+  await Promise.race([instCheck, new Promise(ok => setTimeout(ok, 5000))]);
   prog.done = true;
-  if (!prog.fail) goGame();
+  if (inst.state !== 'none') showBanner(win); // 有新版：停在登入前畫面等選擇下載或稍後，稍後才進遊戲
+  else if (!prog.fail) goGame();
 }
 app.on('window-all-closed', () => app.quit());
 main();
