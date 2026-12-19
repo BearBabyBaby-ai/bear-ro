@@ -16,13 +16,9 @@ await ev(() => { document.documentElement.classList.add('ro-authenticated'); doc
 await page.waitForTimeout(500);
 await page.click('#sp-play').catch(e => out('warn', 'play ' + e.message));
 await page.waitForTimeout(3000);
-const createBtn = page.getByRole('button', {name: /建立角色|Create|Crear/}).first();
-if (await createBtn.isEnabled().catch(() => false)) {
-  await createBtn.click(); await page.waitForTimeout(1500);
-  await page.fill('#cc-name', 'bbtest').catch(e => out('warn', 'name ' + e.message));
-  await page.getByRole('button', {name: /^(建立|Create|Crear)$/}).last().click().catch(e => out('warn', 'create ' + e.message));
-  await page.waitForTimeout(2500);
-}
+await page.click('#btn-create').catch(e => out('warn', 'create ' + e.message)); await page.waitForTimeout(1500);
+await page.fill('#cc-name', 'bbtest').catch(e => out('warn', 'name ' + e.message));
+await page.click('#cc-ok').catch(e => out('warn', 'ok ' + e.message)); await page.waitForTimeout(2500);
 await shot('charselect');
 out('saveButtons', await vis('#save-copy-code,#save-paste-code,#save-export,#save-import,#save-history'));
 out('jobBtn', await vis('#bb-jobtree-btn'));
@@ -33,7 +29,7 @@ out('jobtree', await ev(() => { const t = document.querySelector('.bb-jtab'); if
 await page.click('.bb-jn.r2').catch(() => {}); await page.waitForTimeout(800); await shot('jobtree-pick');
 await ev(() => document.querySelector('#bb-dlg [data-x]')?.click());
 // 進廣場
-await page.getByRole('button', {name: /^(開始遊戲|Play|Jugar)$/}).last().click().catch(e => out('warn', 'start ' + e.message));
+await page.click('#btn-play').catch(e => out('warn', 'start ' + e.message));
 for (let i = 0; i < 30; i++) { await page.waitForTimeout(3000); if (await ev(() => !!(globalThis.bbG && globalThis.bbG.cur()))) break; }
 await page.waitForTimeout(5000);
 out('lobbyButtons', await vis('#lobby-actions button'));
@@ -43,7 +39,7 @@ await page.waitForTimeout(7000);
 out('afterOverflow', await ev(() => ({bag: globalThis.bbG.Pt().inventory.filter(i => !i.owner).length, wh: Object.values(globalThis.bbExtra.data.wh.pages).reduce((a, p) => a + p.length, 0)})));
 out('marks', await ev(() => { const m = globalThis.bbExtra.marks(); return {gear: Object.keys(m.gear).length, card: Object.keys(m.card).length, mvpGear: Object.values(m.gear).filter(x => x === 3).length}; }));
 // 背包
-await page.click('#lobby-char').catch(e => out('warn', 'char ' + e.message));
+await page.keyboard.press('c').catch(() => {}); await page.waitForTimeout(500); await ev(() => document.getElementById('lobby-char')?.click());
 await page.waitForTimeout(2000);
 await ev(() => { const t = [...document.querySelectorAll('#charpanel [data-tab], #charpanel .tab, #charpanel button')].find(b => /背包|Inventario|Bag/.test(b.innerText)); t && t.click(); });
 await page.waitForTimeout(1500);
@@ -60,13 +56,13 @@ await ev(() => document.querySelector('#bb-dlg [data-x]')?.click());
 // 拍賣
 await ev(() => globalThis.bbExtra.auction()); await page.waitForTimeout(2500); await shot('auction');
 out('auction', await ev(() => ({chips: [...document.querySelectorAll('#bb-dlg [data-f]')].map(b => b.innerText.trim()), selects: [...document.querySelectorAll('#bb-dlg [data-sel]')].map(s => s.options[0].text), usable: !!document.querySelector('#bb-dlg [data-usable]'), rows: document.querySelectorAll('#bb-dlg .bb-it').length, note: document.querySelector('#bb-dlg .bb-note')?.innerText, tags: document.querySelectorAll('#bb-dlg .bb-tag').length})));
+const k0 = await ev(() => globalThis.bbG.Pt().kafra);
+await ev(() => document.querySelector('#bb-dlg [data-buy]:not([disabled])')?.click()); await page.waitForTimeout(800);
+out('buy', {before: k0, after: await ev(() => globalThis.bbG.Pt().kafra)});
 await ev(() => document.querySelector('#bb-dlg [data-f="qual"][data-v="4"]')?.click()); await page.waitForTimeout(800);
 out('aucLegend', await ev(() => document.querySelector('#bb-dlg .bb-note')?.innerText));
 await page.fill('#bb-dlg [data-search]', '劍').catch(() => {}); await page.waitForTimeout(800);
 out('aucSearch', await ev(() => document.querySelector('#bb-dlg .bb-note')?.innerText));
-const k0 = await ev(() => globalThis.bbG.Pt().kafra);
-await ev(() => document.querySelector('#bb-dlg [data-buy]:not([disabled])')?.click()); await page.waitForTimeout(800);
-out('buy', {before: k0, after: await ev(() => globalThis.bbG.Pt().kafra)});
 await page.hover('#bb-dlg .bb-it .nm').catch(() => {}); await page.waitForTimeout(500); await shot('auction-tip');
 out('tip', await ev(() => { const t = document.getElementById('bb-tip'); return t ? t.style.display + ' ' + t.innerText.slice(0, 60) : 'none'; }));
 await ev(() => document.querySelector('#bb-dlg [data-x]')?.click());
