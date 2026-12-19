@@ -284,7 +284,8 @@
   var LT_PRICE = 1000, LT_MAX = 10000, LT_BATCH = 100, LT_BASE = 10000000, LT_N = 52, LT_PICK = 6;
   var LT_SHARE = [1 / 3, 1 / 7, 5 / 21, 2 / 7]; // 頭獎(6)、貳獎(5)、參獎(4)、肆獎(3)
   var LT_NAMES = ['頭獎（中 6 個）', '貳獎（中 5 個）', '參獎（中 4 個）', '肆獎（中 3 個）'];
-  function aiNames() { var a = []; try { (window.__roNpc && window.__roNpc.npcs || []).forEach(function (n) { if (n && n.name) a.push(n.name); }); } catch (e) {} if (!a.length) a = ['阿晴', '凜冬', 'Kuro', '小海豹', '老K']; return a; }
+  var AI_POOL = ['阿晴','凜冬','Kuro','小海豹','老K','夜櫻','蒼月','小熊軟糖','澎湖灣','風痕','星野','阿哲','Mika','雷恩','雪莉','大叔','小葵','黑貓','白狼','櫻桃','阿凱','Luna','鐵牛','小魚','月讀','阿翔','Nana','狂戰士','法師塔','弓箭手小林','祭司安安','盜賊阿飛','商人阿金','騎士團長','魔女莉莉'];
+  function aiNames() { var a = [], seen = {}; try { (window.__roNpc && window.__roNpc.npcs || []).forEach(function (n) { if (n && n.name && !seen[n.name]) { seen[n.name]=1; a.push(n.name); } }); } catch (e) {} AI_POOL.forEach(function(n){ if(!seen[n]){seen[n]=1;a.push(n);} }); return a; }
   function pick6(r) { var s = []; while (s.length < LT_PICK) { var x = 1 + Math.floor(r() * LT_N); if (s.indexOf(x) < 0) s.push(x); } return s.sort(function (a, b) { return a - b; }); }
   function aiTickets(date) { var names = aiNames(), out = []; names.forEach(function (n) { var r = rng('lt-ai:' + date + ':' + n), k = 20 + Math.floor(r() * 81); for (var i = 0; i < k; i++) out.push({who: n, nums: pick6(r)}); }); return out; }
   function winNums(date) { return pick6(rng('lt-draw:' + date + ':bearbao')); }
@@ -663,13 +664,40 @@
   var TIER_ZH = ['', '一轉', '二轉', '三轉', '四轉'];
   function jobIcon(id) { return ['assassin', 'blacksmith', 'knight', 'monk', 'rogue', 'sage', 'soul_linker', 'alchemist', 'bard', 'hunter', 'priest', 'star_gladiator', 'wizard', 'crusader', 'dancer'].indexOf(id) >= 0 ? 'assets/icons/job_' + id + '.png' : ''; }
   function jobRank(j) { return j.rank || (j.base ? 2 : 1); }
+
+  // 三分支天賦樹：每職業 3 分支、點數分配、技能圖示/等級/前置
+  var TALENT = {
+    sword: [['武器','⚔️',[['狂擊',5],['怒爆',5],['劍術精通',3],['終極斬擊',1]]],['狂怒','🔥',[['暴怒',5],['嗜血',5],['狂戰意志',3],['不滅怒火',1]]],['守護','🛡️',[['護甲強化',5],['挑釁',5],['堅韌',3],['不朽壁壘',1]]]],
+    mage: [['火焰','🔥',[['火球術',5],['火焰爆裂',5],['燃燒大地',3],['隕石術',1]]],['寒冰','❄️',[['冰箭',5],['冰封',5],['暴風雪',3],['絕對零度',1]]],['雷電','⚡',[['雷擊',5],['連鎖閃電',5],['雷霆領域',3],['天雷轟頂',1]]]],
+    bow: [['射擊','🏹',[['精準射擊',5],['連射',5],['穿透箭',3],['箭雨',1]]],['陷阱','🪤',[['捕獸夾',5],['爆裂陷阱',5],['毒霧陷阱',3],['死亡陷阱',1]]],['野獸','🐺',[['馴獸',5],['野獸之心',5],['群狼召喚',3],['獸王降臨',1]]]],
+    heal: [['神聖','✨',[['治癒術',5],['聖光彈',5],['群體治療',3],['復活術',1]]],['懲戒','☀️',[['懲擊',5],['神聖之火',5],['審判',3],['天堂之怒',1]]],['守護','🕊️',[['護盾術',5],['祝福',5],['聖域',3],['天使守護',1]]]],
+    thief: [['刺殺','🗡️',[['背刺',5],['毒刃',5],['影襲',3],['致命一擊',1]]],['潛行','🌑',[['隱身',5],['疾跑',5],['煙霧彈',3],['暗影步',1]]],['毒術','☠️',[['塗毒',5],['毒爆',5],['劇毒領域',3],['萬毒歸宗',1]]]],
+    merch: [['鍛造','🔨',[['鍛打',5],['精煉',5],['大師工藝',3],['神匠之錘',1]]],['貿易','💰',[['議價',5],['鑑定',5],['市場洞察',3],['富可敵國',1]]],['戰鬥','🪓',[['重錘',5],['旋風斧',5],['金幣投擲',3],['財富爆發',1]]]],
+    def: [['攻擊','⚔️',[['強力打擊',5],['連擊',5],['破防',3],['終結技',1]]],['防禦','🛡️',[['格擋',5],['護甲',5],['堅韌',3],['不滅',1]]],['輔助','✨',[['加速',5],['回復',5],['鼓舞',3],['全隊祝福',1]]]]
+  };
+  function talentKey(j){ var n=(j.name||'')+(j.id||''); if(/劍|騎|十字|盧恩|帝國|皇家/.test(n))return'sword'; if(/法|巫|賢|咒|妖術|元素/.test(n))return'mage'; if(/弓|獵|遊俠|吟遊|舞|樂|風魔/.test(n))return'bow'; if(/祭|僧|主教|樞機/.test(n))return'heal'; if(/盜|刺|暗|忍/.test(n))return'thief'; if(/商|鐵|鍛|煉金/.test(n))return'merch'; return'def'; }
+  function talentHtml(j){
+    var branches=TALENT[talentKey(j)], store={};
+    try{ store=JSON.parse(localStorage.getItem('bbTalent_'+j.id)||'{}'); }catch(e){}
+    var total=50, used=0; Object.keys(store).forEach(function(k){ used+=store[k]||0; });
+    var cols=branches.map(function(br,bi){
+      var spent=0; br[2].forEach(function(sk,si){ spent+=store[bi+'-'+si]||0; });
+      var nodes=br[2].map(function(sk,si){
+        var lv=store[bi+'-'+si]||0, need=si*5, locked=spent<need, maxed=lv>=sk[1];
+        return (si?'<div style="text-align:center;color:#7aa7d9;font-size:18px;line-height:1">↓</div>':'')+
+        '<button data-talent="'+bi+'-'+si+'" '+(locked||maxed||used>=total?'disabled':'')+' title="'+esc(sk[0])+(locked?'（本分支投入 '+need+' 點開放）':'')+'" style="display:block;width:100%;padding:8px 4px;border-radius:10px;border:2px solid '+(lv?'#2e9e5b':'#c6d4e8')+';background:'+(locked?'#e5e7eb':'#fff')+';opacity:'+(locked?'.55':'1')+';cursor:pointer;font:inherit"><div style="font-size:26px">'+br[1]+'</div><div style="font-size:13px">'+esc(sk[0])+'</div><small>'+lv+' / '+sk[1]+(si===br[2].length-1?'　終極天賦':'')+'</small></button>';
+      }).join('');
+      return '<div style="flex:1;min-width:150px"><div style="background:linear-gradient(#7aa7d9,#4a76b8);color:#fff;border-radius:10px 10px 0 0;padding:8px;text-align:center">'+br[1]+' '+esc(br[0])+'　<small>'+spent+' 點</small></div><div style="border:1px solid #c6d4e8;border-top:0;border-radius:0 0 10px 10px;padding:10px;background:#f8fbff">'+nodes+'</div></div>';
+    }).join('');
+    return '<div style="margin-top:12px"><div style="background:#eef3fa;border-radius:10px;padding:10px 12px;margin-bottom:10px">'+total+' 點天賦點數（每 1 Job Lv 一點），可隨意分配到三條分支。已用 '+used+' / '+total+'　<button data-talent-reset style="float:right">重置</button></div><div style="display:flex;gap:12px;flex-wrap:wrap">'+cols+'</div><div class="mut" style="margin-top:8px">每個職業有 3 條分支；分支中每投入 5 點就會開放下一排。點技能加點。</div></div>';
+  }
   function jobTree(pick) {
     var J = window.bbJobs ? window.bbJobs() : []; if (!J.length) return;
     var by = {}; J.forEach(function (j) { by[j.id] = j; });
     var kids = function (id) { return J.filter(function (j) { return j.base === id; }); };
     var c = cur(), mine = {};
     if (c) { for (var k in c) if (typeof c[k] === 'string' && by[c[k]]) { var x = by[c[k]]; while (x) { mine[x.id] = 1; x = by[x.base]; } } }
-    var sel = pick && by[pick] ? by[pick] : null;
+    var sel = pick && by[pick] ? by[pick] : (J.filter(function(j){return mine[j.id];}).sort(function(a,b){return jobRank(b)-jobRank(a);})[0] || roots0(J)); function roots0(J){ return J.filter(function(j){return !j.base;})[0]||J[0]; }
     var node = function (j) {
       var ic = jobIcon(j.id), r = jobRank(j);
       return '<button class="bb-jn r' + r + (mine[j.id] ? ' mine' : '') + (sel && sel.id === j.id ? ' sel' : '') + '" data-job="' + j.id + '">' + (ic ? '<img src="' + ic + '" alt="">' : '<i>' + esc((j.name || '').charAt(0)) + '</i>') + '<span>' + esc(j.name) + (j.nameF ? '／' + esc(j.nameF) : '') + '</span></button>';
@@ -694,8 +722,10 @@
     });
     var head = '<tr>' + [1, 2, 3, 4].map(function (r) { return '<th class="r' + r + '">' + TIER_ZH[r] + '</th>'; }).join('') + '</tr>';
     var info = sel ? '<div class="bb-jinfo r' + jobRank(sel) + '"><b>' + esc(sel.name) + (sel.nameF ? '／' + esc(sel.nameF) : '') + '</b>　' + TIER_ZH[jobRank(sel)] + (sel.base && by[sel.base] ? '　由 ' + esc(by[sel.base].name) + ' 轉職' : '') + '<div>' + esc(sel.desc || '') + '</div><div class="mut">生命 ' + (sel.hp || '-') + '　移動 ' + (sel.speed || '-') + '</div></div>' : '<div class="bb-jinfo mut">點職業看說明；你目前走的路線用粗框標出。</div>';
-    var w = dlg('職業樹', info + '<table class="bb-jtab">' + head + rows + '</table>', []);
+    var w = dlg('職業樹', info + (sel ? talentHtml(sel) : '') + '<table class="bb-jtab">' + head + rows + '</table>', []);
     w.querySelectorAll('[data-job]').forEach(function (b) { b.onclick = function () { jobTree(b.dataset.job); }; });
+    w.querySelectorAll('[data-talent]').forEach(function (b) { b.onclick = function () { var st={}; try{st=JSON.parse(localStorage.getItem('bbTalent_'+sel.id)||'{}');}catch(e){} st[b.dataset.talent]=(st[b.dataset.talent]||0)+1; try{localStorage.setItem('bbTalent_'+sel.id,JSON.stringify(st));}catch(e){} jobTree(sel.id); }; });
+    var rb=w.querySelector('[data-talent-reset]'); if(rb) rb.onclick=function(){ try{localStorage.removeItem('bbTalent_'+sel.id);}catch(e){} jobTree(sel.id); };
   }
   // 物品說明：拍賣、倉庫清單滑過或點一下名稱，顯示跟遊戲裡一樣的說明
   var TIPS = {}, tipSeq = 0, tipBox = null, tipPin = null;
@@ -811,6 +841,7 @@
       var inv = document.getElementById('cp-tab-inv'); if (inv && !inv.classList.contains('hidden')) try { bagBar(); } catch (e) {}
       try { applySearch(); } catch (e) {}
     }
+    try { document.querySelectorAll('button,a,[role=button]').forEach(function(el){ if((el.textContent||'').trim()==='前往南門') el.remove(); }); } catch (e) {}
     try { delBtn(); } catch (e) {}
     try { jobBtn(); } catch (e) {}
     var s = document.getElementById('lobby-shop'); if (s) s.remove();
