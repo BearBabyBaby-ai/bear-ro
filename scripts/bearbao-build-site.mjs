@@ -106,7 +106,7 @@ await bbPatchFile(/^main-.*\.js$/, js => {
   js = js.split("'¡'[\"concat\"](").join("''[\"concat\"](");
   js = js.replace(/''\["concat"\]\((\w+(?:\(\w+\["ref"\]\))?),'!'\)/g, "''[\"concat\"]($1)");
   // 章別解鎖：打過前一章的第六周目，就能進下一章
-  js = bbRep(js, '章別解鎖', /(\w+)=window\.roIsGM===true,(\w+)=\1\|\|!(\w+)\|\|Xm\((\w+),\3\.mvp\.id\),(\w+)=\1\|\|(\w+)>=(\w+)\["gsMin"\]/, (m, gm, a, b, c, d, e, st) => m.replace(gm + '=window.roIsGM===true,', gm + '=window.roIsGM===true||!!(globalThis.bbStageOk&&globalThis.bbStageOk(' + st + ',We)),'));
+  js = bbRep(js, '章別解鎖', /(\w+)=(\w+)\|\|!(\w+)\|\|Xm\((\w+),\3\.mvp\.id\)/, '$1=$2||!$3||Xm($4,$3.mvp.id)||!!(globalThis.bbPrevOk&&globalThis.bbPrevOk($3))');
   // 局內速度倍率 x1 也顯示
   js = bbRep(js, '速度倍率顯示', /(\w+)!==0x1&&\((\w+)\(!0x0\),(document\['getElementById'\]\("speed-label"\))/, '($1!==0x1&&$2(!0x0),$3');
   {

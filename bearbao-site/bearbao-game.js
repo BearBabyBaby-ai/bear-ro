@@ -117,7 +117,7 @@
     } catch (e) {}
   };
   // 章別解鎖：前一章打過第六周目就開放
-  window.bbStageOk = function (st, list) { try { var i = list.indexOf(st); if (i <= 0) return false; var prev = list[i - 1]; return prev && cleared(prev.id).indexOf(6) >= 0; } catch (e) { return false; } };
+  window.bbPrevOk = function (prev) { try { return !!prev && cleared(prev.id).indexOf(6) >= 0; } catch (e) { return false; } };
   function lapUi() {
     var box = document.querySelector('#npc-text .diff');
     if (!box || box.querySelector('.bb-lap')) return;

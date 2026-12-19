@@ -20,7 +20,7 @@ await page.waitForTimeout(3000);
 const createBtn = page.getByRole('button', {name: /建立角色|Create character|Crear/});
 if (await createBtn.isEnabled().catch(() => false)) {
   await createBtn.click(); await page.waitForTimeout(1500);
-  await page.getByRole('button', {name: /隨機|Random|Aleatorio/}).click().catch(() => {});
+  await page.getByRole('textbox').first().fill('bbtest' + Date.now() % 10000).catch(e => out('warn', 'name ' + e.message));
   await page.waitForTimeout(500);
   await page.getByRole('button', {name: /^(建立|Create|Crear)$/}).click().catch(e => out('warn', 'create ' + e.message));
   await page.waitForTimeout(2000);
@@ -39,11 +39,12 @@ await ev(() => { const id = window.roCurChar(); const g = JSON.parse(localStorag
 await open('prontera'); await shot('lap-3cleared');
 out('lap3', await ev(() => [...document.querySelectorAll('.bb-lap option')].map(o => o.text)));
 await close(); await page.waitForTimeout(500);
-out('sewerBefore', await ev(() => window.bbStageOk ? 'fn' : 'nofn'));
+out('sewerBefore', await ev(() => window.bbPrevOk ? 'fn' : 'nofn'));
 await open('sewer'); await shot('sewer-locked');
 out('sewerLocked', await ev(() => (document.querySelector('#npc-text') || {}).innerText.slice(0, 300) + ' | start=' + !!document.querySelector('#npc-options .ro-btn.primary:not([disabled])')));
 await close(); await page.waitForTimeout(500);
 await ev(() => { const id = window.roCurChar(); const g = JSON.parse(localStorage.getItem('bearbao-game.v1')); g.laps[id] = {prontera: [1, 2, 3, 4, 5, 6]}; localStorage.setItem('bearbao-game.v1', JSON.stringify(g)); });
 await open('sewer'); await shot('sewer-open');
 out('sewerOpen', await ev(() => (document.querySelector('#npc-text') || {}).innerText.slice(0, 300) + ' | start=' + !!document.querySelector('#npc-options .ro-btn.primary:not([disabled])')));
+out('logs', logs.slice(0, 20));
 await browser.close();
