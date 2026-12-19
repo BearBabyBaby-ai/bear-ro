@@ -64,7 +64,7 @@ await ev(() => { const b = [...document.querySelectorAll('#bb-dlg .bb-ft button'
 out('rebirth', await ev(() => { const c = window.roCharById(typeof window.roCurChar()==='string'?window.roCurChar():window.roCurChar().id); return {lv: c.level, stats: c.stats, bonus: window.bbStatBonus()}; }));
 await ev(() => { const x = document.querySelector('#bb-dlg [data-x]'); x && x.click(); });
 // 周目：開關卡難度視窗
-out('stageOpen', await ev(() => { try { window.roStartStage(window.roCurChar(), 0); return 'ok'; } catch (e) { return String(e); } }));
+out('stageOpen', await ev(() => { try { window.roStartStage(window.roCharById(typeof window.roCurChar()==='string'?window.roCurChar():window.roCurChar().id), 'prontera'); return 'ok'; } catch (e) { return String(e); } }));
 await page.waitForTimeout(2500); await shot('difficulty');
 out('lapUi', await ev(() => { const s = document.querySelector('.bb-lap select'); return s ? {opts: s.options.length, first: s.options[0].text, last: s.options[s.options.length - 1].text, stage: window.bbDiffStage} : 'none ' + window.bbDiffStage; }));
 await ev(() => { const s = document.querySelector('.bb-lap select'); if (s) { s.value = '3'; s.dispatchEvent(new Event('change')); } });
