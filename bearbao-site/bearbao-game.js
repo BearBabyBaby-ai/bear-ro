@@ -43,7 +43,8 @@
   }
 
   // ---------- 對話框（淺色） ----------
-  var CSS = '.bb-tip{cursor:help;display:inline-flex;align-items:center;gap:6px}.bb-tip:hover{text-decoration:underline dotted #d9a46b}.bb-ico{width:28px;height:28px;object-fit:contain;flex:none;image-rendering:pixelated}.bb-ico.card{width:24px;height:32px}.bb-tip:hover{color:#c25e10}.bb-tipbox{position:fixed!important;z-index:2147483600!important;pointer-events:none;max-width:360px}.bb-tipfuse{margin-top:6px;color:#e07a1f}' +
+  var CSS = '.bb-jh{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 6px;text-align:center;font-weight:600}.bb-jh span{padding:4px;border-radius:8px}.r1{background:#ffe2c2}.r2{background:#dcf2d2}.r3{background:#e9e0fb}.r4{background:#ffdbe6}.bb-jt{display:flex;flex-direction:column;gap:6px}.bb-jb{display:flex;align-items:flex-start;gap:8px}.bb-jk{display:flex;flex-direction:column;gap:6px;flex:3}.bb-jb>.bb-jn{flex:1}.bb-jt>.bb-jb{padding:6px;border:1px solid #f1d2ad;border-radius:12px;background:#fffaf2}.bb-jn{display:flex;align-items:center;gap:6px;width:100%;min-height:40px;padding:4px 8px;border:1px solid #e8c49b;border-radius:10px;color:#4a3320;font:inherit;font-size:13px;cursor:pointer;text-align:left}.bb-jn img{width:26px;height:26px;object-fit:contain}.bb-jn i{width:26px;height:26px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;color:#c25e10;flex:none}.bb-jn.mine{border:2px solid #e0761d;box-shadow:0 0 0 2px #ffd3a6}.bb-jn.sel{outline:2px dashed #c25e10}.bb-jinfo{padding:8px 12px;border-radius:12px;border:1px solid #f1d2ad;font-size:13px;line-height:1.5}.bb-jinfo b{font-size:15px}#cp-jobtree{margin-left:8px}' +
+    '.bb-tip{cursor:help;display:inline-flex;align-items:center;gap:6px}.bb-tip:hover{text-decoration:underline dotted #d9a46b}.bb-ico{width:28px;height:28px;object-fit:contain;flex:none;image-rendering:pixelated}.bb-ico.card{width:24px;height:32px}.bb-tip:hover{color:#c25e10}.bb-tipbox{position:fixed!important;z-index:2147483600!important;pointer-events:none;max-width:360px}.bb-tipfuse{margin-top:6px;color:#e07a1f}' +
     '.bb-search{display:flex;align-items:center;gap:8px;margin:4px 0 6px}.bb-search input{flex:1;min-width:0;padding:5px 10px;border:1px solid #e0b98a;border-radius:10px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px}.bb-search small{color:#8a5a2a;white-space:nowrap}' +
     '#speed-btn{display:none!important}.bb-spd{display:inline-flex!important;align-items:center;gap:5px;pointer-events:auto;cursor:default}.bb-spd input{width:90px;accent-color:#f08a2c;cursor:pointer}.bb-spd b{min-width:30px;text-align:center}' +
     '#ro-drop-opts{flex-direction:row!important;justify-content:center;flex-wrap:nowrap}#ro-drop-opts>*{white-space:nowrap}' +
@@ -651,6 +652,31 @@
       (r.parentNode.querySelector('b[data-out], output') || r).after(n);
     });
   }
+  // 職業樹：一轉到四轉一覽（角色畫面的「職業樹」按鈕）
+  var TIER_ZH = ['', '一轉', '二轉', '三轉', '四轉'];
+  function jobIcon(id) { return ['assassin', 'blacksmith', 'knight', 'monk', 'rogue', 'sage', 'soul_linker', 'alchemist', 'bard', 'hunter', 'priest', 'star_gladiator', 'wizard', 'crusader', 'dancer'].indexOf(id) >= 0 ? 'assets/icons/job_' + id + '.png' : ''; }
+  function jobRank(j) { return j.rank || (j.base ? 2 : 1); }
+  function jobTree(pick) {
+    var J = window.bbJobs ? window.bbJobs() : []; if (!J.length) return;
+    var by = {}; J.forEach(function (j) { by[j.id] = j; });
+    var kids = function (id) { return J.filter(function (j) { return j.base === id; }); };
+    var c = cur(), mine = {};
+    if (c) { for (var k in c) if (typeof c[k] === 'string' && by[c[k]]) { var x = by[c[k]]; while (x) { mine[x.id] = 1; x = by[x.base]; } } }
+    var sel = pick && by[pick] ? by[pick] : null;
+    var node = function (j) {
+      var ic = jobIcon(j.id), r = jobRank(j);
+      return '<button class="bb-jn r' + r + (mine[j.id] ? ' mine' : '') + (sel && sel.id === j.id ? ' sel' : '') + '" data-job="' + j.id + '">' + (ic ? '<img src="' + ic + '" alt="">' : '<i>' + esc((j.name || '').charAt(0)) + '</i>') + '<span>' + esc(j.name) + (j.nameF ? '／' + esc(j.nameF) : '') + '</span></button>';
+    };
+    var branch = function (j) {
+      var ks = kids(j.id);
+      return '<div class="bb-jb">' + node(j) + (ks.length ? '<div class="bb-jk">' + ks.map(branch).join('') + '</div>' : '') + '</div>';
+    };
+    var roots = J.filter(function (j) { return !j.base; });
+    var head = '<div class="bb-jh">' + [1, 2, 3, 4].map(function (r) { return '<span class="r' + r + '">' + TIER_ZH[r] + '</span>'; }).join('') + '</div>';
+    var info = sel ? '<div class="bb-jinfo r' + jobRank(sel) + '"><b>' + esc(sel.name) + (sel.nameF ? '／' + esc(sel.nameF) : '') + '</b>　' + TIER_ZH[jobRank(sel)] + (sel.base && by[sel.base] ? '　由 ' + esc(by[sel.base].name) + ' 轉職' : '') + '<div>' + esc(sel.desc || '') + '</div><div class="mut">生命 ' + (sel.hp || '-') + '　移動 ' + (sel.speed || '-') + '</div></div>' : '<div class="bb-jinfo mut">點職業看說明；你目前走的路線用粗框標出。</div>';
+    var w = dlg('職業樹', info + head + '<div class="bb-jt">' + roots.map(branch).join('') + '</div>', []);
+    w.querySelectorAll('[data-job]').forEach(function (b) { b.onclick = function () { jobTree(b.dataset.job); }; });
+  }
   // 物品說明：拍賣、倉庫清單滑過或點一下名稱，顯示跟遊戲裡一樣的說明
   var TIPS = {}, tipSeq = 0, tipBox = null, tipPin = null;
   var icoCache = {};
@@ -687,7 +713,7 @@
   // 背包、卡片搜尋：打字篩選裝備或卡片（名稱；裝備也比對插的卡片）
   var bbQ = {inv: '', cards: ''};
   function searchBox(tab, key, grid) {
-    var t = document.getElementById(tab); if (!t || !t.getClientRects().length) return null;
+    var t = document.getElementById(tab); if (!t || t.classList.contains('hidden')) return null;
     var box = t.querySelector('.bb-search');
     if (!box) {
       box = document.createElement('div'); box.className = 'bb-search';
@@ -733,6 +759,19 @@
     var t = 'x' + v; if (el.querySelector('b').textContent !== t) el.querySelector('b').textContent = t;
   }
   setInterval(function () { if (window.roGame && window.roGame()) try { spdBar(); } catch (e) {} }, 500);
+  function jobBtn() {
+    if (!window.bbJobTreeOn) return;
+    var gs = document.getElementById('cp-gs'); if (!gs || document.getElementById('cp-jobtree')) return;
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'cp-jobtree'; b.className = 'ro-btn small'; b.textContent = '職業樹';
+    b.onclick = function () { jobTree(); };
+    (gs.closest('.cp-gs, .gs-box, div') || gs).after(b);
+  }
+  // 角色選擇：把「刪除角色」放到下方按鈕列（原本被擠到看不到）
+  function delBtn() {
+    var d = document.getElementById('btn-delete'), row = document.querySelector('#charselect .ro-action-row');
+    if (!d || !row || d.parentNode === row) return;
+    d.textContent = '刪除角色'; d.style.minHeight = '44px'; row.insertBefore(d, row.firstChild);
+  }
   // 減少 LAG：畫面變動合併處理，關卡中不做大廳掃描
   var moBusy = false;
   function moRun() {
@@ -741,8 +780,13 @@
     lapUi(); diffNums();
     if (inRun) return;
     var now = Date.now(); if (now - stallAt > 3000) { stallAt = now; hideStalls(); }
-    var inv = document.getElementById('cp-tab-inv'); if (inv && inv.getClientRects().length) try { bagBar(); } catch (e) {}
-    try { applySearch(); } catch (e) {}
+    var cp = document.getElementById('charpanel'), open = cp && !cp.classList.contains('hidden');
+    if (open) {
+      var inv = document.getElementById('cp-tab-inv'); if (inv && !inv.classList.contains('hidden')) try { bagBar(); } catch (e) {}
+      try { applySearch(); } catch (e) {}
+      try { jobBtn(); } catch (e) {}
+    }
+    try { delBtn(); } catch (e) {}
     var s = document.getElementById('lobby-shop'); if (s) s.remove();
   }
   var stallAt = 0;
@@ -751,5 +795,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   setInterval(function () { if (!(window.roGame && window.roGame())) ensureAllFused(); }, 15000);
   setInterval(bagOverflow, 5000);
-  window.bbGame = {search: applySearch, warehouse: whNpc, bagOverflow: bagOverflow, auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
+  window.bbGame = {jobTree: jobTree, search: applySearch, warehouse: whNpc, bagOverflow: bagOverflow, auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
 })();
