@@ -81,6 +81,7 @@ await bbPatchFile(/^main-.*\.js$/, js => {
   js = bbRep(js, '周目選關', /const (\w+)=!(\w+),(\w+)=!!\(\((\w+)=(\w+)\[(\w+)\]\)!=null&&\4\["season"\]\)/, (m, ...g) => `globalThis.bbDiffStage=${g[5]};` + m);
   // 轉生：每局放逐、重抽、專注次數
   js = bbRep(js, '轉生次數', /(W\["perksLeft"\]=\w+\?\{[^}]*\}:(\w+)==="training"\?[^:]*?\]\)\):)(\w+)\(\),W\["perksMax"\]/, (m, a, st, f) => `${a}(globalThis.bbPerks?globalThis.bbPerks(${f}(),${st}):${f}()),W["perksMax"]`);
+  js = bbRep(js, '關卡角色', /(\w+)\((\w+),(\w+)\["job"\]\),W\["perksLeft"\]=/, (m, f, s, c) => `${f}(${s},${c}["job"]),globalThis.bbRunChar=${c}&&${c}.id,W["perksLeft"]=`);
   // 給熊寶功能用的帳號存取
   js = bbRep(js, '帳號存取', "window['roCharById']=st;", "window['roCharById']=st;window.bbAcc={get:()=>Pt(),set:a=>Yo(a),fresh:c=>{try{YI(c);}catch(e){}return c;},save:c=>io(c)};");
   const mk = js.match(/\{\.\.\.(\w+)\((\w+)\[0x0\],(\w+)\[\2\[0x0\]\]\["cardSlots"\]\|\|0x0\)/);

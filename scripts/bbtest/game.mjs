@@ -77,6 +77,6 @@ for (let i = 0; i < 15; i++) { await page.waitForTimeout(3000); if (await ev(() 
 await page.waitForTimeout(5000); await shot('run');
 out('perkdbg', await ev(() => ({fn: typeof window.bbPerks, test: JSON.stringify(window.bbPerks({banish: 0, reroll: 0, focus: 0}, 'prontera')), cur: (typeof window.roCurChar()), curId: (window.roCurChar() && (window.roCurChar().id || window.roCurChar())), reb: JSON.stringify(JSON.parse(localStorage.getItem('bearbao-game.v1')).reb), g: localStorage.getItem('bearbao-game.v1').slice(0, 200)})));
 out('run', await ev(() => { const w = window.roGame && window.roGame(); return w ? {perksMax: w.perksMax, stage: w.stageId, lap: w.bbLap, mobHp: w.mobHp, mobDmg: w.mobDmg, maxSkills: w.maxSkills, perks: w.perksLeft} : null; }));
-out('lapWin', await ev(() => { const w = window.roGame(); window.bbLapWin(w); return {charId: w.character && w.character.id, laps: JSON.stringify(JSON.parse(localStorage.getItem('bearbao-game.v1')).laps)}; }));
+out('lapWin', await ev(() => { const w = window.roGame(); window.bbLapWin(w); return {charId: window.bbRunChar, laps: JSON.stringify(JSON.parse(localStorage.getItem('bearbao-game.v1')).laps)}; }));
 out('logs', logs.slice(0, 60));
 await browser.close();
