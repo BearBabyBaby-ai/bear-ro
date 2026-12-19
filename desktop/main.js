@@ -181,6 +181,23 @@ async function serve(req, res) {
     if (rel === 'bb-inst-run') { res.writeHead(200); res.end('ok'); if (inst.file) shell.openPath(inst.file).then(() => setTimeout(() => app.quit(), 1500)); return; }
     if (rel === 'bb-go') { res.writeHead(200); res.end('ok'); if (goGame) goGame(); return; }
     if (rel === 'bb-retry') { res.writeHead(200); res.end('ok'); if (prog.done && prog.fail) { prog.done = false; prog.fail = 0; prefetchAll().then(() => { if (!prog.fail && goGame) goGame(); }); } return; }
+    // 熊寶存檔：存成電腦裡的檔案（每次寫入前留一份 .bak）
+    if (rel.startsWith('bb-store/')) {
+      const key = rel.slice(9); if (!/^[\w.-]+$/.test(key)) { res.writeHead(400); return res.end(); }
+      const dir = path.join(DATA(), 'save'), f = path.join(dir, key + '.json');
+      if (req.method === 'PUT') {
+        const chunks = []; for await (const c of req) chunks.push(c);
+        const body = Buffer.concat(chunks); JSON.parse(body.toString('utf8'));
+        await fsp.mkdir(dir, {recursive: true});
+        const tmp = f + '.tmp'; await fsp.writeFile(tmp, body);
+        await fsp.copyFile(f, f + '.bak').catch(() => {});
+        await fsp.rename(tmp, f);
+        res.writeHead(200); return res.end('ok');
+      }
+      const txt = await fsp.readFile(f, 'utf8').catch(() => null);
+      if (txt == null) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, {'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store'}); return res.end(txt);
+    }
     if (rel === 'sw.js') { res.writeHead(404); return res.end(); } // 單機版不用網頁背景程式
     let file = null;
     if (rel.startsWith('assets/')) file = await fetchAsset(rel);
@@ -225,6 +242,12 @@ async function main() {
   let started = false;
   goGame = () => { if (started || win.isDestroyed()) return; started = true; win.loadURL('http://127.0.0.1:' + PORT + '/index.html'); };
   win.webContents.on('did-finish-load', () => { if (started) setTimeout(() => showBanner(win), 3000); });
+  // 關閉前把熊寶存檔寫完
+  let closing = false;
+  win.on('close', e => {
+    if (closing || !started) return; e.preventDefault(); closing = true;
+    Promise.race([win.webContents.executeJavaScript('window.bbFlushStore ? window.bbFlushStore() : true').catch(() => {}), new Promise(ok => setTimeout(ok, 4000))]).then(() => win.destroy());
+  });
   setTimeout(() => checkInstaller(win), 20000);
   setInterval(() => checkInstaller(win), 10 * 60 * 1000);
   prog.stage = 'check';

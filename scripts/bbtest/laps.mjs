@@ -35,7 +35,7 @@ const close = () => ev(() => { const b = [...document.querySelectorAll('#npc-opt
 await open('prontera'); await shot('lap-new');
 out('lapNew', await ev(() => [...document.querySelectorAll('.bb-lap option')].map(o => o.text)));
 await close(); await page.waitForTimeout(500);
-await ev(() => { const id = window.roCurChar(); const g = JSON.parse(localStorage.getItem('bearbao-game.v1') || '{}'); g.laps = g.laps || {}; g.laps[id] = {prontera: [1, 2, 3]}; localStorage.setItem('bearbao-game.v1', JSON.stringify(g)); });
+await ev(() => { const id = window.roCurChar(); const g = window.bbStore.get(); g.laps = g.laps || {}; g.laps[id] = {prontera: [1, 2, 3]}; window.bbStore.set(g); });
 await open('prontera'); await shot('lap-3cleared');
 out('lap3', await ev(() => [...document.querySelectorAll('.bb-lap option')].map(o => o.text)));
 await close(); await page.waitForTimeout(500);
@@ -43,7 +43,7 @@ out('sewerBefore', await ev(() => window.bbPrevOk ? 'fn' : 'nofn'));
 await open('sewer'); await shot('sewer-locked');
 out('sewerLocked', await ev(() => (document.querySelector('#npc-text') || {}).innerText.slice(0, 300) + ' | start=' + !!document.querySelector('#npc-options .ro-btn.primary:not([disabled])')));
 await close(); await page.waitForTimeout(500);
-await ev(() => { const id = window.roCurChar(); const g = JSON.parse(localStorage.getItem('bearbao-game.v1')); g.laps[id] = {prontera: [1, 2, 3, 4, 5, 6]}; localStorage.setItem('bearbao-game.v1', JSON.stringify(g)); });
+await ev(() => { const id = window.roCurChar(); const g = window.bbStore.get(); g.laps[id] = {prontera: [1, 2, 3, 4, 5, 6]}; window.bbStore.set(g); });
 await open('sewer'); await shot('sewer-open');
 out('sewerOpen', await ev(() => (document.querySelector('#npc-text') || {}).innerText.slice(0, 300) + ' | start=' + !!document.querySelector('#npc-options .ro-btn.primary:not([disabled])')));
 out('logs', logs.slice(0, 20));

@@ -4,8 +4,32 @@
   'use strict';
   if (window.__bbGame) return; window.__bbGame = true;
   var KEY = 'bearbao-game.v1';
-  function G() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
-  function S(g) { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {} }
+  // 存檔只讀一次放記憶體，改動後 1.5 秒內合併寫一次（大量背包、倉庫時不會每次都整份重讀重寫而卡住）
+  // 電腦版另外存成電腦裡的存檔檔案，不受瀏覽器存檔 5 MB 上限限制
+  var DESK = /BearRODesktop/.test(navigator.userAgent), CACHE = null, wT = 0, dirty = false;
+  function load() {
+    if (DESK) {
+      try {
+        var x = new XMLHttpRequest(); x.open('GET', '/bb-store/' + KEY + '?t=' + Date.now(), false); x.send();
+        if (x.status === 200 && x.responseText) return JSON.parse(x.responseText) || {};
+      } catch (e) { console.warn('熊寶存檔讀取', e); }
+      // 第一次：從舊的瀏覽器存檔搬過來
+      try { var o = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; dirty = true; setTimeout(write, 500); return o; } catch (e) { return {}; }
+    }
+    try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function G() { if (!CACHE) CACHE = load(); return CACHE; }
+  function write() {
+    clearTimeout(wT); wT = 0; if (!dirty || !CACHE) return Promise.resolve(true);
+    dirty = false; var str = JSON.stringify(CACHE);
+    if (DESK) return fetch('/bb-store/' + KEY, {method: 'PUT', body: str}).then(function (r) { if (!r.ok) throw Error(r.status); try { localStorage.removeItem(KEY); } catch (e) {} return true; }).catch(function (e) { console.warn('熊寶存檔寫入', e); dirty = true; wT = setTimeout(write, 3000); return false; });
+    try { localStorage.setItem(KEY, str); } catch (e) { console.warn('熊寶存檔寫入', e); }
+    return Promise.resolve(true);
+  }
+  function S(g) { CACHE = g; dirty = true; if (!wT) wT = setTimeout(write, 1500); }
+  window.bbFlushStore = write; window.bbStore = {get: G, set: S};
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') write(); });
+  window.addEventListener('pagehide', function () { write(); });
   function upd(fn) { var g = G(); var r = fn(g); S(g); return r; }
   function curId() { var id = null; try { var c = window.roCurChar && window.roCurChar(); id = typeof c === 'string' ? c : c && c.id; } catch (e) {} if (!id) id = window.bbRunChar || null; return id || null; }
   function cur() { var id = curId(); if (!id) return null; try { return (window.roCharById && window.roCharById(id)) || null; } catch (e) { return null; } }
