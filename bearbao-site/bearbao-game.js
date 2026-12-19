@@ -76,7 +76,7 @@
     '.item-cell{position:relative}.item-cell .bb-gs{position:absolute;left:1px;bottom:1px;font-size:9px;line-height:12px;padding:0 3px;border-radius:4px;background:rgba(255,255,255,.88);color:#c25f10;font-weight:700;pointer-events:none;white-space:nowrap}' +
     '.bb-whbar{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:4px 0}.bb-whbar button{background:#fff;border:1.5px solid #f3b878;color:#c25f10;border-radius:9px;padding:3px 12px;cursor:pointer;font-size:13px}.bb-whbar span{font-size:12px;color:#7a5a3a}' +
     '#lobby-shop,.vend-side,#vend-side,#ro-vend-side,.field-shop-side{display:none!important}' +
-    '.bb-mkt{table-layout:fixed}.bb-mkt th,.bb-mkt td{overflow:hidden;text-overflow:ellipsis}.bb-mkt td:first-child,.bb-mkt th:first-child{text-align:left}.bb-mkt .bb-tip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+'@media (max-width:600px){#bb-dlg .bb-box{width:100vw;max-height:100vh;border-radius:0}#bb-dlg td,#bb-dlg th{padding:5px 3px;font-size:13px;white-space:normal}#bb-dlg td .bb-b{display:block;margin:3px auto;padding:5px 8px}}';
+    '.bb-chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.bb-chips button{background:#eef3fa;border:1px solid #c6d4e8;color:#345;border-radius:999px;padding:5px 14px;cursor:pointer;font:inherit}.bb-chips button.on{background:#4a76b8;border-color:#4a76b8;color:#fff}.bb-qdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}.bb-mkt-search{width:100%;box-sizing:border-box;padding:8px 12px!important;border-radius:10px!important}'+'.bb-mkt{table-layout:fixed}.bb-mkt th,.bb-mkt td{overflow:hidden;text-overflow:ellipsis}.bb-mkt td:first-child,.bb-mkt th:first-child{text-align:left}.bb-mkt .bb-tip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+'@media (max-width:600px){#bb-dlg .bb-box{width:100vw;max-height:100vh;border-radius:0}#bb-dlg td,#bb-dlg th{padding:5px 3px;font-size:13px;white-space:normal}#bb-dlg td .bb-b{display:block;margin:3px auto;padding:5px 8px}}';
   function css() { if (document.getElementById('bb-game-css')) return; var s = document.createElement('style'); s.id = 'bb-game-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
   var dlgOnClose = null;
   function dlg(title, html, buttons, onClose) {
@@ -359,7 +359,7 @@
   }
 
   // ================= 拍賣商人 + AI 冒險者 =================
-  var SLOT_ZH = {weapon: '武器', armor: '盔甲', shield: '盾牌', garment: '披肩', shoes: '鞋子', footgear: '鞋子', accessory: '飾品', headgear: '頭飾', head_top: '頭飾', head_mid: '頭飾', head_low: '頭飾'};
+  var SLOT_ZH = {weapon: '武器', armor: '鎧甲', shield: '盾牌', garment: '披肩', shoes: '鞋子', footgear: '鞋子', accessory: '飾品', headgear: '頭部', head: '頭部', head_top: '頭部', head_mid: '頭部', head_low: '頭部'};
   var QUAL = ['普通', '優良', '稀有', '史詩', '傳說'];
   function itemSlot(d) { if (!d) return ''; var s = d.slot || d.type || d.equip || d.loc || ''; if (Array.isArray(s)) s = s[0]; return String(s); }
   function itemTier(d) { return d && (d.tier || d.t) || 1; }
@@ -431,7 +431,9 @@
     if (d.skill || d.skills || d.skillId || /技能書|技能卷|秘藥|祝福/.test(nm)) return '技能';
     if (/potion|consumable|usable/i.test(String(d.type || '')) || /藥水|藥劑|食物|料理|卷軸/.test(nm)) return '消耗品';
     return '材料'; }
-  var aucF = {tab: 'browse', cat: '', slot: '', qual: '', tier: '', sort: 'new', mine: false, q: ''};
+  var aucF = {tab: 'browse', cat: '', slot: '', qual: '', tier: '', affix: '', affixKind: '', sort: 'low', mine: false, q: ''};
+  var QUAL_COLOR = ['#6b7280', '#22c55e', '#3b82f6', '#a855f7', '#f97316'];
+  function affixText(l) { var t = skillTextOf(l.card ? {card: l.card} : {item: l.item}); try { t += ' ' + JSON.stringify(l.item || {}); } catch (e) {} return t; }
   function aucNpc(tab) {
     if (tab) aucF.tab = tab;
     aiTick(); ensureAllFused(); var msgs = aucCollect();
@@ -454,24 +456,31 @@
       if (aucF.slot && (l.card || SLOT_ZH[itemSlot(itemDef(l.item.itemId))] !== aucF.slot)) return false;
       if (aucF.qual !== '' && (l.card || itemQual(l.item) !== +aucF.qual)) return false;
       if (aucF.tier && (l.card ? ((window.bbCardDefs || {})[fuseBase(l.card)] || {}).tier : itemTier(itemDef(l.item.itemId))) != aucF.tier) return false;
+      if (aucF.affix && affixText(l).indexOf(aucF.affix) < 0) return false;
+      if (aucF.affixKind && affixText(l).indexOf(aucF.affixKind) < 0) return false;
       if (aucF.mine && !canUse(l)) return false;
-      if (aucF.q && (listName(l) + ' ' + listKind(l) + ' ' + skillTextOf(l.card ? {card: l.card} : {item: l.item})).toLowerCase().indexOf(aucF.q.toLowerCase()) < 0) return false;
+      if (aucF.q) { var hay = (listName(l) + ' ' + listKind(l) + ' ' + affixText(l)).toLowerCase(); var toks = aucF.q.toLowerCase().split(/\s+/).filter(Boolean); for (var ti = 0; ti < toks.length; ti++) if (hay.indexOf(toks[ti]) < 0) return false; }
       return true;
     });
     L.sort(aucF.sort === 'low' ? function (a, b) { return a.price - b.price; } : aucF.sort === 'high' ? function (a, b) { return b.price - a.price; } : function (a, b) { return b.at - a.at; });
     var sel = function (k, opts) { return '<select data-f="' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(aucF[k]) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
-    return '<div class="row">' + sel('cat', [['', '全部類別'], ['裝備', '裝備'], ['技能', '技能'], ['卡片', '卡片'], ['消耗品', '消耗品'], ['材料', '材料'], ['寵物蛋', '寵物蛋'], ['時裝', '時裝']]) +
-      sel('slot', [['', '全部部位'], ['武器', '武器'], ['盔甲', '盔甲'], ['盾牌', '盾牌'], ['披肩', '披肩'], ['鞋子', '鞋子'], ['頭飾', '頭飾'], ['飾品', '飾品']]) +
-      sel('qual', [['', '全部品質']].concat(QUAL.map(function (q, i) { return [i, q]; }))) +
-      sel('tier', [['', '全部 Tier'], [1, 'Tier 1'], [2, 'Tier 2'], [3, 'Tier 3'], [4, 'Tier 4'], [5, 'Tier 5']]) +
-      sel('sort', [['new', '最新上架'], ['low', '價格低到高'], ['high', '價格高到低']]) +
-      '<label><input type="checkbox" data-mineuse' + (aucF.mine ? ' checked' : '') + '> 只顯示我能用的</label><input data-q placeholder="搜尋名稱／技能／職業" value="' + esc(aucF.q) + '" style="width:130px"></div>' +
+    var chips = function (k, opts) { return '<div class="bb-chips">' + opts.map(function (o) { return '<button type="button" data-chip="' + k + '" data-v="' + o[0] + '"' + (String(aucF[k]) === String(o[0]) ? ' class="on"' : '') + '>' + (o[2] ? '<span class="bb-qdot" style="background:' + o[2] + '"></span>' : '') + o[1] + '</button>'; }).join('') + '</div>'; };
+    return '<input class="bb-mkt-search" data-q placeholder="搜尋名稱、詞綴、卡片、技能…（空白隔開＝都要符合）" value="' + esc(aucF.q) + '">' +
+      chips('cat', [['', '全部'], ['裝備', '裝備'], ['技能', '技能'], ['卡片', '卡片'], ['材料', '材料／轉蛋代幣'], ['寵物蛋', '寵物蛋'], ['時裝', '時裝'], ['消耗品', '消耗品']]) +
+      chips('slot', [['', '全部'], ['武器', '武器'], ['頭部', '頭部'], ['鎧甲', '鎧甲'], ['盾牌', '盾牌'], ['披肩', '披肩'], ['鞋子', '鞋子'], ['飾品', '飾品']]) +
+      chips('qual', [['', '全部品質']].concat(QUAL.map(function (q, i) { return [i, q, QUAL_COLOR[i]]; }))) +
+      '<div class="row">' + sel('tier', [['', '全部 Tier'], [1, 'Tier 1'], [2, 'Tier 2'], [3, 'Tier 3'], [4, 'Tier 4'], [5, 'Tier 5']]) +
+      sel('affix', [['', '全部詞綴'], ['攻擊', '攻擊'], ['防禦', '防禦'], ['生命', '生命'], ['魔力', '魔力'], ['暴擊', '暴擊'], ['速度', '速度'], ['技能', '技能']]) +
+      sel('affixKind', [['', '全部詞綴種類'], ['武器', '武器詞綴'], ['防具', '防具詞綴'], ['飾品', '飾品詞綴'], ['卡片', '卡片詞綴'], ['技能', '技能詞綴']]) +
+      sel('sort', [['low', '價格低→高'], ['high', '價格高→低'], ['new', '最新上架']]) +
+      '<label><input type="checkbox" data-mineuse' + (aucF.mine ? ' checked' : '') + '> 只顯示我能用的</label></div>' +
        '<div class="ilist"><table class="bb-mkt"><colgroup><col style="width:42%"><col style="width:13%"><col style="width:17%"><col style="width:16%"><col style="width:12%"></colgroup><tr><th>物品</th><th>類別</th><th>賣家</th><th>價格</th><th></th></tr>' +
       L.slice(0, 200).map(function (l) { return '<tr><td>' + tipName(l.card ? {card: l.card} : {item: l.item}, listName(l), true) + (l.item && itemQual(l.item) ? '　<span class="mut">' + QUAL[itemQual(l.item)] + '</span>' : '') + '</td><td>' + listKind(l) + '</td><td>' + esc(l.seller) + (l.ai ? '<span class="ai">AI</span>' : '') + '</td><td class="num">' + fmt(l.price) + '</td><td>' + (l.ai ? '<button class="bb-b p" data-buyid="' + l.id + '"' + (kafra() >= l.price ? '' : ' disabled') + '>購買</button>' : '<span class="mut">我的</span>') + '</td></tr>'; }).join('') +
       (L.length ? '' : '<tr><td colspan="5" class="mut">目前沒有符合的商品</td></tr>') + '</table></div><div class="mut">共 ' + L.length + ' 件</div>';
   }
   function bindBrowse(w) {
     w.querySelectorAll('select[data-f]').forEach(function (s) { s.onchange = function () { aucF[s.dataset.f] = s.value; aucNpc(); }; });
+    w.querySelectorAll('[data-chip]').forEach(function (b) { b.onclick = function () { var k = b.dataset.chip; aucF[k] = String(aucF[k]) === b.dataset.v ? '' : b.dataset.v; aucNpc(); }; });
     var m = w.querySelector('[data-mineuse]'); m.onchange = function () { aucF.mine = m.checked; aucNpc(); };
     var q = w.querySelector('[data-q]'); q.onchange = function () { aucF.q = q.value.trim(); aucNpc(); };
     w.querySelectorAll('[data-buyid]').forEach(function (b) { b.onclick = function () { aucBuyIt(+b.dataset.buyid); }; });
@@ -647,7 +656,16 @@
     });
   }
   // 難度六條：拖曳之外右邊加數字輸入（與滑桿同步）
-  function diffNums() {
+  function lootInfo() {
+    try {
+      var els = document.querySelectorAll('#npc-text .diff *, #npc-text *');
+      var lootEl = null, extra = '';
+      els.forEach(function (el) { var t = el.children.length ? '' : (el.textContent || ''); if (!lootEl && /戰利品\s*[×x]/.test(t)) lootEl = el; var m = /(掉寶[^<]*傳說率\s*[\d.]+%)/.exec(t); if (m && !extra) extra = m[1].trim(); });
+      if (!extra) { var all = document.body ? document.body.innerText || '' : ''; var m2 = /(掉寶\s*[×x][\d.]+[^\n]*傳說率\s*[\d.]+%)/.exec(all); if (m2) extra = m2[1].trim(); }
+      if (lootEl && extra && (lootEl.parentNode.textContent || '').indexOf('傳說率') < 0) { var sp = document.createElement('span'); sp.setAttribute('data-bb-loot-extra', '1'); sp.textContent = '　' + extra; lootEl.parentNode.appendChild(sp); }
+    } catch (e) {}
+  }
+  function diffNums() { lootInfo();
     var diffBox=document.querySelector('#npc-text .diff');
     if(diffBox && !diffBox.querySelector('[data-bb-ai-count]')){
       var row=document.createElement('div'); row.className='diff-row'; row.setAttribute('data-bb-ai-count','1');
