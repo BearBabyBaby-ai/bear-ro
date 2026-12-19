@@ -24,7 +24,8 @@ const ev = (f, a) => page.evaluate(f, a).catch(e => 'ERR ' + e.message);
 await page.waitForTimeout(15000);
 out('url', page.url());
 for (let i = 0; i < 18; i++) { if (await ev(() => { const b = document.querySelector('#sp-play'); return !!(b && !b.disabled); }) === true) break; await page.waitForTimeout(5000); }
-out('ready', await ev(() => ({rs: document.readyState, scripts: document.scripts.length, res: performance.getEntriesByType('resource').map(e => e.name.slice(0, 80) + ' ' + Math.round(e.duration)).slice(0, 30)})));
+out('ready', await ev(() => ({len: document.documentElement.outerHTML.length, script0: document.scripts[0] && (document.scripts[0].src || document.scripts[0].text.slice(0, 200)), rs: document.readyState, scripts: document.scripts.length, res: performance.getEntriesByType('resource').map(e => e.name.slice(0, 80) + ' ' + Math.round(e.duration)).slice(0, 30)})));
+await shot('blank');
 out('content', (await page.content().catch(e => 'ERR ' + e.message)).slice(0, 500));
 out('splashState', await ev(() => ({title: document.title, load: (document.querySelector('#loading') || {}).innerText, sw: 'serviceWorker' in navigator, body: document.body.innerText.slice(0, 300)})));
 await shot('splash');
