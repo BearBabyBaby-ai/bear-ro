@@ -37,7 +37,7 @@ out('seed', await ev(() => { const a = window.bbAcc.get(); a.kafra = 5000000; wi
 // 拍賣：讓 AI 補 24 小時的貨
 await ev(() => { const g = JSON.parse(localStorage.getItem('bearbao-game.v1') || '{}'); g.auc = g.auc || {list: [], buy: [], sold: [], seq: 1}; g.auc.aiAt = Date.now() - 24 * 3600e3; localStorage.setItem('bearbao-game.v1', JSON.stringify(g)); });
 await ev(() => window.bbGame.auction('browse')); await page.waitForTimeout(800); await shot('auction-browse');
-out('auction', await ev(() => document.querySelector('#bb-dlg .bb-bd').innerText.slice(0, 600)));
+out('auction', await ev(() => document.querySelector('#bb-dlg .bb-bd').textContent.slice(0, 900)));
 await ev(() => { const b = document.querySelector('#bb-dlg [data-buyid]:not([disabled])'); b && b.click(); }); await page.waitForTimeout(600); await shot('auction-bought');
 await ev(() => window.bbGame.auction('sell')); await page.waitForTimeout(500); await shot('auction-sell');
 await ev(() => { const b = document.querySelector('#bb-dlg [data-sell^="c:"]'); b && b.click(); }); await page.waitForTimeout(500);
@@ -47,11 +47,11 @@ await ev(() => window.bbGame.auction('buy')); await page.waitForTimeout(500); aw
 await ev(() => window.bbGame.lucky('rps')); await page.waitForTimeout(500); await shot('rps');
 await ev(() => document.querySelector('#bb-dlg [data-go]').click()); await page.waitForTimeout(400);
 await ev(() => document.querySelector('#bb-dlg [data-h="1"]').click()); await page.waitForTimeout(400); await shot('rps-play');
-out('rps', await ev(() => document.querySelector('#bb-dlg .bb-bd').innerText.slice(0, 400)));
+out('rps', await ev(() => document.querySelector('#bb-dlg .bb-bd').textContent.slice(0, 500)));
 await ev(() => window.bbGame.lucky('lotto')); await page.waitForTimeout(500);
 await ev(() => document.querySelector('#bb-dlg [data-r10]') && document.querySelector('#bb-dlg [data-r10]').click()); await page.waitForTimeout(300);
 await ev(() => document.querySelector('#bb-dlg [data-buy]') && document.querySelector('#bb-dlg [data-buy]').click()); await page.waitForTimeout(500); await shot('lotto');
-out('lotto', await ev(() => document.querySelector('#bb-dlg .bb-bd').innerText.slice(0, 700)));
+out('lotto', await ev(() => document.querySelector('#bb-dlg .bb-bd').textContent.slice(0, 900)));
 // 卡片合成師
 await ev(() => window.bbGame.fuse('', false)); await page.waitForTimeout(500); await shot('fuse');
 await ev(() => document.querySelector('#bb-dlg [data-fa]:not([disabled])') && document.querySelector('#bb-dlg [data-fa]:not([disabled])').click()); await page.waitForTimeout(500); await shot('fuse-done');
@@ -69,7 +69,7 @@ await page.waitForTimeout(2500); await shot('difficulty');
 out('lapUi', await ev(() => { const s = document.querySelector('.bb-lap select'); return s ? {opts: s.options.length, first: s.options[0].text, last: s.options[s.options.length - 1].text, stage: window.bbDiffStage} : 'none ' + window.bbDiffStage; }));
 await ev(() => { const s = document.querySelector('.bb-lap select'); if (s) { s.value = '3'; s.dispatchEvent(new Event('change')); } });
 await page.waitForTimeout(300); await shot('difficulty-lap3');
-await ev(() => { const b = [...document.querySelectorAll('#npc-dialog button, #npc-buttons button')].find(x => /出發|前往|Ir al campo|Go|進入/.test(x.textContent)); b && b.click(); });
+out('startBtn', await ev(() => { const b = document.querySelector('#npc-options .ro-btn.primary'); if (b) { const t = b.textContent; b.click(); return t; } return 'none'; }));
 for (let i = 0; i < 15; i++) { await page.waitForTimeout(3000); if (await ev(() => !!(window.roGame && window.roGame() && window.roGame().state))) break; }
 await page.waitForTimeout(5000); await shot('run');
 out('run', await ev(() => { const w = window.roGame && window.roGame(); return w ? {stage: w.stageId, lap: w.bbLap, mobHp: w.mobHp, mobDmg: w.mobDmg, maxSkills: w.maxSkills, perks: w.perksLeft} : null; }));

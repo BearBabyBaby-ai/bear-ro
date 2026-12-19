@@ -36,4 +36,4 @@ jobs:
       - name: 截圖印在紀錄裡
         if: always()
         run: |
-          for f in shot-*.jpg; do [ -f "$f" ] || continue; echo "@@img $f $(base64 -w0 "$f")"; done
+          for f in shot-*.jpg; do [ -f "$f" ] || continue; base64 -w0 "$f" | fold -w 6000 | awk -v f="$f" '{print "@@img " f " " NR " " $0}'; done
