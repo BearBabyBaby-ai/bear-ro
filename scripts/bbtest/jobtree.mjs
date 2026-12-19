@@ -30,10 +30,10 @@ for (let i = 0; i < 30; i++) { await page.waitForTimeout(4000); if (await ev(() 
 await page.waitForTimeout(6000);
 
 await ev(() => { const c = window.roCharById(window.roCurChar()); window.bbAcc.fresh(c); for (const id of [1104, 1105, 2301, 2101, 2401, 2501, 5127]) c.inventory.push({...window.bbMk(id), owner: c.id}); c.cards[4001] = 3; c.cards[4004] = 2; window.bbAcc.save(c); });
-await ev(() => { window.bbJobTreeOn = true; document.getElementById('lobby-char').click(); }); await page.waitForTimeout(1800);
+await ev(() => { window.bbJobTreeOn = true; }); await page.waitForTimeout(500); await ev(() => document.getElementById('lobby-char').click()); for (let i = 0; i < 10; i++) { await page.waitForTimeout(500); if (await ev(() => !!document.getElementById('cp-jobtree'))) break; await ev(() => document.body.appendChild(document.createElement('i'))); }
 await shot('charpanel-btn');
 out('btn', await ev(() => !!document.getElementById('cp-jobtree')));
-await ev(() => document.getElementById('cp-jobtree').click()); await page.waitForTimeout(800); await shot('jobtree');
+await ev(() => { const b = document.getElementById('cp-jobtree'); if (b) b.click(); else window.bbGame.jobTree(); }); await page.waitForTimeout(800); await shot('jobtree');
 await ev(() => { const b = document.querySelector('#bb-dlg [data-job="rune_knight"]'); b && b.click(); }); await page.waitForTimeout(600); await shot('jobtree-rune');
 await ev(() => { const d = document.querySelector('#bb-dlg .bb-bd'); if (d) d.scrollTop = 99999; }); await page.waitForTimeout(400); await shot('jobtree-bottom');
 out('nodes', await ev(() => document.querySelectorAll('#bb-dlg [data-job]').length));

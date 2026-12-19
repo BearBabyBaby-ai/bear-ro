@@ -100,6 +100,9 @@ await bbPatchFile(/^main-.*\.js$/, js => {
   js = bbRep(js, '戰利品倍率', /Math\["min"\]\((\w+),(\w+)\["soloMax"\]\)-\2\["max"\]\)/, '$1-$2["max"])');
   // 倍速不被每格上限卡住（原本每格最多 5 步，x3 會反而變慢）
   js = bbRep(js, '倍速每格上限', /(this\["stepAcc"\]=Math\["min"\]\(this\["stepAcc"\]\+\w+,(\w+)\['STEP'\]\*)0x5\)/, '$10x1e)');
+  // 撿到東西的提示拿掉西班牙文的「¡…!」
+  js = js.split("'¡'[\"concat\"](").join("''[\"concat\"](");
+  js = js.replace(/''\["concat"\]\((\w+(?:\(\w+\["ref"\]\))?),'!'\)/g, "''[\"concat\"]($1)");
   // 局內速度倍率 x1 也顯示
   js = bbRep(js, '速度倍率顯示', /(\w+)!==0x1&&\((\w+)\(!0x0\),(document\['getElementById'\]\("speed-label"\))/, '($1!==0x1&&$2(!0x0),$3');
   {

@@ -43,11 +43,11 @@
   }
 
   // ---------- 對話框（淺色） ----------
-  var CSS = '.bb-jh{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 6px;text-align:center;font-weight:600}.bb-jh span{padding:4px;border-radius:8px}.r1{background:#ffe2c2}.r2{background:#dcf2d2}.r3{background:#e9e0fb}.r4{background:#ffdbe6}.bb-jt{display:flex;flex-direction:column;gap:6px}.bb-jb{display:flex;align-items:flex-start;gap:8px}.bb-jk{display:flex;flex-direction:column;gap:6px;flex:3}.bb-jb>.bb-jn{flex:1}.bb-jt>.bb-jb{padding:6px;border:1px solid #f1d2ad;border-radius:12px;background:#fffaf2}.bb-jn{display:flex;align-items:center;gap:6px;width:100%;min-height:40px;padding:4px 8px;border:1px solid #e8c49b;border-radius:10px;color:#4a3320;font:inherit;font-size:13px;cursor:pointer;text-align:left}.bb-jn img{width:26px;height:26px;object-fit:contain}.bb-jn i{width:26px;height:26px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;color:#c25e10;flex:none}.bb-jn.mine{border:2px solid #e0761d;box-shadow:0 0 0 2px #ffd3a6}.bb-jn.sel{outline:2px dashed #c25e10}.bb-jinfo{padding:8px 12px;border-radius:12px;border:1px solid #f1d2ad;font-size:13px;line-height:1.5}.bb-jinfo b{font-size:15px}#cp-jobtree{margin-left:8px}#charselect .ro-action-row{flex-wrap:nowrap!important}' +
+  var CSS = '.bb-jh{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 6px;text-align:center;font-weight:600}.bb-jh span{padding:4px;border-radius:8px}.r1{background:#ffe2c2}.r2{background:#dcf2d2}.r3{background:#e9e0fb}.r4{background:#ffdbe6}.bb-jtab{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:6px 4px;margin-top:6px}.bb-jtab th{padding:6px;border-radius:8px;font-weight:600;color:#4a3320}.bb-jtab td{vertical-align:middle;padding:0}.bb-jtab tr.gtop td{border-top:2px solid #f1d2ad;padding-top:6px}.bb-jb{display:flex;align-items:flex-start;gap:8px}.bb-jk{display:flex;flex-direction:column;gap:6px;flex:3}.bb-jb>.bb-jn{flex:1}.bb-jt>.bb-jb{padding:6px;border:1px solid #f1d2ad;border-radius:12px;background:#fffaf2}.bb-jn{display:flex;align-items:center;gap:6px;width:100%;min-height:40px;padding:4px 8px;border:1px solid #e8c49b;border-radius:10px;color:#4a3320;font:inherit;font-size:13px;cursor:pointer;text-align:left}.bb-jn img{width:26px;height:26px;object-fit:contain}.bb-jn i{width:26px;height:26px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:700;color:#c25e10;flex:none}.bb-jn.mine{border:2px solid #e0761d;box-shadow:0 0 0 2px #ffd3a6}.bb-jn.sel{outline:2px dashed #c25e10}.bb-jinfo{padding:8px 12px;border-radius:12px;border:1px solid #f1d2ad;font-size:13px;line-height:1.5}.bb-jinfo b{font-size:15px}#cp-jobtree{margin-left:8px}#charselect .select-window .btn-row.ro-action-row{grid-template-columns:1fr 1fr 1fr!important}' +
     '.bb-tip{cursor:help;display:inline-flex;align-items:center;gap:6px}.bb-tip:hover{text-decoration:underline dotted #d9a46b}.bb-ico{width:28px;height:28px;object-fit:contain;flex:none;image-rendering:pixelated}.bb-ico.card{width:24px;height:32px}.bb-tip:hover{color:#c25e10}.bb-tipbox{position:fixed!important;z-index:2147483600!important;pointer-events:none;max-width:360px}.bb-tipfuse{margin-top:6px;color:#e07a1f}' +
     '.bb-search{display:flex;align-items:center;gap:8px;margin:4px 0 6px}.bb-search input{flex:1;min-width:0;padding:5px 10px;border:1px solid #e0b98a;border-radius:10px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px}.bb-search small{color:#8a5a2a;white-space:nowrap}' +
     '#speed-btn{display:none!important}.bb-spd{display:inline-flex!important;align-items:center;gap:5px;pointer-events:auto;cursor:default}.bb-spd input{width:90px;accent-color:#f08a2c;cursor:pointer}.bb-spd b{min-width:30px;text-align:center}' +
-    '#ro-drop-opts{flex-direction:row!important;justify-content:center;flex-wrap:nowrap}#ro-drop-opts>*{white-space:nowrap}' +
+    '#timer-box .hud-chips{flex-wrap:nowrap;pointer-events:auto}#timer-box .hud-chips>*{white-space:nowrap}#ro-drop-opts:empty{display:none!important}' +
     '.diff-row:has(.bb-num){grid-template-columns:1fr 110px 44px 72px}.diff-row input.bb-num{grid-column:4!important;grid-row:1!important;width:72px;padding:3px 5px;border:1px solid #e0b98a;border-radius:8px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px;text-align:center}' +
     '#bb-dlg{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(80,50,20,.25);font-family:inherit}' +
     '#bb-dlg .bb-box{background:#fffaf3;color:#4a3320;border:2px solid #f3b878;border-radius:14px;box-shadow:0 10px 30px rgba(120,70,20,.25);width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}' +
@@ -667,14 +667,27 @@
       var ic = jobIcon(j.id), r = jobRank(j);
       return '<button class="bb-jn r' + r + (mine[j.id] ? ' mine' : '') + (sel && sel.id === j.id ? ' sel' : '') + '" data-job="' + j.id + '">' + (ic ? '<img src="' + ic + '" alt="">' : '<i>' + esc((j.name || '').charAt(0)) + '</i>') + '<span>' + esc(j.name) + (j.nameF ? '／' + esc(j.nameF) : '') + '</span></button>';
     };
-    var branch = function (j) {
-      var ks = kids(j.id);
-      return '<div class="bb-jb">' + node(j) + (ks.length ? '<div class="bb-jk">' + ks.map(branch).join('') + '</div>' : '') + '</div>';
-    };
+    // 每條路線一列，四個欄位等寬對齊上面的一、二、三、四轉
+    var paths = [];
+    var walk = function (j, path) { var ks = kids(j.id); var p2 = path.slice(); p2[jobRank(j)] = j; if (!ks.length) paths.push(p2); else ks.forEach(function (k) { walk(k, p2); }); };
     var roots = J.filter(function (j) { return !j.base; });
-    var head = '<div class="bb-jh">' + [1, 2, 3, 4].map(function (r) { return '<span class="r' + r + '">' + TIER_ZH[r] + '</span>'; }).join('') + '</div>';
+    var rows = '';
+    roots.forEach(function (root) {
+      var mine0 = paths.length; walk(root, []); var P = paths.slice(mine0);
+      P.forEach(function (p, i) {
+        rows += '<tr' + (i === 0 ? ' class="gtop"' : '') + '>';
+        for (var r = 1; r <= 4; r++) {
+          var j = p[r];
+          if (j && i > 0 && P[i - 1][r] === j) continue; // 跟上一列同一個職業：已經用合併格子顯示
+          var span = 1; if (j) while (i + span < P.length && P[i + span][r] === j) span++;
+          rows += '<td' + (span > 1 ? ' rowspan="' + span + '"' : '') + '>' + (j ? node(j) : '') + '</td>';
+        }
+        rows += '</tr>';
+      });
+    });
+    var head = '<tr>' + [1, 2, 3, 4].map(function (r) { return '<th class="r' + r + '">' + TIER_ZH[r] + '</th>'; }).join('') + '</tr>';
     var info = sel ? '<div class="bb-jinfo r' + jobRank(sel) + '"><b>' + esc(sel.name) + (sel.nameF ? '／' + esc(sel.nameF) : '') + '</b>　' + TIER_ZH[jobRank(sel)] + (sel.base && by[sel.base] ? '　由 ' + esc(by[sel.base].name) + ' 轉職' : '') + '<div>' + esc(sel.desc || '') + '</div><div class="mut">生命 ' + (sel.hp || '-') + '　移動 ' + (sel.speed || '-') + '</div></div>' : '<div class="bb-jinfo mut">點職業看說明；你目前走的路線用粗框標出。</div>';
-    var w = dlg('職業樹', info + head + '<div class="bb-jt">' + roots.map(branch).join('') + '</div>', []);
+    var w = dlg('職業樹', info + '<table class="bb-jtab">' + head + rows + '</table>', []);
     w.querySelectorAll('[data-job]').forEach(function (b) { b.onclick = function () { jobTree(b.dataset.job); }; });
   }
   // 物品說明：拍賣、倉庫清單滑過或點一下名稱，顯示跟遊戲裡一樣的說明
@@ -754,6 +767,8 @@
       ['keydown', 'keyup', 'keypress', 'pointerdown', 'mousedown', 'click'].forEach(function (ev) { r.addEventListener(ev, function (e) { e.stopPropagation(); }); });
       row.appendChild(el);
     }
+    // 精簡掉落、拾取也放進同一行
+    ['ro-lite', 'ro-lootmin'].forEach(function (id) { var x = document.getElementById(id); if (x && x.parentNode !== row) { x.style.pointerEvents = 'auto'; row.appendChild(x); } });
     var v = window.bbSpeedGet ? window.bbSpeedGet() : 1, r2 = el.querySelector('input');
     if (document.activeElement !== r2 && +r2.value !== v) r2.value = v;
     var t = 'x' + v; if (el.querySelector('b').textContent !== t) el.querySelector('b').textContent = t;
@@ -770,7 +785,7 @@
   function delBtn() {
     var d = document.getElementById('btn-delete'), row = document.querySelector('#charselect .ro-action-row');
     if (!d || !row || d.parentNode === row) return;
-    d.textContent = '刪除角色'; d.style.cssText = 'min-height:44px;flex:0 0 120px;width:120px;padding:0 8px'; row.insertBefore(d, row.firstChild);
+    d.textContent = '刪除角色'; d.style.cssText = 'min-height:44px;width:100%'; row.insertBefore(d, row.firstChild);
   }
   // 減少 LAG：畫面變動合併處理，關卡中不做大廳掃描
   var moBusy = false;
