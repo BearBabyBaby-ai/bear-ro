@@ -49,13 +49,18 @@ await page.keyboard.press('Escape'); await page.waitForTimeout(800);
 await ev(() => { document.querySelectorAll('.overlay.menu:not(.hidden)').forEach(o => { const c = o.querySelector('.close, [data-close], .ro-close'); c && c.click(); }); });
 // 倉庫
 await ev(() => globalThis.bbExtra.warehouse()); await page.waitForTimeout(1500); await shot('warehouse');
-out('warehouse', await ev(() => ({pages: document.querySelectorAll('#bb-dlg [data-page] option').length, rows: document.querySelectorAll('#bb-dlg .bb-it').length, firstOpt: document.querySelector('#bb-dlg [data-page] option')?.innerText})));
+out('warehouse', await ev(() => ({pages: document.querySelectorAll('#bb-dlg [data-page] option').length, rows: document.querySelectorAll('#bb-dlg .bb-it').length, gs: document.querySelectorAll('#bb-dlg .bb-it .bb-gsb').length, firstOpt: document.querySelector('#bb-dlg [data-page] option')?.innerText})));
 await ev(() => document.querySelector('#bb-dlg [data-out]')?.click()); await page.waitForTimeout(800);
 out('whOut', await ev(() => ({bag: globalThis.bbG.Pt().inventory.filter(i => !i.owner).length, wh: Object.values(globalThis.bbExtra.data.wh.pages).reduce((a, p) => a + p.length, 0)})));
 await ev(() => document.querySelector('#bb-dlg [data-x]')?.click());
 // 拍賣
 await ev(() => globalThis.bbExtra.auction()); await page.waitForTimeout(2500); await shot('auction');
 out('auction', await ev(() => ({chips: [...document.querySelectorAll('#bb-dlg [data-f]')].map(b => b.innerText.trim()), selects: [...document.querySelectorAll('#bb-dlg [data-sel]')].map(s => s.options[0].text), usable: !!document.querySelector('#bb-dlg [data-usable]'), rows: document.querySelectorAll('#bb-dlg .bb-it').length, note: document.querySelector('#bb-dlg .bb-note')?.innerText, tags: document.querySelectorAll('#bb-dlg .bb-tag').length})));
+out('aucGs', await ev(() => ({rows: document.querySelectorAll('#bb-dlg .bb-it').length, gs: document.querySelectorAll('#bb-dlg .bb-it .bb-gsb').length, sample: [...document.querySelectorAll('#bb-dlg .bb-it .bb-gsb')].slice(0, 4).map(x => x.innerText)})));
+await ev(() => document.querySelector('#bb-dlg [data-f="cat"][data-v="card"]')?.click()); await page.waitForTimeout(800);
+out('aucCards', await ev(() => ({rows: document.querySelectorAll('#bb-dlg .bb-it').length, gs: document.querySelectorAll('#bb-dlg .bb-it .bb-gsb').length, fx: document.querySelectorAll('#bb-dlg .bb-it .fx').length, empty: [...document.querySelectorAll('#bb-dlg .bb-it .fx')].filter(x => !x.innerText.trim()).length, sample: [...document.querySelectorAll('#bb-dlg .bb-it .nm')].slice(0, 3).map(x => x.innerText.replace(/\n/g, ' | '))})));
+await shot('auction-cards');
+await ev(() => document.querySelector('#bb-dlg [data-f="cat"][data-v="all"]')?.click()); await page.waitForTimeout(800);
 const k0 = await ev(() => globalThis.bbG.Pt().kafra);
 await ev(() => document.querySelector('#bb-dlg [data-buy]:not([disabled])')?.click()); await page.waitForTimeout(800);
 out('buy', {before: k0, after: await ev(() => globalThis.bbG.Pt().kafra)});

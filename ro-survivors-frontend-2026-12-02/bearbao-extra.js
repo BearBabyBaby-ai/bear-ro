@@ -17,6 +17,8 @@ css.textContent = `
 .bb-mark{position:absolute;right:1px;top:1px;padding:0 3px;border-radius:4px;color:#fff;font:700 9px/13px sans-serif;pointer-events:none}
 .bb-mark.mvp{background:#e03131}.bb-mark.mini{background:#f08c00}.bb-mark.boss{background:#7048e8}
 .bb-tag{display:inline-block;margin-left:4px;padding:0 5px;border-radius:5px;color:#fff;font-size:11px;line-height:16px}
+.bb-gsb{display:inline-block;margin-left:4px;padding:0 5px;border-radius:5px;background:#fff1dc;color:#a24f0c;border:1px solid #f3c48b;font-size:11px;line-height:15px}
+#bb-dlg .bb-it .fx{display:block;color:#5a6b2a;font-size:12px}
 .bb-tag.mvp{background:#e03131}.bb-tag.mini{background:#f08c00}.bb-tag.boss{background:#7048e8}
 #bb-dlg{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(120,70,20,.22);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
 #bb-dlg .bb-box{background:#fffaf3;color:#4a3320;border:2px solid #f3b878;border-radius:14px;box-shadow:0 10px 30px rgba(120,70,20,.25);width:min(1000px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
@@ -156,6 +158,17 @@ function bindTips(root, lookup) {
 }
 const itemTip = it => { try { return G().gl(it, "", curChar()); } catch { return ""; } };
 const cardTip = id => { try { return G().rd(+id); } catch { return ""; } };
+function gsItem(it) { try { const c = curChar(); return Math.round(G().Xo(it, c ? c.job : "novice", c) || 0); } catch { return 0; } }
+function gsCard(id) { try { const c = curChar(); return Math.round(G().Wl(+id, c ? c.job : "novice") || 0); } catch { return 0; } }
+const fxCache = {};
+function cardFx(id) {
+  if (fxCache[id] !== undefined) return fxCache[id];
+  const d = document.createElement("div"); d.innerHTML = cardTip(id);
+  const box = d.querySelector(".tip-item > div") || d; box.querySelector("b")?.remove();
+  const lines = []; for (const el of box.children) { const t = el.textContent.replace(/\s+/g, " ").trim(); if (t && !/同名卡片效果只計一次/.test(t)) lines.push(t); }
+  if (!lines.length) { const t = box.textContent.replace(/\s+/g, " ").trim(); if (t) lines.push(t); }
+  return fxCache[id] = lines.join("　");
+}
 const itemName = it => { try { return G().ea(it); } catch { return G().kt(it.itemId); } };
 
 // ---------- 篩選（跟背包一樣，技能項目不放） ----------
@@ -227,7 +240,7 @@ function genAuction() {
   data.auc.day = day; data.auc.list = list; saveAuc();
 }
 function aucEntry(l) {
-  if (l.kind === "card") { const n = G().jt(l.card); return {...l, name: n, affs: [], icon: G().menuCard(l.card)}; }
+  if (l.kind === "card") { const n = G().jt(l.card); return {...l, name: n, affs: [], extra: cardFx(l.card), icon: G().menuCard(l.card)}; }
   return {...l, name: itemName(l.item), affs: affList(l.item), icon: G().Ee(l.item.itemId)};
 }
 function settleMine() {
@@ -255,13 +268,15 @@ async function auction() {
     const tabs = [["browse", "瀏覽"], ["sell", "上架"], ["mine", "我的拍賣"]].map(([v, n]) => `<button class="bb-btn${aucTab === v ? " on" : ""}" data-tab="${v}">${n}</button>`).join("");
     const row = e => {
       const q = e.kind === "gear" ? e.item.quality || 0 : 0, color = e.kind === "gear" ? QC[q] : "#7a4520";
-      const sub = e.kind === "gear" ? `${QN[q]} · Tier ${e.item.tier || 1}${e.affs.length ? " · " + esc(e.affs.slice(0, 2).join("、")) : ""}` : `卡片${e.qty ? " × " + e.qty : ""}`;
+      const gs = e.kind === "gear" ? gsItem(e.item) : gsCard(e.card);
+    const sub = e.kind === "gear" ? `${QN[q]} · Tier ${e.item.tier || 1}${e.affs.length ? " · " + esc(e.affs.slice(0, 2).join("、")) : ""}` : `卡片${e.qty ? " × " + e.qty : ""}`;
+    const fx = e.kind === "card" ? `<span class="fx">${esc(cardFx(e.card))}</span>` : "";
       const tipKey = e.kind === "card" ? "c" + e.card : "i" + e.id;
       let act = "";
       if (aucTab === "browse") act = `<button class="bb-btn p" data-buy="${e.id}"${(s.kafra || 0) < e.price ? " disabled" : ""}>買</button>`;
       else if (aucTab === "sell") act = `<input type="number" min="1" value="${Math.round(e.price)}" data-price="${e.id}" style="width:96px"><button class="bb-btn p" data-sell="${e.id}">上架</button>`;
       else act = e.sold ? `<b style="color:#2f9e44">已售出</b>` : `<button class="bb-btn" data-cancel="${e.id}">下架</button>`;
-      return `<div class="bb-it"><img src="${e.icon}" alt="" data-tip="${tipKey}"><div class="nm" data-tip="${tipKey}"><b style="color:${color}">${esc(e.name)}</b>${tagOf(e.kind === "gear" ? e.item.itemId : 0, e.kind === "card" ? e.card : 0)}<small>${sub}${aucTab === "browse" ? " · 賣家 " + esc(e.who) : ""}</small></div><div class="pr">${aucTab === "sell" ? "" : fmt(e.price) + " 點<br>"}${act}</div></div>`;
+      return `<div class="bb-it"><img src="${e.icon}" alt="" data-tip="${tipKey}"><div class="nm" data-tip="${tipKey}"><b style="color:${color}">${esc(e.name)}</b><span class="bb-gsb">GS ${fmt(gs)}</span>${tagOf(e.kind === "gear" ? e.item.itemId : 0, e.kind === "card" ? e.card : 0)}${fx}<small>${sub}${aucTab === "browse" ? " · 賣家 " + esc(e.who) : ""}</small></div><div class="pr">${aucTab === "sell" ? "" : fmt(e.price) + " 點<br>"}${act}</div></div>`;
     };
     const pager = pages > 1 ? `<div class="bb-row"><button class="bb-btn" data-pg="-1"${aucPage ? "" : " disabled"}>上一頁</button><span class="bb-note">第 ${aucPage + 1} / ${pages} 頁</span><button class="bb-btn" data-pg="1"${aucPage < pages - 1 ? "" : " disabled"}>下一頁</button></div>` : "";
     body.innerHTML = `<div class="bb-kafra">卡普拉點數 <b>${fmt(s.kafra)}</b></div><div class="bb-row">${tabs}</div>${filterBar(aucF)}
@@ -310,7 +325,7 @@ async function warehouse() {
     const allAffs = new Set(); pe.concat(be).forEach(e => e.affs.forEach(a => allAffs.add(a))); whF.affs = [...allAffs].sort();
     const ps = pe.filter(e => matches(whF, e)), bs = be.filter(e => matches(whF, e));
     const opts = Array.from({length: WH_PAGES}, (_, i) => i + 1).map(p => `<option value="${p}"${p === whPage ? " selected" : ""}>第 ${p} 頁（${(data.wh.pages[p] || []).length} / ${WH_PAGE}）</option>`).join("");
-    const row = (e, act) => { const q = e.item.quality || 0; return `<div class="bb-it"><img src="${e.icon}" alt="" data-tip="${e.id}"><div class="nm" data-tip="${e.id}"><b style="color:${QC[q]}">${esc(e.name)}</b>${tagOf(e.item.itemId, 0)}<small>${QN[q]} · Tier ${e.item.tier || 1}${e.affs.length ? " · " + esc(e.affs.slice(0, 2).join("、")) : ""}</small></div><div class="pr">${act}</div></div>`; };
+    const row = (e, act) => { const q = e.item.quality || 0; return `<div class="bb-it"><img src="${e.icon}" alt="" data-tip="${e.id}"><div class="nm" data-tip="${e.id}"><b style="color:${QC[q]}">${esc(e.name)}</b><span class="bb-gsb">GS ${fmt(gsItem(e.item))}</span>${tagOf(e.item.itemId, 0)}<small>${QN[q]} · Tier ${e.item.tier || 1}${e.affs.length ? " · " + esc(e.affs.slice(0, 2).join("、")) : ""}</small></div><div class="pr">${act}</div></div>`; };
     body.innerHTML = `<div class="bb-row"><select data-page>${opts}</select><span class="bb-note">倉庫共 ${fmt(total)} / ${fmt(WH_PAGES * WH_PAGE)} 格　背包 ${fmt(bag.length)} / ${BAG_MAX} 格</span>
       <button class="bb-btn" data-all-out>這頁全部拿出來</button><button class="bb-btn" data-all-in>符合的全部放進這頁</button></div>${filterBar({...whF, cat: whF.cat})}
       <h4 style="margin:10px 0 4px">倉庫第 ${whPage} 頁（符合 ${ps.length} / ${pe.length}）</h4><div class="bb-list">${ps.map(e => row(e, `<button class="bb-btn p" data-out="${e.id}">拿出</button>`)).join("") || '<div class="bb-note">這頁沒有符合的東西。</div>'}</div>
@@ -398,4 +413,4 @@ const mo = new MutationObserver(() => { if (busy) return; busy = true; setTimeou
 mo.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});
 buttons();
 setInterval(() => { try { bagOverflow(); if (data.auc) settleMine(); } catch (e) { console.warn("熊寶背包", e); } }, 5000);
-globalThis.bbExtra = {jobTree, warehouse, auction, bagOverflow, marks: () => marks(), data, allJobs, skillsOf};
+globalThis.bbExtra = {cardFx, gsItem, gsCard, jobTree, warehouse, auction, bagOverflow, marks: () => marks(), data, allJobs, skillsOf};

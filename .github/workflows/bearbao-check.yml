@@ -1,8 +1,6 @@
 name: 熊寶 首頁檢查
 on:
   workflow_dispatch:
-    inputs:
-      script: {default: account}
   push:
     branches: [bbcheck]
 permissions:
@@ -18,7 +16,7 @@ jobs:
         with: {node-version: '24'}
       - run: (cd ro-survivors-frontend-2026-12-02 && nohup python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2
       - run: npm i --no-save playwright@1.57.0 && npx playwright install --with-deps chromium
-      - run: for s in $(cat scripts/bbcheck/run.txt); do echo "== $s"; node scripts/bbcheck/$s.mjs || true; done
+      - run: node scripts/bbcheck/account.mjs
       - name: 截圖印在紀錄裡
         if: always()
         run: |
