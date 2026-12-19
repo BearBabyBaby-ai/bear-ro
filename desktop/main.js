@@ -124,6 +124,7 @@ async function main() {
   try { await startServer(); } catch (e) { const {dialog} = require('electron'); dialog.showErrorBox('熊寶倖存者', '熊寶倖存者已經開著了（或埠 ' + PORT + ' 被占用）。'); app.quit(); return; }
   const win = new BrowserWindow({width: 1366, height: 820, minWidth: 900, minHeight: 600, title: '熊寶倖存者', backgroundColor: '#fdf6ec', icon: path.join(__dirname, 'icon.png'),
     webPreferences: {backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, spellcheck: false}});
+  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' BearRODesktop');
   win.on('page-title-updated', e => e.preventDefault());
   if (process.env.BEARRO_DEBUG) { win.webContents.on('console-message', (e, ...a) => console.log('page', JSON.stringify(a).slice(0, 300))); win.webContents.on('did-fail-load', (e, c, d, u) => console.log('failload', c, d, u)); win.webContents.on('render-process-gone', (e, d) => console.log('gone', JSON.stringify(d))); }
   win.webContents.setWindowOpenHandler(({url}) => { if (/^https?:/.test(url)) shell.openExternal(url); return {action: 'deny'}; });

@@ -1,5 +1,5 @@
 // 熊寶模式：素材放在熊寶的素材網站，要先讓背景程式接手才能讀到；第一次開啟會自動重新整理一次
-(function(){try{var sw=navigator.serviceWorker;if(!sw)return;if(sw.controller){sessionStorage.removeItem('bb-sw-boot');return}
+(function(){try{if(/BearRODesktop/.test(navigator.userAgent))return;var sw=navigator.serviceWorker;if(!sw)return;if(sw.controller){sessionStorage.removeItem('bb-sw-boot');return}
 var n=+(sessionStorage.getItem('bb-sw-boot')||0);if(n>=3)return;sessionStorage.setItem('bb-sw-boot',String(n+1));
 var done=false,go=function(){if(!done){done=true;location.reload()}};sw.addEventListener('controllerchange',go);
 sw.register('./sw.js').then(function(){return sw.ready}).then(function(){setTimeout(go,sw.controller?0:1500)}).catch(function(){});
