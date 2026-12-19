@@ -44,7 +44,7 @@ async function get(path) {
     } catch (e) { if (i === 3) throw e; await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
   }
 }
-['index.html', 'sw.js', 'splash/geffen.jpg', 'splash/geffen-mask.svg', 'assets/manifest.json', 'assets/maps-packed.json', 'assets/field-data.json', 'assets/mobdefs-extra.json',
+['index.html', 'sw.js', 'splash/geffen.jpg', 'splash/geffen-mask.svg', 'status.json', 'assets/manifest.json', 'assets/maps-packed.json', 'assets/field-data.json', 'assets/mobdefs-extra.json',
  'app-manifest.json', 'talents.html', 'legal.html', 'credits.html', 'release.json', 'favicon.ico'].forEach(add);
 async function worker() {
   while (queue.length) {
@@ -60,6 +60,8 @@ async function worker() {
         const text = buf.toString('utf8');
         scan(path, text);
         if (path === 'sw.js') { const b = /atob\('([^']+)'\)/.exec(text); if (b) try { for (const [f] of JSON.parse(Buffer.from(b[1], 'base64').toString())) add(f); } catch {} }
+        // 沒打包的地圖：程式會組出這些檔名，原始碼裡找不到
+        { const mm = /^assets\/maps\/([^/]+)\/map\.json$/.exec(path); if (mm) for (const f of ['models.bin', 'models.json', 'ambient.json', 'altitude.bin', 'atlas.png', 'cells.bin', 'heights.bin', 'light.png', 'minimap.png', 'shadow.png', 'walk.bin', 'walls.bin', 'water.bin', 'water.png', 'water.json', 'effects.json', 'sounds.json', 'lights.json']) add('assets/maps/' + mm[1] + '/' + f); }
         if (path === 'assets/maps-packed.json') { try { const j = JSON.parse(text); for (const n of (Array.isArray(j) ? j : Object.keys(j))) add('assets/maps/' + n + '.pack'); } catch {} }
         if (/\.json$/i.test(path)) { try { JSON.stringify(JSON.parse(text), (k, v) => { if (typeof v === 'string' && EXT.test(v)) { add(v); add('assets/' + v.replace(/^\.?\//, '')); if (dir(path)) add(dir(path) + v.replace(/^\.?\//, '')); } return v; }); } catch {} }
       }
