@@ -1,8 +1,10 @@
 // 熊寶倖存者 Windows 單機版：用 Electron 實際開程式測試
 import {_electron as electron} from 'playwright';
 import {writeFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+const electronPath = createRequire(process.cwd() + '/desktop/package.json')('electron');
 const out = (k, v) => console.log('@@' + k + ' ' + (typeof v === 'string' ? v : JSON.stringify(v)));
-const app = await electron.launch({args: ['desktop/main.js', '--no-sandbox'], env: {...process.env}});
+const app = await electron.launch({executablePath: electronPath, args: ['desktop/main.js', '--no-sandbox'], env: {...process.env}});
 const page = await app.firstWindow();
 const logs = [];
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(m.type() + ' ' + m.text().slice(0, 250)); });
