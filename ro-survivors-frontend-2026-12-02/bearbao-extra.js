@@ -45,7 +45,8 @@ css.textContent = `
 .bb-jtab th{padding:6px;border-radius:8px;font-weight:700;color:#4a3320}
 .bb-jtab td{vertical-align:middle;padding:0}
 .bb-jtab tr.gtop td{border-top:2px solid #f1d2ad;padding-top:6px}
-.bb-jtab .r1{background:#ffe2c2}.bb-jtab .r2{background:#dcf2d2}.bb-jtab .r3{background:#e9e0fb}
+.bb-jtab .r1{background:#ffe2c2}.bb-jtab .r2{background:#dcf2d2}.bb-jtab .r3{background:#e9e0fb}.bb-jtab .r4{background:#ffdcea}
+.bb-jn .ji{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#fff;border:1px solid #f1d2ad;font-size:12px;color:#a24f0c}
 .bb-jn{display:block;width:100%;padding:5px 8px;border:1px solid #e8c49b;border-radius:10px;color:#4a3320;font:inherit;font-size:13px;cursor:pointer;text-align:left}
 .bb-jn .jt{display:flex;align-items:center;gap:6px;font-weight:700}.bb-jn .jt img{width:24px;height:24px;object-fit:contain}
 .bb-jn .sk{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px}.bb-jn .sk img{width:20px;height:20px;border-radius:4px;background:#fff;border:1px solid #f1d2ad}
@@ -359,18 +360,19 @@ async function warehouse() {
 }
 
 // ---------- 職業樹（角色選擇頁） ----------
-const TIER = ["", "一轉", "二轉", "三轉"];
-function jobIcon(j) { const g = G(); if (j.rank === 2) return g.re.icons.get("job_" + j.id) || ""; if (j.rank === 3) return ""; const s = g.we[j.start]; return (s && g.re.icons.get(s.icon)) || ""; }
+const TIER = ["", "一轉", "二轉", "三轉", "四轉"];
+function jobIcon(j) { const g = G(); if (j.rank === 2) return g.re.icons.get("job_" + j.id) || ""; if (j.rank >= 3) return ""; const s = g.we[j.start]; return (s && g.re.icons.get(s.icon)) || ""; }
 function skillsOf(j) {
   const g = G();
-  if (j.rank === 3) { try { return advancedSkillsFor({job: j.base, advancedJob: j.id, look: {gender: j.id === "gypsy" ? "f" : "m"}}).filter(Boolean).map(s => ({name: Array.isArray(s.name) ? s.name[1] || s.name[0] : s.name, desc: Array.isArray(s.description) ? s.description[1] || s.description[0] : s.description || "", icon: g.re.icons.get(s.icon) || ""})); } catch { return []; } }
-  return (g.Rc[j.id] ?? g.ug[j.id] ?? []).filter(id => g.we[id]).map(id => { const s = g.we[id]; let desc = ""; try { desc = typeof s.desc === "function" ? s.desc(1) : s.desc || ""; } catch {} return {name: s.name, desc, icon: g.re.icons.get(s.icon) || ""}; });
+  const ids = j.rank >= 3 ? (window.bbDp?.[j.id] || []) : (g.Rc[j.id] ?? g.ug[j.id] ?? []);
+  return ids.filter(id => g.we[id]).map(id => { const s = g.we[id]; let desc = ""; try { desc = typeof s.desc === "function" ? s.desc(1) : s.desc || ""; } catch {} return {name: s.name, desc, icon: g.re.icons.get(s.icon) || ""}; });
 }
+function jobName(j, gender = "m") { try { return G().La(j, gender); } catch { return j.name || j.id; } }
 function allJobs() {
   const g = G(); const J = [];
-  for (const b of g.Wt) J.push({...b, rank: 1, name: g.La(b, "m")});
-  for (const p of g.za) J.push({...p, rank: 2, name: g.La(p, "m"), nameF: p.nameF ? g.La(p, "f") : ""});
-  for (const p of g.za) { const a = glastAdvancement({job: p.id, look: {gender: "m"}}); if (a) J.push({id: a.id, base: p.id, rank: 3, name: a.zh, desc: ""}); if (p.id === "bard") { const f = glastAdvancement({job: "bard", look: {gender: "f"}}); if (f && f.id !== a?.id) J.push({id: f.id, base: p.id, rank: 3, name: f.zh, desc: ""}); } }
+  for (const b of g.Wt) J.push({...b, rank: 1, name: jobName(b)});
+  for (const p of g.za) J.push({...p, rank: 2, name: jobName(p), nameF: p.nameF ? jobName(p, "f") : ""});
+  for (const L of [window.RO_J3_JOBS, window.RO_J4_JOBS]) for (const x of L || []) if (!J.some(y => y.id === x.id)) J.push({...x, name: jobName(x), nameF: x.nameF ? jobName(x, "f") : ""});
   return J;
 }
 function selectedCharJob() { const el = document.querySelector("#slots .sel, #slots .selected, #slots [aria-selected=true]"); const id = el?.dataset?.id || el?.dataset?.char; try { const c = (id && G().st(id)) || curChar(); return c ? [c.job, c.advancedJob].filter(Boolean) : []; } catch { return []; } }
@@ -379,20 +381,20 @@ function jobTree(pick) {
   const mine = {}; for (const id of selectedCharJob()) { let x = by[id]; while (x) { mine[x.id] = 1; x = by[x.base]; } }
   const sel = (pick && by[pick]) || J.filter(j => mine[j.id]).sort((a, b) => b.rank - a.rank)[0] || J[0];
   const kids = id => J.filter(j => j.base === id);
-  const node = j => { const ic = jobIcon(j), sk = skillsOf(j); return `<button class="bb-jn r${j.rank}${mine[j.id] ? " mine" : ""}${sel.id === j.id ? " sel" : ""}" data-job="${j.id}"><span class="jt">${ic ? `<img src="${ic}" alt="">` : ""}${esc(j.name)}${j.nameF && j.nameF !== j.name ? "／" + esc(j.nameF) : ""}</span><span class="sk">${sk.map(s => `<img src="${s.icon}" title="${esc(s.name)}" alt="">`).join("")}</span></button>`; };
+  const node = j => { const ic = jobIcon(j), sk = skillsOf(j); return `<button class="bb-jn r${j.rank}${mine[j.id] ? " mine" : ""}${sel.id === j.id ? " sel" : ""}" data-job="${j.id}"><span class="jt">${ic ? `<img src="${ic}" alt="">` : `<i class="ji">${esc((j.name || "").charAt(0))}</i>`}${esc(j.name)}${j.nameF && j.nameF !== j.name ? "／" + esc(j.nameF) : ""}</span><span class="sk">${sk.map(s => `<img src="${s.icon}" title="${esc(s.name)}" alt="">`).join("")}</span></button>`; };
   let rows = "";
   for (const root of J.filter(j => j.rank === 1)) {
     const P = []; const walk = (j, path) => { const p2 = path.slice(); p2[j.rank] = j; const ks = kids(j.id); if (!ks.length) P.push(p2); else ks.forEach(k => walk(k, p2)); }; walk(root, []);
     P.forEach((p, i) => {
       rows += `<tr${i === 0 ? ' class="gtop"' : ""}>`;
-      for (let r = 1; r <= 3; r++) { const j = p[r]; if (j && i > 0 && P[i - 1][r] === j) continue; let span = 1; if (j) while (i + span < P.length && P[i + span][r] === j) span++; rows += `<td${span > 1 ? ` rowspan="${span}"` : ""}>${j ? node(j) : ""}</td>`; }
+      for (let r = 1; r <= 4; r++) { const j = p[r]; if (j && i > 0 && P[i - 1][r] === j) continue; let span = 1; if (j) while (i + span < P.length && P[i + span][r] === j) span++; rows += `<td${span > 1 ? ` rowspan="${span}"` : ""}>${j ? node(j) : ""}</td>`; }
       rows += "</tr>";
     });
   }
   const sk = skillsOf(sel);
   const info = `<div class="bb-jinfo r${sel.rank}"><b style="font-size:16px">${esc(sel.name)}</b>　${TIER[sel.rank]}${sel.base && by[sel.base] ? "　由 " + esc(by[sel.base].name) + " 轉職" : ""}${sel.desc ? `<div>${esc(sel.desc)}</div>` : ""}${sel.hp ? `<div style="color:#9a6a3a">生命 ${sel.hp}　移動 ${sel.speed}</div>` : ""}
     <div class="sks">${sk.map(s => `<div><img src="${s.icon}" alt=""><span><b>${esc(s.name)}</b><br><small>${esc(String(s.desc).replace(/<[^>]+>/g, ""))}</small></span></div>`).join("") || '<span class="bb-note">沒有技能資料</span>'}</div></div>`;
-  const body = dlg("職業樹", info + `<table class="bb-jtab"><tr>${[1, 2, 3].map(r => `<th class="r${r}">${TIER[r]}</th>`).join("")}</tr>${rows}</table>`);
+  const body = dlg("職業樹", info + `<table class="bb-jtab"><tr>${[1, 2, 3, 4].map(r => `<th class="r${r}">${TIER[r]}</th>`).join("")}</tr>${rows}</table>`);
   body.querySelectorAll("[data-job]").forEach(b => b.onclick = () => jobTree(b.dataset.job));
 }
 
@@ -428,14 +430,36 @@ globalThis.bbPlazaNpcs = plaza => {
   if (!have.has("bb_auction")) plaza.addNpc("bb_auction", "npc_noble", "拍賣商人", "和拍賣商人交談", -560, 470, 1, () => auction());
   if (!have.has("bb_jobmaster")) plaza.addNpc("bb_jobmaster", "npc_bishop", "職業大師", "和職業大師交談", -330, 860, 0, () => jobMaster());
 };
+function curJobId(c) { return c.promotion ?? c.job; }
+function jobReq(c, j, rank) {
+  const g = G(), cur = curJobId(c); let cap = 50; try { cap = g.Wi(cur, c); } catch {}
+  const need = rank === 3 ? Math.min({kagerou: 70, rebellion: 70}[j.id] ?? 50, cap) : Math.min(70, cap);
+  const lv = rank === 3 ? 70 : 120;
+  return [{ok: c.level >= lv, text: `Base Lv ${lv}（目前 ${c.level}）`}, {ok: (c.jobLevel || 1) >= need, text: `${esc(jobName(g._e(cur), c.look?.gender))} Job Lv ${need}（目前 ${c.jobLevel || 1}）`}, {ok: (c.stagesCleared || []).includes("goblin_throne"), text: "通關「哥布靈王座」"}];
+}
+function promote(id, j, rank) {
+  const g = G(), c = g.st(id); if (!c || !jobReq(c, j, rank).every(r => r.ok)) return;
+  c.job = j.id; delete c.promotion; delete c.spec; delete c.advancedJob; c.jobLevel = 1; c.jobExp = 0;
+  g.io(c); try { g.tc(id); } catch {}
+  close(); toast(`轉職成功！現在是 ${jobName(j, c.look?.gender)}`);
+  setTimeout(() => jobMaster(), 400);
+}
 function jobMaster() {
   const c = curChar(); if (!c) return;
-  const g = G(), j = g._e[c.advancedJob] || g._e[c.job];
-  let jn = c.job; try { jn = g.La(j, c.look?.gender || "m"); } catch {}
-  const adv = c.advancedJob ? (glastAdvancement({job: c.job, look: c.look || {gender: "m"}})?.zh || "") : "";
-  const body = dlg("職業大師", `<p style="font-size:16px;margin:4px 0 10px">你現在是 <b>${esc(adv || jn)}</b>。</p>
-<p class="bb-note">換專精會退回這個職業天賦樹的所有點數，再到天賦頁重新選一條專精。費用與確認照遊戲原本的規則（卡普拉點數）。</p>
-<div class="bb-row" style="justify-content:flex-end;margin-top:12px"><button class="bb-btn" data-tree>看職業樹</button><button class="bb-btn p" data-spec>換專精</button></div>`);
+  const g = G(), cur = curJobId(c), gender = c.look?.gender || "m", rank = g._e(cur)?.rank ?? 1;
+  const fit = L => (L || []).filter(j => j.base === cur && (!j.promotionGender || j.promotionGender === gender));
+  const next = rank === 2 ? fit(window.RO_J3_JOBS) : rank === 3 ? fit(window.RO_J4_JOBS) : [];
+  const nr = rank + 1;
+  let html = `<p style="font-size:16px;margin:4px 0 10px">你現在是 <b>${esc(jobName(g._e(cur), gender))}</b>（${TIER[rank] || ""}）。</p>`;
+  if (next.length) {
+    html += `<p class="bb-note">${TIER[nr]}的條件（達成後在這裡轉職，Job Lv 從 1 重新開始，原本的天賦保留）：</p>`;
+    for (const j of next) { const req = jobReq(c, j, nr), ok = req.every(r => r.ok);
+      html += `<div class="bb-it" style="display:block"><b>${esc(jobName(j, gender))}</b>　${TIER[nr]}<ul style="margin:4px 0 6px 18px;padding:0">${req.map(r => `<li style="color:${r.ok ? "#2f9e44" : "#d9480f"}">${r.ok ? "✔" : "✘"} ${r.text}</li>`).join("")}</ul><button class="bb-btn p" data-promo="${j.id}"${ok ? "" : " disabled"}>轉職成 ${esc(jobName(j, gender))}</button></div>`; }
+  } else html += `<p class="bb-note">${rank >= 4 ? "你已經是四轉職業了，繼續精進吧！" : rank < 2 ? "先完成二轉，再回來找我。" : "這個職業沒有下一轉。"}</p>`;
+  html += `<p class="bb-note" style="margin-top:10px">換專精會退回這個職業天賦樹的所有點數，再到天賦頁重新選一條專精，費用照遊戲原本的規則（卡普拉點數）。</p>
+<div class="bb-row" style="justify-content:flex-end;margin-top:8px"><button class="bb-btn" data-tree>看職業樹</button><button class="bb-btn" data-spec>換專精</button></div>`;
+  const body = dlg("職業大師", html);
+  body.querySelectorAll("[data-promo]").forEach(b => b.onclick = () => { const j = next.find(x => x.id === b.dataset.promo); if (!j) return; if (b.dataset.sure) return promote(c.id, j, nr); b.dataset.sure = "1"; b.textContent = `確定轉職成 ${jobName(j, gender)}？再按一次`; });
   body.querySelector("[data-tree]").onclick = () => jobTree();
   body.querySelector("[data-spec]").onclick = () => {
     close(); document.getElementById("lobby-char")?.click();
@@ -448,4 +472,4 @@ const mo = new MutationObserver(() => { if (busy) return; busy = true; setTimeou
 mo.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});
 buttons();
 setInterval(() => { try { bagOverflow(); if (data.auc) settleMine(); } catch (e) { console.warn("熊寶背包", e); } }, 5000);
-globalThis.bbExtra = {cardFx, gsItem, gsCard, jobTree, warehouse, auction, bagOverflow, marks: () => marks(), data, allJobs, skillsOf};
+globalThis.bbExtra = {jobMaster, promote, jobReq,cardFx, gsItem, gsCard, jobTree, warehouse, auction, bagOverflow, marks: () => marks(), data, allJobs, skillsOf};
