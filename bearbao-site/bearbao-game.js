@@ -4,8 +4,10 @@
   'use strict';
   if (window.__bbGame) return; window.__bbGame = true;
   var KEY = 'bearbao-game.v1';
-  function G() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
-  function S(g) { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {} }
+  var _gCache=null,_gDirty=false,_gTimer=0;
+  function G(){ if(_gCache) return _gCache; try{_gCache=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){_gCache={};} return _gCache; }
+  function S(g){ _gCache=g; _gDirty=true; clearTimeout(_gTimer); _gTimer=setTimeout(function(){ if(!_gDirty)return; _gDirty=false; try{localStorage.setItem(KEY,JSON.stringify(_gCache));}catch(e){} },800); }
+  window.addEventListener('beforeunload',function(){ if(_gDirty&&_gCache) try{localStorage.setItem(KEY,JSON.stringify(_gCache));}catch(e){} });
   function upd(fn) { var g = G(); var r = fn(g); S(g); return r; }
   function curId() { var id = null; try { var c = window.roCurChar && window.roCurChar(); id = typeof c === 'string' ? c : c && c.id; } catch (e) {} if (!id) id = window.bbRunChar || null; return id || null; }
   function cur() { var id = curId(); if (!id) return null; try { return (window.roCharById && window.roCharById(id)) || null; } catch (e) { return null; } }
@@ -856,7 +858,7 @@
     if (document.activeElement !== r2 && +r2.value !== v) r2.value = v;
     var t = 'x' + v; if (el.querySelector('b').textContent !== t) el.querySelector('b').textContent = t;
   }
-  setInterval(function () { if (window.roGame && window.roGame()) try { spdBar(); } catch (e) {} }, 500);
+  setInterval(function () { if (window.roGame && window.roGame()) try { spdBar(); } catch (e) {} }, 1000);
   // 角色選擇：把「職業樹」放到下方按鈕列（跟刪除角色同一列）
   function jobBtn() {
     var row = document.querySelector('#charselect .ro-action-row'); if (!row) return;
@@ -886,13 +888,13 @@
       var inv = document.getElementById('cp-tab-inv'); if (inv && !inv.classList.contains('hidden')) try { bagBar(); } catch (e) {}
       try { applySearch(); } catch (e) {}
     }
-    try { document.querySelectorAll('button,a,[role=button]').forEach(function(el){ if((el.textContent||'').trim()==='前往南門') el.remove(); }); } catch (e) {}
+    try { document.querySelectorAll('#lobby-ui button,#charselect button').forEach(function(el){ if((el.textContent||'').trim()==='前往南門') el.remove(); }); } catch (e) {}
     try { delBtn(); } catch (e) {}
     try { jobBtn(); } catch (e) {}
     var s = document.getElementById('lobby-shop'); if (s) s.remove();
   }
   var stallAt = 0;
-  var mo = new MutationObserver(function () { if (moBusy) return; moBusy = true; setTimeout(moRun, 250); });
+  var mo = new MutationObserver(function () { if (moBusy) return; moBusy = true; setTimeout(moRun, 1000); });
   function start() { css(); mo.observe(document.documentElement, {childList: true, subtree: true}); ensureAllFused(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   setInterval(function () { if (!(window.roGame && window.roGame())) ensureAllFused(); }, 15000);
