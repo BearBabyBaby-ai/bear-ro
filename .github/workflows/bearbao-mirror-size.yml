@@ -1,0 +1,21 @@
+name: 熊寶 私服下載測試
+on:
+  push:
+    paths: ['.github/workflows/bearbao-mirror-size.yml', 'scripts/bearbao-mirror.mjs']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  size:
+    if: github.repository == 'BearBabyBaby-ai/bear-ro'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node scripts/bearbao-mirror.mjs
+      - run: cat mirror-report.md >> "$GITHUB_STEP_SUMMARY"; du -sh mirror; find mirror -type f | wc -l
