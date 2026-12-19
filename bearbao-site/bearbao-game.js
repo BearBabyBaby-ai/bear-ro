@@ -41,7 +41,8 @@
   }
 
   // ---------- 對話框（淺色） ----------
-  var CSS = '#speed-btn{display:none!important}.bb-spd{display:inline-flex!important;align-items:center;gap:5px;pointer-events:auto;cursor:default}.bb-spd input{width:90px;accent-color:#f08a2c;cursor:pointer}.bb-spd b{min-width:30px;text-align:center}' +
+  var CSS = '.bb-search{display:flex;align-items:center;gap:8px;margin:4px 0 6px}.bb-search input{flex:1;min-width:0;padding:5px 10px;border:1px solid #e0b98a;border-radius:10px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px}.bb-search small{color:#8a5a2a;white-space:nowrap}' +
+    '#speed-btn{display:none!important}.bb-spd{display:inline-flex!important;align-items:center;gap:5px;pointer-events:auto;cursor:default}.bb-spd input{width:90px;accent-color:#f08a2c;cursor:pointer}.bb-spd b{min-width:30px;text-align:center}' +
     '#ro-drop-opts{flex-direction:row!important;justify-content:center;flex-wrap:nowrap}#ro-drop-opts>*{white-space:nowrap}' +
     '.diff-row:has(.bb-num){grid-template-columns:1fr 110px 44px 72px}.diff-row input.bb-num{grid-column:4!important;grid-row:1!important;width:72px;padding:3px 5px;border:1px solid #e0b98a;border-radius:8px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px;text-align:center}' +
     '#bb-dlg{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(80,50,20,.25);font-family:inherit}' +
@@ -647,6 +648,38 @@
       (r.parentNode.querySelector('b[data-out], output') || r).after(n);
     });
   }
+  // 背包、卡片搜尋：打字篩選裝備或卡片（名稱；裝備也比對插的卡片）
+  var bbQ = {inv: '', cards: ''};
+  function searchBox(tab, key, grid) {
+    var t = document.getElementById(tab); if (!t || !t.offsetParent) return null;
+    var box = t.querySelector('.bb-search');
+    if (!box) {
+      box = document.createElement('div'); box.className = 'bb-search';
+      box.innerHTML = '<input type="search" placeholder="' + (key === 'inv' ? '搜尋裝備（名稱或插的卡片）' : '搜尋卡片') + '"><small></small>';
+      var i = box.querySelector('input');
+      i.value = bbQ[key];
+      i.addEventListener('input', function () { bbQ[key] = i.value.trim(); applySearch(); });
+      ['keydown', 'keyup', 'keypress'].forEach(function (ev) { i.addEventListener(ev, function (e) { e.stopPropagation(); }, true); });
+      var g = document.getElementById(grid); (g || t.firstChild) && t.insertBefore(box, g || t.firstChild);
+    }
+    return box;
+  }
+  function applySearch() {
+    var ib = searchBox('cp-tab-inv', 'inv', 'cp-inventory'), cb = searchBox('cp-tab-cards', 'cards', 'cp-cards');
+    if (!ib && !cb) return;
+    var c = cur();
+    if (ib) {
+      var q = bbQ.inv.toLowerCase(), byUid = {}, shown = 0, all = 0;
+      if (q && c) (c.inventory || []).forEach(function (it) { var n = itemName(it.itemId); (it.cards || []).forEach(function (cd) { if (cd) n += ' ' + cardName(cd); }); byUid[it.uid] = n.toLowerCase(); });
+      document.querySelectorAll('#cp-inventory .item-cell[data-uid]').forEach(function (el) { all++; var ok = !q || (byUid[el.dataset.uid] || '').indexOf(q) >= 0; el.style.display = ok ? '' : 'none'; if (ok) shown++; });
+      var t1 = q ? shown + ' / ' + all : ''; if (ib.querySelector('small').textContent !== t1) ib.querySelector('small').textContent = t1;
+    }
+    if (cb) {
+      var q2 = bbQ.cards.toLowerCase(), s2 = 0, a2 = 0;
+      document.querySelectorAll('#cp-cards .item-cell[data-card]').forEach(function (el) { a2++; var ok = !q2 || cardName(el.dataset.card).toLowerCase().indexOf(q2) >= 0; el.style.display = ok ? '' : 'none'; if (ok) s2++; });
+      var t2 = q2 ? s2 + ' / ' + a2 : ''; if (cb.querySelector('small').textContent !== t2) cb.querySelector('small').textContent = t2;
+    }
+  }
   // 局內速度倍率：手動拖曳條（x1 也顯示）
   function spdBar() {
     var row = document.querySelector('#timer-box .hud-chips'); if (!row) return;
@@ -673,6 +706,7 @@
     if (inRun) return;
     var now = Date.now(); if (now - stallAt > 3000) { stallAt = now; hideStalls(); }
     var inv = document.getElementById('cp-tab-inv'); if (inv && inv.offsetParent) try { bagBar(); } catch (e) {}
+    try { applySearch(); } catch (e) {}
     var s = document.getElementById('lobby-shop'); if (s) s.remove();
   }
   var stallAt = 0;
