@@ -54,6 +54,7 @@ const st = await ev(() => { const g = globalThis.bbG; const id = Object.keys(g.p
 await page.waitForTimeout(1500);
 await ev(() => [...document.querySelectorAll('#npc-dialog button, #npc-text ~ * button, .npc-buttons button')].find(b => /前往野外|出發|Ir al campo/.test(b.innerText))?.click());
 await page.waitForTimeout(12000); await shot('run-start');
+out('nan', await ev(() => { const W = globalThis.bbG.run(); if (!W) return 'no run'; const found = []; const scan = (o, path, d) => { if (!o || d > 2) return; for (const k of Object.keys(o)) { let v; try { v = o[k]; } catch { continue; } if (typeof v === 'number' && !Number.isFinite(v)) found.push(path + '.' + k); else if (v && typeof v === 'object' && !Array.isArray(v) && d < 2 && !(v instanceof Node)) scan(v, path + '.' + k, d + 1); } }; const keys = Object.keys(W); scan(W.player, 'player', 0); scan(W.stats, 'stats', 0); for (const k of keys) { const v = W[k]; if (typeof v === 'number' && !Number.isFinite(v)) found.push('W.' + k); } const sk = (W.skills || W.player?.skills || []); return {found: found.slice(0, 40), keys: keys.slice(0, 60), skills: Array.isArray(sk) ? sk.map(x => x?.id || x?.def?.id).slice(0, 10) : typeof sk}; }));
 out('run', await ev(() => ({hud: !!document.getElementById('hud')?.offsetParent, lvl: document.querySelector('#hud')?.innerText.slice(0, 120)})));
 await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(2000); await page.keyboard.up('ArrowLeft');
 await page.waitForTimeout(8000); await shot('run-8s');
