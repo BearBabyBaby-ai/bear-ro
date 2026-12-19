@@ -360,7 +360,7 @@ function allJobs() {
   for (const p of g.za) { const a = glastAdvancement({job: p.id, look: {gender: "m"}}); if (a) J.push({id: a.id, base: p.id, rank: 3, name: a.zh, desc: ""}); if (p.id === "bard") { const f = glastAdvancement({job: "bard", look: {gender: "f"}}); if (f && f.id !== a?.id) J.push({id: f.id, base: p.id, rank: 3, name: f.zh, desc: ""}); } }
   return J;
 }
-function selectedCharJob() { const el = document.querySelector("#slots .sel, #slots .selected, #slots [aria-selected=true]"); const id = el?.dataset?.id || el?.dataset?.char; try { const c = id && G().st(id); return c ? [c.job, c.advancedJob].filter(Boolean) : []; } catch { return []; } }
+function selectedCharJob() { const el = document.querySelector("#slots .sel, #slots .selected, #slots [aria-selected=true]"); const id = el?.dataset?.id || el?.dataset?.char; try { const c = (id && G().st(id)) || curChar(); return c ? [c.job, c.advancedJob].filter(Boolean) : []; } catch { return []; } }
 function jobTree(pick) {
   const g = G(); if (!g) return; const J = allJobs(), by = Object.fromEntries(J.map(j => [j.id, j]));
   const mine = {}; for (const id of selectedCharJob()) { let x = by[id]; while (x) { mine[x.id] = 1; x = by[x.base]; } }
@@ -408,6 +408,13 @@ function buttons() {
   }
 }
 
+// ---------- 廣場 NPC：拍賣商人、職業大師 ----------
+globalThis.bbPlazaNpcs = plaza => {
+  if (!plaza || typeof plaza.addNpc !== "function") return;
+  const have = new Set((plaza.npcs || []).map(n => n.id));
+  if (!have.has("bb_auction")) plaza.addNpc("bb_auction", "npc_noble", "拍賣商人", "和拍賣商人交談", -560, 470, 1, () => auction());
+  if (!have.has("bb_jobmaster")) plaza.addNpc("bb_jobmaster", "npc_bishop", "職業大師", "和職業大師交談", -330, 860, 0, () => jobTree());
+};
 let busy = false;
 const mo = new MutationObserver(() => { if (busy) return; busy = true; setTimeout(() => { busy = false; try { buttons(); diffNums(); bagCount(); } catch (e) { console.warn("熊寶功能", e); } }, 250); });
 mo.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});

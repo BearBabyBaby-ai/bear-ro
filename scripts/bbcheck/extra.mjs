@@ -71,6 +71,14 @@ out('aucSearch', await ev(() => document.querySelector('#bb-dlg .bb-note')?.inne
 await page.hover('#bb-dlg .bb-it .nm').catch(() => {}); await page.waitForTimeout(500); await shot('auction-tip');
 out('tip', await ev(() => { const t = document.getElementById('bb-tip'); return t ? t.style.display + ' ' + t.innerText.slice(0, 60) : 'none'; }));
 await ev(() => document.querySelector('#bb-dlg [data-x]')?.click());
+out('npcs', await ev(() => { const g = globalThis.bbG; const p = g.plaza && g.plaza(); return p ? p.npcs.filter(n => n.id.startsWith('bb_')).map(n => n.name) : 'no plaza'; }));
+await ev(() => { const p = globalThis.bbG.plaza(); p.npcs.find(n => n.id === 'bb_jobmaster')?.onTalk(); }); await page.waitForTimeout(800);
+out('jobmasterDlg', await ev(() => document.querySelector('#bb-dlg .bb-head')?.innerText));
+await ev(() => document.querySelector('#bb-dlg [data-x]')?.click());
+await ev(() => { const p = globalThis.bbG.plaza(); p.npcs.find(n => n.id === 'bb_auction')?.onTalk(); }); await page.waitForTimeout(800);
+out('auctionNpcDlg', await ev(() => document.querySelector('#bb-dlg .bb-head')?.innerText));
+await ev(() => document.querySelector('#bb-dlg [data-x]')?.click());
+await shot('plaza-npcs');
 // 難度視窗
 out('diffOpen', await ev(() => { const g = globalThis.bbG; const id = Object.keys(g.pt).find(k => !g.pt[k].story && !g.pt[k].arena && !g.pt[k].season); g.openDiff(g.cur(), id); return id; }));
 await page.waitForTimeout(1500);
