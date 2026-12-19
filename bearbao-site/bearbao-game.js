@@ -47,7 +47,7 @@
     '.bb-tip{cursor:help;display:inline-flex;align-items:center;gap:6px}.bb-tip:hover{text-decoration:underline dotted #d9a46b}.bb-ico{width:28px;height:28px;object-fit:contain;flex:none;image-rendering:pixelated}.bb-ico.card{width:24px;height:32px}.bb-tip:hover{color:#c25e10}.bb-tipbox{position:fixed!important;z-index:2147483600!important;pointer-events:none;max-width:360px}.bb-tipfuse{margin-top:6px;color:#e07a1f}' +
     '.bb-search{display:flex;align-items:center;gap:8px;margin:4px 0 6px}.bb-search input{flex:1;min-width:0;padding:5px 10px;border:1px solid #e0b98a;border-radius:10px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px}.bb-search small{color:#8a5a2a;white-space:nowrap}' +
     '#speed-btn{display:none!important}.bb-spd{display:inline-flex!important;align-items:center;gap:5px;pointer-events:auto;cursor:default}.bb-spd input{width:90px;accent-color:#f08a2c;cursor:pointer}.bb-spd b{min-width:30px;text-align:center}' +
-    '#ro-drop-opts{flex-direction:row!important;justify-content:center;flex-wrap:nowrap}#ro-drop-opts>*{white-space:nowrap}' +
+    '#timer-box .hud-chips{flex-wrap:nowrap;pointer-events:auto}#timer-box .hud-chips>*{white-space:nowrap}#ro-drop-opts:empty{display:none!important}' +
     '.diff-row:has(.bb-num){grid-template-columns:1fr 110px 44px 72px}.diff-row input.bb-num{grid-column:4!important;grid-row:1!important;width:72px;padding:3px 5px;border:1px solid #e0b98a;border-radius:8px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px;text-align:center}' +
     '#bb-dlg{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(80,50,20,.25);font-family:inherit}' +
     '#bb-dlg .bb-box{background:#fffaf3;color:#4a3320;border:2px solid #f3b878;border-radius:14px;box-shadow:0 10px 30px rgba(120,70,20,.25);width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}' +
@@ -767,6 +767,8 @@
       ['keydown', 'keyup', 'keypress', 'pointerdown', 'mousedown', 'click'].forEach(function (ev) { r.addEventListener(ev, function (e) { e.stopPropagation(); }); });
       row.appendChild(el);
     }
+    // 精簡掉落、拾取也放進同一行
+    ['ro-lite', 'ro-lootmin'].forEach(function (id) { var x = document.getElementById(id); if (x && x.parentNode !== row) { x.style.pointerEvents = 'auto'; row.appendChild(x); } });
     var v = window.bbSpeedGet ? window.bbSpeedGet() : 1, r2 = el.querySelector('input');
     if (document.activeElement !== r2 && +r2.value !== v) r2.value = v;
     var t = 'x' + v; if (el.querySelector('b').textContent !== t) el.querySelector('b').textContent = t;

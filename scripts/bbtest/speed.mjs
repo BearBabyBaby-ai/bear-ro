@@ -55,6 +55,7 @@ out('state', await ev(() => window.roGame() && window.roGame().state));
 out('hud', await ev(() => { const sp = document.getElementById('speed-btn'), a = document.getElementById('ro-lite'), b = document.getElementById('ro-lootmin'); const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return {speed: sp.className + ' ' + sp.textContent, lite: [ra.top, ra.left, ra.width], loot: [rb.top, rb.left, rb.width, b.className], dir: getComputedStyle(document.getElementById('ro-drop-opts')).flexDirection}; }));
 await ev(() => { const c = document.getElementById('ro-lite-cb'); c && !c.checked && c.click(); });
 await page.waitForTimeout(500); await shot('run-lite');
+out('row', await ev(() => { const t = id => Math.round(document.getElementById(id).getBoundingClientRect().top); return {kills: t('kills'), lite: t('ro-lite'), loot: t('ro-lootmin'), spd: Math.round(document.querySelector('.bb-spd').getBoundingClientRect().top), sameRow: document.getElementById('ro-lite').parentNode.className}; }));
 out('hud2', await ev(() => { const a = document.getElementById('ro-lite').getBoundingClientRect(), b = document.getElementById('ro-lootmin').getBoundingClientRect(); return {liteTop: a.top, lootTop: b.top, lootLeft: b.left, liteRight: a.right, loot: document.getElementById('ro-lootmin').className}; }));
 await page.evaluate(() => { const b = document.querySelector('#timer-box'); }).catch(() => {});
 const hb = await page.locator('#timer-box').boundingBox().catch(() => null);
