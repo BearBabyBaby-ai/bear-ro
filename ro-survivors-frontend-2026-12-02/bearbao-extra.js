@@ -165,7 +165,7 @@ function cardFx(id) {
   if (fxCache[id] !== undefined) return fxCache[id];
   const d = document.createElement("div"); d.innerHTML = cardTip(id);
   const box = d.querySelector(".tip-item > div") || d; box.querySelector("b")?.remove();
-  const lines = []; for (const el of box.children) { const t = el.textContent.replace(/\s+/g, " ").trim(); if (t && !/同名卡片效果只計一次/.test(t)) lines.push(t); }
+  const lines = []; for (const el of box.children) { const parts = el.children.length ? [...el.children].map(x => x.textContent.replace(/\s+/g, " ").trim()).filter(Boolean) : [el.textContent.replace(/\s+/g, " ").trim()]; const t = parts.join("、").replace(/^插入:\s*/, "插槽："); if (t && !/同名卡片效果只計一次/.test(t)) lines.push(t); }
   if (!lines.length) { const t = box.textContent.replace(/\s+/g, " ").trim(); if (t) lines.push(t); }
   return fxCache[id] = lines.join("　");
 }
