@@ -43,7 +43,7 @@
   }
 
   // ---------- 對話框（淺色） ----------
-  var CSS = '.bb-tip{cursor:help;border-bottom:1px dotted #d9a46b}.bb-tip:hover{color:#c25e10}.bb-tipbox{position:fixed!important;z-index:2147483600!important;pointer-events:none;max-width:360px}.bb-tipfuse{margin-top:6px;color:#e07a1f}' +
+  var CSS = '.bb-tip{cursor:help;display:inline-flex;align-items:center;gap:6px}.bb-tip:hover{text-decoration:underline dotted #d9a46b}.bb-ico{width:28px;height:28px;object-fit:contain;flex:none;image-rendering:pixelated}.bb-ico.card{width:24px;height:32px}.bb-tip:hover{color:#c25e10}.bb-tipbox{position:fixed!important;z-index:2147483600!important;pointer-events:none;max-width:360px}.bb-tipfuse{margin-top:6px;color:#e07a1f}' +
     '.bb-search{display:flex;align-items:center;gap:8px;margin:4px 0 6px}.bb-search input{flex:1;min-width:0;padding:5px 10px;border:1px solid #e0b98a;border-radius:10px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px}.bb-search small{color:#8a5a2a;white-space:nowrap}' +
     '#speed-btn{display:none!important}.bb-spd{display:inline-flex!important;align-items:center;gap:5px;pointer-events:auto;cursor:default}.bb-spd input{width:90px;accent-color:#f08a2c;cursor:pointer}.bb-spd b{min-width:30px;text-align:center}' +
     '#ro-drop-opts{flex-direction:row!important;justify-content:center;flex-wrap:nowrap}#ro-drop-opts>*{white-space:nowrap}' +
@@ -653,7 +653,14 @@
   }
   // 物品說明：拍賣、倉庫清單滑過或點一下名稱，顯示跟遊戲裡一樣的說明
   var TIPS = {}, tipSeq = 0, tipBox = null, tipPin = null;
-  function tipName(o, label) { var k = 't' + (++tipSeq); TIPS[k] = o; if (tipSeq % 2000 === 0) TIPS = {}; return '<span class="bb-tip" data-ti="' + k + '">' + esc(label) + '</span>'; }
+  var icoCache = {};
+  function iconOf(o) {
+    var key = o.card ? 'c' + fuseBase(o.card) : 'i' + (o.item && o.item.itemId);
+    if (icoCache[key] !== undefined) return icoCache[key];
+    var m = /<img[^>]+src="([^"]+)"/.exec(tipHtml(o.card ? {card: fuseBase(o.card)} : o) || '');
+    return (icoCache[key] = m ? m[1] : '');
+  }
+  function tipName(o, label) { var k = 't' + (++tipSeq); TIPS[k] = o; if (tipSeq % 2000 === 0) TIPS = {}; var ic = iconOf(o); return '<span class="bb-tip" data-ti="' + k + '">' + (ic ? '<img class="bb-ico' + (o.card ? ' card' : '') + '" src="' + esc(ic) + '" alt="">' : '') + esc(label) + '</span>'; }
   function tipHtml(o) {
     var T = window.bbTip; if (!T) return '';
     if (o.card) { var id = +o.card, lv = fuseLv(id), h = T.card(id) || T.card(fuseBase(id)); if (lv) h += '<div class="bb-tipfuse">卡片合成 ·改' + lv + '：效果 ×' + (1 + 0.5 * lv).toFixed(1) + '</div>'; return h; }

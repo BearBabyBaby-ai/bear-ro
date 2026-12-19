@@ -36,6 +36,8 @@ await ev(() => window.bbGame.auction('browse')); await page.waitForTimeout(800);
 out('fusedName', await ev(() => [...document.querySelectorAll('#bb-dlg .bb-tip')].map(e => e.textContent).filter(t => /4118|·改/.test(t)).slice(0, 3)));
 const tips = page.locator('#bb-dlg .bb-tip');
 out('tipCount', await tips.count());
+out('icons', await ev(() => { const im = [...document.querySelectorAll('#bb-dlg .bb-ico')]; return {n: im.length, loaded: im.filter(i => i.complete && i.naturalWidth > 0).length, src: im.slice(0, 2).map(i => i.src.slice(-50))}; }));
+await shot('auction-icons');
 for (const i of [0, 1]) {
   await tips.nth(i).hover(); await page.waitForTimeout(400);
   out('hover' + i, await ev(() => { const b = document.querySelector('.bb-tipbox'); return b ? b.style.display + ' ' + b.innerText.replace(/\s+/g, ' ').slice(0, 200) : 'none'; }));

@@ -56,7 +56,7 @@ function assetUrl(rel, part) { return ASSET_BASE + ((part == null ? assetPart(re
 const pending = new Map();
 async function fetchAsset(rel, part) {
   const file = path.join(ASSET_DIR(), ...rel.split('/'));
-  if (fs.existsSync(file)) return file;
+  try { await fsp.access(file); return file; } catch {}
   if (pending.has(rel)) return pending.get(rel);
   const job = (async () => {
     const r = await net.fetch(assetUrl(rel, part));
@@ -64,22 +64,26 @@ async function fetchAsset(rel, part) {
     const buf = Buffer.from(await r.arrayBuffer());
     await fsp.mkdir(path.dirname(file), {recursive: true});
     const tmp = file + '.part' + process.pid + Math.random().toString(36).slice(2);
-    await fsp.writeFile(tmp, buf); await fsp.rename(tmp, file);
+    await fsp.writeFile(tmp, buf); await fsp.rename(tmp, file).catch(() => {});
     return file;
   })();
   pending.set(rel, job);
   try { return await job; } finally { pending.delete(rel); }
 }
 
-// 第一次開啟：背景把全部素材下載到電腦，之後完全不用網路
-async function prefetchAll(win) {
-  const list = readJson(path.join(siteRoot, 'desktop', 'assets-list.json'));
+// 第一次開啟：另一條執行緒把全部素材下載到電腦（不卡視窗），之後完全不用網路
+function prefetchAll(win) {
+  let list = readJson(path.join(siteRoot, 'desktop', 'assets-list.json'));
   if (!list || !list.length) return;
-  let done = 0, need = list.filter(([rel]) => !fs.existsSync(path.join(ASSET_DIR(), ...rel.split('/'))));
-  const total = need.length; if (!total) return;
-  let i = 0;
-  const worker = async () => { while (i < need.length) { const [rel, , part] = need[i++]; try { await fetchAsset(rel, part); } catch {} done++; if (win && !win.isDestroyed() && (done % 20 === 0 || done === total)) win.setTitle(done === total ? '熊寶倖存者' : '熊寶倖存者　素材下載到電腦 ' + Math.floor(done * 100 / total) + '%'); } };
-  await Promise.all(Array.from({length: 6}, worker));
+  if (process.env.BEARRO_PREFETCH_LIMIT) list = list.slice(0, +process.env.BEARRO_PREFETCH_LIMIT);
+  const {Worker} = require('node:worker_threads');
+  const w = new Worker(path.join(__dirname, 'prefetch.js').replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep), {workerData: {list, dir: ASSET_DIR(), base: ASSET_BASE}});
+  w.on('message', m => {
+    if (!win || win.isDestroyed()) return;
+    const pct = Math.floor(m.have * 100 / m.total);
+    win.setTitle(m.have >= m.total ? '熊寶倖存者' : m.done ? '熊寶倖存者　素材 ' + pct + '%（下次開啟會接著下載）' : '熊寶倖存者　素材下載到電腦 ' + pct + '%（' + m.have + ' / ' + m.total + '）');
+  });
+  w.on('error', e => console.warn('素材下載', e));
 }
 
 const MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.bin': 'application/octet-stream', '.webmanifest': 'application/manifest+json'};
@@ -93,10 +97,10 @@ async function serve(req, res) {
     if (rel === 'sw.js') { res.writeHead(404); return res.end(); } // 單機版不用網頁背景程式
     let file = null;
     if (rel.startsWith('assets/')) file = await fetchAsset(rel);
-    else for (const root of [siteRoot, BUNDLED()]) { const f = path.join(root, ...rel.split('/')); if (fs.existsSync(f) && fs.statSync(f).isFile()) { file = f; break; } }
+    else for (const root of [siteRoot, BUNDLED()]) { const f = path.join(root, ...rel.split('/')); const st = await fsp.stat(f).catch(() => null); if (st && st.isFile()) { file = f; break; } }
     if (!file) { res.writeHead(404); return res.end(); }
     const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
-    const size = fs.statSync(file).size, range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+    const size = (await fsp.stat(file)).size, range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
     if (range) {
       const start = range[1] ? +range[1] : 0, end = range[2] ? Math.min(+range[2], size - 1) : size - 1;
       res.writeHead(206, {'content-type': type, 'content-range': `bytes ${start}-${end}/${size}`, 'accept-ranges': 'bytes', 'content-length': end - start + 1});
@@ -133,7 +137,7 @@ async function main() {
   win.setTitle('熊寶倖存者');
   await win.loadURL('http://127.0.0.1:' + PORT + '/index.html');
   if (updated) win.webContents.executeJavaScript("console.log('熊寶單機版：已更新到最新版')").catch(() => {});
-  if (!process.env.BEARRO_NOPREFETCH) prefetchAll(win).catch(() => {});
+  if (!process.env.BEARRO_NOPREFETCH) prefetchAll(win);
 }
 app.on('window-all-closed', () => app.quit());
 main();
