@@ -4,7 +4,7 @@ import {writeFileSync} from 'node:fs';
 const out = (k, v) => console.log('@@' + k + ' ' + (typeof v === 'string' ? v : JSON.stringify(v)));
 const browser = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
 const page = await browser.newPage({viewport: {width: 1366, height: 820}});
-const logs = []; page.on('pageerror', e => logs.push('pageerror ' + String(e).slice(0, 300)));
+const logs = []; page.on('pageerror', e => logs.push('pageerror ' + String(e.stack||e).slice(0, 900)));
 page.on('console', m => { if (m.type() === 'error') logs.push(m.text().slice(0, 200)); });
 let n = 0; const shot = async name => writeFileSync('shot-' + String(++n).padStart(2, '0') + '-' + name + '.jpg', await page.screenshot({type: 'jpeg', quality: 60}));
 const ev = (f, a) => page.evaluate(f, a).catch(e => 'ERR ' + e.message);
