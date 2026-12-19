@@ -89,7 +89,7 @@ await bbPatchFile(/^main-.*\.js$/, js => {
   js = bbRep(js, '卡片顯示GS', /(\(\{id:(\w+),n:(\w+)\}\)=>"<div class=\\"item-cell card-cell"[\s\S]{0,400}?)\["concat"\]\(\3,"<\/span><\/div>"\)/, (m, a, id, n) => { const job = (js.slice(Math.max(0, js.indexOf(m) - 500), js.indexOf(m)).match(/Wl\(\w+\['id'\],(\w+)\["job"\]\)/) || [])[1]; return job ? `${a}["concat"](${n},"</span><span class=\\"bb-gs\\">GS "+U5(${id},${job}["job"])+"</span></div>")` : m; });
   js = bbRep(js, '卡冊顯示GS', /(\w+)\?"<span class=\\"gs\\">GS <b>"\["concat"\]\((U5\(\w+\['id'\],\w+\["job"\]\)),"<\/b><\/span>"\):''/, (m, f, g) => `"<span class=\\"gs\\">GS <b>"["concat"](${g},"</b></span>")`);
   // 給熊寶功能用的帳號存取
-  js = bbRep(js, '帳號存取', "window['roCharById']=st;", "window['roCharById']=st;window.bbAcc={get:()=>Pt(),set:a=>Yo(a),fresh:c=>{try{YI(c);}catch(e){}return c;},save:c=>io(c)};");
+  js = bbRep(js, '帳號存取', "window['roCharById']=st;", "window['roCharById']=st;window.bbAcc={get:()=>Pt(),set:a=>Yo(a),fresh:c=>{try{YI(c);}catch(e){}return c;},save:c=>io(c)};window.bbTip={item:(i,x)=>typeof gl=='function'?gl(i,x||''):'',card:(c,x)=>typeof rd=='function'?rd(c,x||''):''};");
   const mk = js.match(/\{\.\.\.(\w+)\((\w+)\[0x0\],(\w+)\[\2\[0x0\]\]\["cardSlots"\]\|\|0x0\)/);
   js = bbRep(js, '物品產生', 'window["roGMGive"]=', mk ? `window.bbMk=(id,o)=>({...${mk[1]}(id,(${mk[3]}[id]||{})["cardSlots"]||0x0),...(o||{})}),window.bbItems=${mk[3]},window["roGMGive"]=` : 'window["roGMGive"]=');
   // 切到背景也繼續跑：背景計時不再限連線模式、切走不自動暫停

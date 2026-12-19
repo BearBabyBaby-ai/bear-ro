@@ -35,13 +35,16 @@
     var k = (card ? 'c' : 'i') + id; if (nameCache[k]) return nameCache[k];
     var n = null;
     try { var r = window.roGMItemSearch ? window.roGMItemSearch(String(id)) : []; for (var i = 0; i < r.length; i++) if (String(r[i][0]) === String(id) && (!!card === (r[i][2] === 'card'))) { n = r[i][1]; break; } if (!n && r[0] && String(r[0][0]) === String(id)) n = r[0][1]; } catch (e) {}
-    if (!n) { var d = itemDef(id); n = d && (d.name || d.nameZh) || ('#' + id); }
+    if (!n) { var d = itemDef(id); n = d && (d.name || d.nameZh); }
+    if (!n && card && window.bbTip) { var m = /<b>([^<]+)<\/b>/.exec(window.bbTip.card(+id) || ''); if (m) n = m[1].replace(/&amp;/g, '&'); }
+    if (!n) return '#' + id;
     n = String(n).replace(/（卡片）$/, '');
     return (nameCache[k] = n);
   }
 
   // ---------- 對話框（淺色） ----------
-  var CSS = '.bb-search{display:flex;align-items:center;gap:8px;margin:4px 0 6px}.bb-search input{flex:1;min-width:0;padding:5px 10px;border:1px solid #e0b98a;border-radius:10px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px}.bb-search small{color:#8a5a2a;white-space:nowrap}' +
+  var CSS = '.bb-tip{cursor:help;border-bottom:1px dotted #d9a46b}.bb-tip:hover{color:#c25e10}.bb-tipbox{position:fixed!important;z-index:2147483600!important;pointer-events:none;max-width:360px}.bb-tipfuse{margin-top:6px;color:#e07a1f}' +
+    '.bb-search{display:flex;align-items:center;gap:8px;margin:4px 0 6px}.bb-search input{flex:1;min-width:0;padding:5px 10px;border:1px solid #e0b98a;border-radius:10px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px}.bb-search small{color:#8a5a2a;white-space:nowrap}' +
     '#speed-btn{display:none!important}.bb-spd{display:inline-flex!important;align-items:center;gap:5px;pointer-events:auto;cursor:default}.bb-spd input{width:90px;accent-color:#f08a2c;cursor:pointer}.bb-spd b{min-width:30px;text-align:center}' +
     '#ro-drop-opts{flex-direction:row!important;justify-content:center;flex-wrap:nowrap}#ro-drop-opts>*{white-space:nowrap}' +
     '.diff-row:has(.bb-num){grid-template-columns:1fr 110px 44px 72px}.diff-row input.bb-num{grid-column:4!important;grid-row:1!important;width:72px;padding:3px 5px;border:1px solid #e0b98a;border-radius:8px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px;text-align:center}' +
@@ -202,7 +205,7 @@
       '<div class="bb-card mut">把卡冊裡同一張卡、同一個等級的卡合成高一級的 ·改 卡（原卡 → ·改 → ·改² … → ·改⁵ → ·改⁵+1 …，<b>沒有上限</b>）。一般卡 6 張、小王卡 5 張、MVP 卡 3 張合成 1 張；效果每一級 +50%（·改 ×1.5、·改² ×2 …）。手續費（卡普拉點數，每合成 1 張）：原卡→·改 50,000、→·改² 100,000、→·改³ 200,000、→·改⁴ 400,000、→·改⁵ 600,000，之後每級 +200,000（一般卡 ×0.1、小王卡 ×0.2、MVP 卡 ×1）。一次只升一級。鑲在裝備上的卡不在卡冊裡，不會被用掉。</div>' +
       '<div class="row"><label><input type="checkbox" data-enough' + (onlyEnough ? ' checked' : '') + '> 只顯示張數夠的</label><input data-q placeholder="搜尋卡名、怪物、卡號" value="' + esc(q || '') + '" style="flex:1;min-width:160px"><span class="mut">' + rows.length + ' 種</span></div>' +
       '<div class="ilist"><table><tr><th>卡片</th><th>擁有／需要</th><th>合成後</th><th>每張手續費</th><th></th></tr>' +
-      rows.map(function (r) { var ok = r.n >= r.need && kafra() >= r.fee; return '<tr><td>' + esc(r.nm) + '</td><td class="num">' + r.n + ' / ' + r.need + '</td><td>' + esc(r.to) + '　效果 ×' + fuseMult(r.lv + 1) + '</td><td class="num">' + fmt(r.fee) + '</td><td><button class="bb-b p" data-f="' + r.id + '"' + (ok ? '' : ' disabled') + '>合成 1 張</button> <button class="bb-b" data-fa="' + r.id + '"' + (ok ? '' : ' disabled') + '>全部合成</button></td></tr>'; }).join('') +
+      rows.map(function (r) { var ok = r.n >= r.need && kafra() >= r.fee; return '<tr><td>' + tipName({card: r.id}, r.nm) + '</td><td class="num">' + r.n + ' / ' + r.need + '</td><td>' + tipName({card: fuseId(fuseBase(r.id), r.lv + 1)}, r.to) + '　效果 ×' + fuseMult(r.lv + 1) + '</td><td class="num">' + fmt(r.fee) + '</td><td><button class="bb-b p" data-f="' + r.id + '"' + (ok ? '' : ' disabled') + '>合成 1 張</button> <button class="bb-b" data-fa="' + r.id + '"' + (ok ? '' : ' disabled') + '>全部合成</button></td></tr>'; }).join('') +
       (rows.length ? '' : '<tr><td colspan="5" class="mut">卡冊裡沒有可以合成的卡。</td></tr>') + '</table></div>';
     var w = dlg('卡片合成師', html, []);
     var qi = w.querySelector('[data-q]'), en = w.querySelector('[data-enough]');
@@ -454,7 +457,7 @@
       sel('sort', [['new', '最新上架'], ['low', '價格低到高'], ['high', '價格高到低']]) +
       '<label><input type="checkbox" data-mineuse' + (aucF.mine ? ' checked' : '') + '> 只顯示我能用的</label><input data-q placeholder="搜尋名稱" value="' + esc(aucF.q) + '" style="width:130px"></div>' +
       '<div class="ilist"><table><tr><th>物品</th><th>類別</th><th>賣家</th><th>價格</th><th></th></tr>' +
-      L.slice(0, 200).map(function (l) { return '<tr><td>' + esc(listName(l)) + (l.item && itemQual(l.item) ? '　<span class="mut">' + QUAL[itemQual(l.item)] + '</span>' : '') + '</td><td>' + listKind(l) + '</td><td>' + esc(l.seller) + (l.ai ? '<span class="ai">AI</span>' : '') + '</td><td class="num">' + fmt(l.price) + '</td><td>' + (l.ai ? '<button class="bb-b p" data-buyid="' + l.id + '"' + (kafra() >= l.price ? '' : ' disabled') + '>購買</button>' : '<span class="mut">我的</span>') + '</td></tr>'; }).join('') +
+      L.slice(0, 200).map(function (l) { return '<tr><td>' + tipName(l.card ? {card: l.card} : {item: l.item}, listName(l)) + (l.item && itemQual(l.item) ? '　<span class="mut">' + QUAL[itemQual(l.item)] + '</span>' : '') + '</td><td>' + listKind(l) + '</td><td>' + esc(l.seller) + (l.ai ? '<span class="ai">AI</span>' : '') + '</td><td class="num">' + fmt(l.price) + '</td><td>' + (l.ai ? '<button class="bb-b p" data-buyid="' + l.id + '"' + (kafra() >= l.price ? '' : ' disabled') + '>購買</button>' : '<span class="mut">我的</span>') + '</td></tr>'; }).join('') +
       (L.length ? '' : '<tr><td colspan="5" class="mut">目前沒有符合的商品</td></tr>') + '</table></div><div class="mut">共 ' + L.length + ' 件</div>';
   }
   function bindBrowse(w) {
@@ -483,8 +486,8 @@
     var M = myGoods();
     return '<div class="mut">選背包裡沒有裝備中的物品或卡冊裡的卡，訂好價格上架。上架期間東西會先由拍賣所保管，取消就退回；被買走時點數自動入帳。</div>' +
       '<div class="ilist"><table><tr><th>物品</th><th>估價</th><th>價格</th><th></th></tr>' +
-      M.eq.map(function (it) { var p = priceGuess(it); return '<tr><td>' + esc(itemName(it.itemId)) + (itemQual(it) ? '　<span class="mut">' + QUAL[itemQual(it)] + '</span>' : '') + '</td><td class="num">' + fmt(p) + '</td><td><input type="number" min="1" value="' + p + '" style="width:110px" data-p="i:' + it.uid + '"></td><td><button class="bb-b p" data-sell="i:' + it.uid + '">上架</button></td></tr>'; }).join('') +
-      M.cards.map(function (id) { var p = priceGuess(null, id); return '<tr><td>' + esc(cardName(id)) + '　<span class="mut">×' + M.c.cards[id] + '</span></td><td class="num">' + fmt(p) + '</td><td><input type="number" min="1" value="' + p + '" style="width:110px" data-p="c:' + id + '"></td><td><button class="bb-b p" data-sell="c:' + id + '">上架</button></td></tr>'; }).join('') +
+      M.eq.map(function (it) { var p = priceGuess(it); return '<tr><td>' + tipName({item: it}, itemName(it.itemId)) + (itemQual(it) ? '　<span class="mut">' + QUAL[itemQual(it)] + '</span>' : '') + '</td><td class="num">' + fmt(p) + '</td><td><input type="number" min="1" value="' + p + '" style="width:110px" data-p="i:' + it.uid + '"></td><td><button class="bb-b p" data-sell="i:' + it.uid + '">上架</button></td></tr>'; }).join('') +
+      M.cards.map(function (id) { var p = priceGuess(null, id); return '<tr><td>' + tipName({card: id}, cardName(id)) + '　<span class="mut">×' + M.c.cards[id] + '</span></td><td class="num">' + fmt(p) + '</td><td><input type="number" min="1" value="' + p + '" style="width:110px" data-p="c:' + id + '"></td><td><button class="bb-b p" data-sell="c:' + id + '">上架</button></td></tr>'; }).join('') +
       (M.eq.length + M.cards.length ? '' : '<tr><td colspan="4" class="mut">沒有可以上架的東西</td></tr>') + '</table></div>';
   }
   function bindSell(w) {
@@ -500,7 +503,7 @@
   function aucMine() {
     var A = aucData(G()), c = cur(), L = A.list.filter(function (l) { return !l.ai && !l.soldTo; });
     return '<div class="ilist"><table><tr><th>物品</th><th>價格</th><th>上架時間</th><th></th></tr>' +
-      L.map(function (l) { var t = tw(l.at); return '<tr><td>' + esc(listName(l)) + '</td><td class="num">' + fmt(l.price) + '</td><td>' + t.m + '/' + t.d + ' ' + String(t.h).padStart(2, '0') + ':' + String(t.mi).padStart(2, '0') + '</td><td><button class="bb-b" data-cancel="' + l.id + '">取消</button></td></tr>'; }).join('') +
+      L.map(function (l) { var t = tw(l.at); return '<tr><td>' + tipName(l.card ? {card: l.card} : {item: l.item}, listName(l)) + '</td><td class="num">' + fmt(l.price) + '</td><td>' + t.m + '/' + t.d + ' ' + String(t.h).padStart(2, '0') + ':' + String(t.mi).padStart(2, '0') + '</td><td><button class="bb-b" data-cancel="' + l.id + '">取消</button></td></tr>'; }).join('') +
       (L.length ? '' : '<tr><td colspan="4" class="mut">目前沒有上架中的東西</td></tr>') + '</table></div>' +
       '<div class="mut">賣出紀錄</div><table><tr><th>時間</th><th>物品</th><th>買家</th><th>價格</th></tr>' + (A.sold || []).slice().reverse().slice(0, 30).map(function (s) { var t = tw(s.at); return '<tr><td>' + t.m + '/' + t.d + ' ' + String(t.h).padStart(2, '0') + ':' + String(t.mi).padStart(2, '0') + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.buyer) + '<span class="ai">AI</span></td><td class="num">' + fmt(s.price) + '</td></tr>'; }).join('') + '</table>';
   }
@@ -564,7 +567,7 @@
     var W = whData(G()), page = W.pages[whPage] || [], eq = equippedSet(c);
     var opts = ''; for (var i = 1; i <= WH_PAGES; i++) opts += '<option value="' + i + '"' + (i === whPage ? ' selected' : '') + '>第 ' + i + ' 頁（' + ((W.pages[i] || []).length) + ' / ' + WH_PAGE + '）</option>';
     var bag = (c.inventory || []).filter(function (it) { return !eq[it.uid]; });
-    var row = function (it, act, lab) { return '<tr><td>' + esc(itemName(it.itemId)) + (itemQual(it) ? '　<span class="mut">' + QUAL[itemQual(it)] + '</span>' : '') + (it.refine ? ' +' + it.refine : '') + '</td><td><button class="bb-b" data-' + act + '="' + esc(it.uid) + '">' + lab + '</button></td></tr>'; };
+    var row = function (it, act, lab) { return '<tr><td>' + tipName({item: it}, itemName(it.itemId)) + (itemQual(it) ? '　<span class="mut">' + QUAL[itemQual(it)] + '</span>' : '') + (it.refine ? ' +' + it.refine : '') + '</td><td><button class="bb-b" data-' + act + '="' + esc(it.uid) + '">' + lab + '</button></td></tr>'; };
     var html = (msg ? '<div class="bb-card ok">' + esc(msg) + '</div>' : '') +
       '<div class="row"><b>倉庫</b><select data-pg>' + opts + '</select><span class="mut">背包 ' + bagCount(c) + ' / ' + BAG_MAX + ' 格</span></div>' +
       '<div class="row"><button class="bb-b" data-allin>背包全部存入這頁</button><button class="bb-b" data-allout>這頁全部取出</button></div>' +
@@ -648,6 +651,32 @@
       (r.parentNode.querySelector('b[data-out], output') || r).after(n);
     });
   }
+  // 物品說明：拍賣、倉庫清單滑過或點一下名稱，顯示跟遊戲裡一樣的說明
+  var TIPS = {}, tipSeq = 0, tipBox = null, tipPin = null;
+  function tipName(o, label) { var k = 't' + (++tipSeq); TIPS[k] = o; if (tipSeq % 2000 === 0) TIPS = {}; return '<span class="bb-tip" data-ti="' + k + '">' + esc(label) + '</span>'; }
+  function tipHtml(o) {
+    var T = window.bbTip; if (!T) return '';
+    if (o.card) { var id = +o.card, lv = fuseLv(id), h = T.card(id) || T.card(fuseBase(id)); if (lv) h += '<div class="bb-tipfuse">卡片合成 ·改' + lv + '：效果 ×' + (1 + 0.5 * lv).toFixed(1) + '</div>'; return h; }
+    if (o.item) return T.item(o.item) || '';
+    return '';
+  }
+  function tipShow(el, x, y) {
+    var o = TIPS[el.dataset.ti]; if (!o) return; var h = tipHtml(o); if (!h) return;
+    if (!tipBox) { tipBox = document.createElement('div'); tipBox.className = 'tooltip item-tip bb-tipbox'; document.body.appendChild(tipBox); }
+    tipBox.innerHTML = h; tipBox.style.display = 'block';
+    var r = tipBox.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
+    var left = Math.min(x + 16, vw - r.width - 8), top = Math.min(y + 12, vh - r.height - 8);
+    tipBox.style.left = Math.max(8, left) + 'px'; tipBox.style.top = Math.max(8, top) + 'px';
+  }
+  function tipHide() { if (tipBox) tipBox.style.display = 'none'; tipPin = null; }
+  document.addEventListener('mouseover', function (e) { var el = e.target.closest && e.target.closest('.bb-tip'); if (el && !tipPin) tipShow(el, e.clientX, e.clientY); });
+  document.addEventListener('mousemove', function (e) { var el = e.target.closest && e.target.closest('.bb-tip'); if (el && !tipPin) tipShow(el, e.clientX, e.clientY); });
+  document.addEventListener('mouseout', function (e) { var el = e.target.closest && e.target.closest('.bb-tip'); if (el && !tipPin && !(e.relatedTarget && el.contains(e.relatedTarget))) tipHide(); });
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest && e.target.closest('.bb-tip');
+    if (el) { e.stopPropagation(); if (tipPin === el) return tipHide(); tipShow(el, e.clientX, e.clientY); tipPin = el; return; }
+    if (tipPin && !(tipBox && tipBox.contains(e.target))) tipHide();
+  }, true);
   // 背包、卡片搜尋：打字篩選裝備或卡片（名稱；裝備也比對插的卡片）
   var bbQ = {inv: '', cards: ''};
   function searchBox(tab, key, grid) {
