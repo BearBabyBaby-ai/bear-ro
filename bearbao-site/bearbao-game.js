@@ -7,7 +7,7 @@
   function G() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
   function S(g) { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {} }
   function upd(fn) { var g = G(); var r = fn(g); S(g); return r; }
-  function curId() { try { var c = window.roCurChar && window.roCurChar(); return typeof c === 'string' ? c : c && c.id; } catch (e) { return null; } }
+  function curId() { var id = null; try { var c = window.roCurChar && window.roCurChar(); id = typeof c === 'string' ? c : c && c.id; } catch (e) {} if (!id) try { var w = window.roGame && window.roGame(); id = w && ((w.character && w.character.id) || (w.selector && w.selector.id)); } catch (e) {} return id || null; }
   function cur() { var id = curId(); if (!id) return null; try { return (window.roCharById && window.roCharById(id)) || null; } catch (e) { return null; } }
   function flush() { try { window.roFlushSave && window.roFlushSave(); } catch (e) {} }
   function fmt(n) { return Math.round(n || 0).toLocaleString('en-US'); }
