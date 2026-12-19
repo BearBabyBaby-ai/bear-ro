@@ -1,0 +1,36 @@
+name: 熊寶 私服整套下載
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/bearbao-mirror-build.yml', 'scripts/bearbao-mirror.mjs', 'scripts/bearbao-split.mjs']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: bearbao-mirror
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'BearBabyBaby-ai/bear-ro'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node scripts/bearbao-mirror.mjs
+      - run: node scripts/bearbao-split.mjs
+      - name: 程式部分放到 privserver-code 分支
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cat mirror-report.md >> "$GITHUB_STEP_SUMMARY"
+          mkdir code && cd mirror && find . -type f ! -path './assets/*' -exec cp --parents {} ../code/ \;
+          cp assets/manifest.json assets/maps-packed.json assets/field-data.json assets/mobdefs-extra.json ../code/ 2>/dev/null || true
+          cp ../scripts/bearbao-split.mjs ../code/ ; cp ../mirror-report.md ../code/
+          cd ../code && du -sh . && git init -q -b privserver-code && git add -A
+          git -c user.name=bearbao-bot -c user.email=bot@users.noreply.github.com commit -qm "私服程式部分 $(date -u +%F)"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" privserver-code
