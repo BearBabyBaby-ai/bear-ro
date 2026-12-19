@@ -1,0 +1,564 @@
+// 熊寶倖存者：熊寶自己加的遊戲功能（全部在本機計算，不連任何外部 AI 或 API）
+// 周目 1–100、轉生師、卡片合成師、幸運商人（猜拳／樂透）、拍賣商人與 AI 冒險者買賣
+(function () {
+  'use strict';
+  if (window.__bbGame) return; window.__bbGame = true;
+  var KEY = 'bearbao-game.v1';
+  function G() { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function S(g) { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {} }
+  function upd(fn) { var g = G(); var r = fn(g); S(g); return r; }
+  function cur() { try { return window.roCurChar && window.roCurChar(); } catch (e) { return null; } }
+  function flush() { try { window.roFlushSave && window.roFlushSave(); } catch (e) {} }
+  function fmt(n) { return Math.round(n || 0).toLocaleString('en-US'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
+  // 台灣時間
+  function tw(d) { var x = new Date((d || Date.now()) + 8 * 3600e3); return {y: x.getUTCFullYear(), m: x.getUTCMonth() + 1, d: x.getUTCDate(), h: x.getUTCHours(), mi: x.getUTCMinutes(), s: x.getUTCSeconds()}; }
+  function twDate(t) { var x = tw(t); return x.y + '-' + String(x.m).padStart(2, '0') + '-' + String(x.d).padStart(2, '0'); }
+  function twAt(date, h, mi) { var p = date.split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2], h, mi) - 8 * 3600e3; }
+  function addDays(date, n) { return twDate(twAt(date, 12, 0) + n * 864e5); }
+  // 固定亂數（同一天、同一個人算出來都一樣）
+  function hash(s) { var h = 2166136261 >>> 0; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h; }
+  function rng(seed) { var a = hash(seed); return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  var CN = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  function cnum(n) { if (n === 100) return '一百'; if (n < 10) return CN[n]; var t = Math.floor(n / 10), o = n % 10; return (t === 1 ? '' : CN[t]) + '十' + CN[o]; }
+
+  // ---------- 帳號資料（卡普拉點數、背包、卡片） ----------
+  function acc() { return window.bbAcc ? window.bbAcc.get() : null; }
+  function kafra() { var a = acc(); return a ? a.kafra || 0 : 0; }
+  function addKafra(n) { var a = acc(); if (!a) return false; if ((a.kafra || 0) + n < 0) return false; a.kafra = (a.kafra || 0) + n; window.bbAcc.set(a); flush(); return true; }
+  function liveChar() { var c = cur(); if (!c) return null; try { c = (window.roCharById && window.roCharById(c.id)) || c; } catch (e) {} try { window.bbAcc.fresh(c); } catch (e) {} c.cards = c.cards || {}; c.inventory = c.inventory || []; return c; }
+  function saveChar(c) { try { window.bbAcc.save(c); } catch (e) { console.warn('熊寶存檔', e); } flush(); }
+  function itemDef(id) { return (window.bbItems && window.bbItems[id]) || null; }
+  var nameCache = {};
+  function itemName(id, card) {
+    var k = (card ? 'c' : 'i') + id; if (nameCache[k]) return nameCache[k];
+    var n = null;
+    try { var r = window.roGMItemSearch ? window.roGMItemSearch(String(id)) : []; for (var i = 0; i < r.length; i++) if (String(r[i][0]) === String(id) && (!!card === (r[i][2] === 'card'))) { n = r[i][1]; break; } if (!n && r[0] && String(r[0][0]) === String(id)) n = r[0][1]; } catch (e) {}
+    if (!n) { var d = itemDef(id); n = d && (d.name || d.nameZh) || ('#' + id); }
+    n = String(n).replace(/（卡片）$/, '');
+    return (nameCache[k] = n);
+  }
+
+  // ---------- 對話框（淺色） ----------
+  var CSS = '#bb-dlg{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(80,50,20,.25);font-family:inherit}' +
+    '#bb-dlg .bb-box{background:#fffaf3;color:#4a3320;border:2px solid #f3b878;border-radius:14px;box-shadow:0 10px 30px rgba(120,70,20,.25);width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}' +
+    '#bb-dlg .bb-hd{background:linear-gradient(#ffb066,#ff9440);color:#fff;font-weight:700;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:17px}' +
+    '#bb-dlg .bb-hd button{background:#fff;color:#e07020;border:0;border-radius:8px;padding:4px 10px;font-size:14px;cursor:pointer}' +
+    '#bb-dlg .bb-bd{padding:12px 14px;overflow:auto;font-size:14px;line-height:1.6}' +
+    '#bb-dlg .bb-ft{padding:10px 14px;display:flex;gap:8px;justify-content:flex-end;border-top:1px solid #f6dcc0;flex-wrap:wrap}' +
+    '#bb-dlg button.bb-b{background:#fff;border:1.5px solid #f3b878;color:#c25f10;border-radius:9px;padding:6px 14px;font-size:14px;cursor:pointer;white-space:nowrap}' +
+    '#bb-dlg button.bb-b.p{background:#ff9a4a;border-color:#ff8a30;color:#fff}' +
+    '#bb-dlg button.bb-b:disabled{opacity:.45;cursor:default}' +
+    '#bb-dlg .bb-card{background:#fff;border:1px solid #f6dcc0;border-radius:10px;padding:10px 12px;margin-bottom:10px}' +
+    '#bb-dlg .bb-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}' +
+    '#bb-dlg .bb-tabs button{background:#fff;border:1.5px solid #f3b878;color:#c25f10;border-radius:9px;padding:6px 14px;cursor:pointer}' +
+    '#bb-dlg .bb-tabs button.on{background:#ffe2c4}' +
+    '#bb-dlg table{width:100%;border-collapse:collapse}#bb-dlg td,#bb-dlg th{padding:6px 6px;text-align:center;vertical-align:middle;border-bottom:1px solid #f6e4d0;white-space:nowrap}' +
+    '#bb-dlg th{color:#9a6a40;font-weight:600}#bb-dlg .num{font-variant-numeric:tabular-nums}' +
+    '#bb-dlg .big{font-size:20px;font-weight:700;color:#d86a10}#bb-dlg .mut{color:#9a7a5a;font-size:13px}' +
+    '#bb-dlg .ball{display:inline-flex;width:38px;height:30px;margin:3px;border-radius:15px;border:1.5px solid #f3c99a;background:#fff;align-items:center;justify-content:center;cursor:pointer;user-select:none}' +
+    '#bb-dlg .ball.on{background:#ff9a4a;color:#fff;border-color:#ff8a30}#bb-dlg .ball.win{background:#2e9d5b;color:#fff;border-color:#2e9d5b}' +
+    '#bb-dlg input,#bb-dlg select{border:1.5px solid #f3c99a;border-radius:8px;padding:5px 8px;font-size:14px;background:#fff;color:#4a3320;max-width:100%}' +
+    '#bb-dlg .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0}' +
+    '#bb-dlg .ai{display:inline-block;background:#ff9a4a;color:#fff;border-radius:6px;padding:0 6px;font-size:12px;margin-left:4px}' +
+    '#bb-dlg .ok{color:#2e9d5b}#bb-dlg .bad{color:#d0421b}' +
+    '#bb-dlg .ilist{max-height:46vh;overflow:auto}' +
+    '.bb-lap{margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bb-lap select{border:1.5px solid #f3c99a;border-radius:8px;padding:4px 8px;font-size:14px;background:#fff;color:#4a3320}.bb-lap small{color:#9a7a5a}' +
+    '#lobby-shop,.vend-side,#vend-side,#ro-vend-side,.field-shop-side{display:none!important}' +
+    '@media (max-width:600px){#bb-dlg .bb-box{width:100vw;max-height:100vh;border-radius:0}#bb-dlg td,#bb-dlg th{padding:5px 3px;font-size:13px}}';
+  function css() { if (document.getElementById('bb-game-css')) return; var s = document.createElement('style'); s.id = 'bb-game-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
+  var dlgOnClose = null;
+  function dlg(title, html, buttons, onClose) {
+    css(); close();
+    var w = document.createElement('div'); w.id = 'bb-dlg';
+    w.innerHTML = '<div class="bb-box"><div class="bb-hd"><span>◆ ' + esc(title) + '</span><button type="button" data-x>關閉</button></div><div class="bb-bd"></div><div class="bb-ft"></div></div>';
+    w.querySelector('.bb-bd').innerHTML = html;
+    var ft = w.querySelector('.bb-ft');
+    (buttons || [{label: '關閉'}]).forEach(function (b) { var e = document.createElement('button'); e.type = 'button'; e.className = 'bb-b' + (b.primary ? ' p' : ''); e.textContent = b.label; if (b.disabled) e.disabled = true; e.onclick = function () { if (b.run) { if (b.run() !== false) close(); } else close(); }; ft.appendChild(e); });
+    if (!ft.children.length) ft.remove();
+    w.querySelector('[data-x]').onclick = close;
+    w.addEventListener('keydown', function (e) { e.stopPropagation(); }, true);
+    w.addEventListener('keyup', function (e) { e.stopPropagation(); }, true);
+    w.addEventListener('mousedown', function (e) { if (e.target === w) close(); });
+    document.body.appendChild(w); dlgOnClose = onClose || null;
+    return w;
+  }
+  function close() { var w = document.getElementById('bb-dlg'); if (w) { w.remove(); var f = dlgOnClose; dlgOnClose = null; if (f) try { f(); } catch (e) {} } }
+  function body() { var w = document.getElementById('bb-dlg'); return w && w.querySelector('.bb-bd'); }
+  function toast(t) { try { var p = window.__bbPlaza; if (p && p.chat && p.chat.system) { p.chat.system(t); return; } } catch (e) {} }
+
+  // ================= 周目 =================
+  var LAP_MAX = 100;
+  window.bbLapHp = function (n) { n = Math.max(1, Math.min(LAP_MAX, n | 0)); return 1 + 0.3 * (n - 1); };
+  window.bbLapDmg = function (n) { n = Math.max(1, Math.min(LAP_MAX, n | 0)); return 1 + 0.15 * (n - 1); };
+  window.bbLapPick = function (stage) {
+    if (!stage || stage === 'training' || stage === 'tower' || stage === 'endless') return 1;
+    if (window.bbDiffStage !== stage) return 1;
+    var n = (G().lapSel || {})[stage] || 1; return Math.max(1, Math.min(LAP_MAX, n | 0));
+  };
+  function cleared(stage) { var c = cur(); var L = (G().laps || {})[c ? c.id : '-'] || {}; return L[stage] || []; }
+  window.bbLapWin = function (world) {
+    try {
+      var stage = world && world.stageId, n = world && world.bbLap || 1, c = cur();
+      if (!stage || !c || stage === 'training') return;
+      upd(function (g) { g.laps = g.laps || {}; var L = g.laps[c.id] = g.laps[c.id] || {}; var a = L[stage] = L[stage] || []; if (a.indexOf(n) < 0) a.push(n); });
+    } catch (e) {}
+  };
+  function lapUi() {
+    var box = document.querySelector('#npc-text .diff');
+    if (!box || box.querySelector('.bb-lap')) return;
+    var stage = window.bbDiffStage; if (!stage) return;
+    var sel = (G().lapSel || {})[stage] || 1, done = cleared(stage);
+    var row = document.createElement('div'); row.className = 'bb-lap';
+    var opts = ''; for (var i = 1; i <= LAP_MAX; i++) opts += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + cnum(i) + '周目' + (done.indexOf(i) >= 0 ? '　已通關' : '') + '</option>';
+    row.innerHTML = '<b>周目</b><select>' + opts + '</select><small></small>';
+    var s = row.querySelector('select'), info = row.querySelector('small');
+    function show() { var n = +s.value; info.textContent = '怪物 HP ×' + bbLapHp(n).toFixed(2) + '　傷害 ×' + bbLapDmg(n).toFixed(2); }
+    s.onchange = function () { upd(function (g) { g.lapSel = g.lapSel || {}; g.lapSel[stage] = +s.value; }); show(); };
+    s.addEventListener('keydown', function (e) { e.stopPropagation(); }, true);
+    show(); box.insertBefore(row, box.firstChild);
+  }
+
+  // ================= 轉生師 =================
+  var REB_PTS = 75, REB_MIN_LV = 70;
+  function rebOf(c) { return c ? ((G().reb || {})[c.id] || 0) : 0; }
+  window.bbStatBonus = function () { return REB_PTS * rebOf(cur()); };
+  function perkAdd(k) { var a = {banish: 0, reroll: 0, focus: 0}; for (var i = 1; i <= k; i++) a[['banish', 'reroll', 'focus'][(i - 1) % 3]]++; return a; }
+  window.bbPerks = function (p, stage) {
+    try { if (!p || stage === 'tower' || stage === 'endless' || stage === 'training') return p; var a = perkAdd(rebOf(cur())); p.banish = (p.banish || 0) + a.banish; p.reroll = (p.reroll || 0) + a.reroll; p.focus = (p.focus || 0) + a.focus; } catch (e) {}
+    return p;
+  };
+  function rebirthNpc() {
+    var c = liveChar(); if (!c) return;
+    var k = rebOf(c), nx = perkAdd(k + 1), now = perkAdd(k);
+    var html = '<p>轉生之後，<b>Base Lv 會回到 1</b>、六圍重新分配，但會<b>多 75 點素質點</b>，每一局開始時也會多幾次<b>放逐、重抽、專注</b>（轉越多次越多；無限之塔不加）。職業、轉職、Job Lv、天賦、裝備、背包都會保留。</p>' +
+      '<p>' + esc(c.name) + '：Base Lv <b>' + c.level + '</b>，已轉生 <b>' + k + '</b> 次（無上限，額外素質點 ' + fmt(k * REB_PTS) + '）。</p>' +
+      '<p>轉生後總共會有 <b>' + fmt((k + 1) * REB_PTS) + '</b> 點額外素質點，每局 放逐 +' + nx.banish + '、重抽 +' + nx.reroll + '、專注 +' + nx.focus + '。</p>' +
+      (c.level < REB_MIN_LV ? '<p class="bad">Base Lv ' + REB_MIN_LV + ' 以上才能轉生。</p>' : '');
+    dlg('轉生師', html, [{label: '關閉'}, {label: '轉生', primary: true, disabled: c.level < REB_MIN_LV, run: function () {
+      var cc = liveChar(); if (!cc || cc.level < REB_MIN_LV) return false;
+      upd(function (g) { g.reb = g.reb || {}; g.reb[cc.id] = (g.reb[cc.id] || 0) + 1; });
+      cc.level = 1; cc.exp = 0; cc.stats = {str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1};
+      saveChar(cc);
+      setTimeout(function () { dlg('轉生師', '<p>轉生完成！' + esc(cc.name) + ' 回到 Base Lv 1，已轉生 ' + rebOf(cc) + ' 次，素質點請到角色面板重新分配。</p>'); }, 50);
+    }}]);
+  }
+
+  // ================= 卡片合成師 =================
+  // 同一張卡、同一個等級湊數量合成高一級：原卡 → ·改 → ·改² … 沒有上限
+  var FUSE_BASE = 9000000;           // 合成卡的卡號：原卡號 + 等級 × 9,000,000（不會撞到遊戲原本的卡號）
+  var NEED = {normal: 6, mini: 5, mvp: 3};
+  function cardKind(d) { var m = d && d.monster ? (window.roMobTbl || {})[d.monster] : null; if (m && m.boss === 'mvp') return 'mvp'; if (m && m.boss) return 'mini'; return 'normal'; }
+  function fuseLv(id) { id = +id; return id >= FUSE_BASE ? Math.floor(id / FUSE_BASE) : 0; }
+  function fuseBase(id) { id = +id; return id >= FUSE_BASE ? id % FUSE_BASE : id; }
+  function fuseId(base, lv) { return lv ? base + lv * FUSE_BASE : base; }
+  function supMark(lv) { if (!lv) return ''; var s = ['', '', '²', '³', '⁴', '⁵']; return lv <= 5 ? '·改' + (lv === 1 ? '' : s[lv]) : '·改⁵+' + (lv - 5); }
+  function fuseMult(lv) { return 1 + 0.5 * lv; }
+  function fuseFee(lv, kind) { var base = [50000, 100000, 200000, 400000, 600000][lv] ; if (lv >= 5) base = 800000 + 200000 * (lv - 5); var k = {normal: 0.1, mini: 0.2, mvp: 1}[kind]; return Math.round(base * k); }
+  function scaleBonus(b, m) {
+    if (Array.isArray(b)) return b.map(function (x) { return scaleBonus(x, m); });
+    if (typeof b === 'number') return Number.isInteger(b) ? Math.round(b * m) : +(b * m).toFixed(4);
+    if (b && typeof b === 'object') { var o = {}; for (var k in b) { var v = b[k]; o[k] = (typeof v === 'number' && !/^(id|tier|type|kind|slot|stack|max|cap|n)$/i.test(k)) ? scaleBonus(v, m) : (typeof v === 'object' ? scaleBonus(v, m) : v); } return o; }
+    return b;
+  }
+  function ensureFused(id) {
+    id = +id; var lv = fuseLv(id); if (!lv) return true;
+    var D = window.bbCardDefs, de = window.bbCardDe; if (!D || !de) return false;
+    if (D[id]) return true;
+    var base = D[fuseBase(id)]; if (!base) return false;
+    de(id, base.monster, base.compound, base.tier, scaleBonus(base.bonuses, fuseMult(lv)));
+    try { var lib = window.roLib && window.roLib.lib, M = lib && lib.manifest && lib.manifest.items; var bi = M && M[fuseBase(id)]; if (M && bi && !M[id]) M[id] = Object.assign({}, bi, {name: (bi.name || '') + supMark(lv)}); } catch (e) {}
+    nameCache['c' + id] = itemName(fuseBase(id), true) + supMark(lv);
+    return true;
+  }
+  function ensureAllFused() {
+    try {
+      var a = acc(); if (a && a.cards) Object.keys(a.cards).forEach(ensureFused);
+      (a && a.inventory || []).forEach(function (it) { (it.cards || []).forEach(function (c) { if (c) ensureFused(c); }); });
+      var A = G().auc; if (A) (A.list || []).forEach(function (l) { if (l.card) ensureFused(l.card); });
+    } catch (e) {}
+  }
+  function cardName(id) { id = +id; var lv = fuseLv(id); return itemName(fuseBase(id), true) + supMark(lv); }
+  function fuseNpc(q, onlyEnough) {
+    ensureAllFused();
+    var c = liveChar(); if (!c) return;
+    var cards = c.cards || {}, D = window.bbCardDefs || {}, rows = [];
+    Object.keys(cards).forEach(function (id) {
+      var n = cards[id] | 0; if (n <= 0) return; var b = fuseBase(id), lv = fuseLv(id), d = D[b]; if (!d) return;
+      var kind = cardKind(d), need = NEED[kind], nm = cardName(id);
+      if (q && nm.indexOf(q) < 0 && String(b).indexOf(q) < 0 && String(d.monster || '').indexOf(q) < 0) return;
+      if (onlyEnough && n < need) return;
+      rows.push({id: +id, n: n, lv: lv, need: need, kind: kind, nm: nm, fee: fuseFee(lv, kind), to: cardName(fuseId(b, lv + 1))});
+    });
+    rows.sort(function (x, y) { return (y.n >= y.need) - (x.n >= x.need) || x.nm.localeCompare(y.nm, 'zh-Hant') || x.lv - y.lv; });
+    var html = '<div class="bb-card">卡普拉點數 <span class="big">' + fmt(kafra()) + '</span>　<span class="mut">累計合成 ' + fmt(G().fused || 0) + ' 張</span></div>' +
+      '<div class="bb-card mut">把卡冊裡同一張卡、同一個等級的卡合成高一級的 ·改 卡（原卡 → ·改 → ·改² … → ·改⁵ → ·改⁵+1 …，<b>沒有上限</b>）。一般卡 6 張、小王卡 5 張、MVP 卡 3 張合成 1 張；效果每一級 +50%（·改 ×1.5、·改² ×2 …）。手續費（卡普拉點數，每合成 1 張）：原卡→·改 50,000、→·改² 100,000、→·改³ 200,000、→·改⁴ 400,000、→·改⁵ 600,000，之後每級 +200,000（一般卡 ×0.1、小王卡 ×0.2、MVP 卡 ×1）。一次只升一級。鑲在裝備上的卡不在卡冊裡，不會被用掉。</div>' +
+      '<div class="row"><label><input type="checkbox" data-enough' + (onlyEnough ? ' checked' : '') + '> 只顯示張數夠的</label><input data-q placeholder="搜尋卡名、怪物、卡號" value="' + esc(q || '') + '" style="flex:1;min-width:160px"><span class="mut">' + rows.length + ' 種</span></div>' +
+      '<div class="ilist"><table><tr><th>卡片</th><th>擁有／需要</th><th>合成後</th><th>每張手續費</th><th></th></tr>' +
+      rows.map(function (r) { var ok = r.n >= r.need && kafra() >= r.fee; return '<tr><td>' + esc(r.nm) + '</td><td class="num">' + r.n + ' / ' + r.need + '</td><td>' + esc(r.to) + '　效果 ×' + fuseMult(r.lv + 1) + '</td><td class="num">' + fmt(r.fee) + '</td><td><button class="bb-b p" data-f="' + r.id + '"' + (ok ? '' : ' disabled') + '>合成 1 張</button> <button class="bb-b" data-fa="' + r.id + '"' + (ok ? '' : ' disabled') + '>全部合成</button></td></tr>'; }).join('') +
+      (rows.length ? '' : '<tr><td colspan="5" class="mut">卡冊裡沒有可以合成的卡。</td></tr>') + '</table></div>';
+    var w = dlg('卡片合成師', html, []);
+    var qi = w.querySelector('[data-q]'), en = w.querySelector('[data-enough]');
+    qi.onchange = function () { fuseNpc(qi.value.trim(), en.checked); };
+    en.onchange = function () { fuseNpc(qi.value.trim(), en.checked); };
+    w.querySelectorAll('[data-f],[data-fa]').forEach(function (b) { b.onclick = function () { doFuse(+(b.dataset.f || b.dataset.fa), !!b.dataset.fa); fuseNpc(qi.value.trim(), en.checked); }; });
+  }
+  function doFuse(id, all) {
+    var c = liveChar(); if (!c) return;
+    var D = window.bbCardDefs || {}, d = D[fuseBase(id)]; if (!d) return;
+    var lv = fuseLv(id), kind = cardKind(d), need = NEED[kind], fee = fuseFee(lv, kind), made = 0;
+    var to = fuseId(fuseBase(id), lv + 1); ensureFused(to);
+    while ((c.cards[id] | 0) >= need) {
+      if (!addKafra(-fee)) break;
+      c.cards[id] -= need; if (!c.cards[id]) delete c.cards[id];
+      c.cards[to] = (c.cards[to] | 0) + 1; made++;
+      if (!all) break;
+    }
+    if (made) { saveChar(c); upd(function (g) { g.fused = (g.fused || 0) + made; }); }
+  }
+
+  // ================= 幸運商人：猜拳 =================
+  var RPS_MIN = 10000, RPS_MAX = 100000, RPS_WINS = 10;
+  var HAND = ['剪刀', '石頭', '布'];
+  function rpsState() { var g = G(); var r = g.rps || {}; return r; }
+  function luckyNpc(tab) { tab === 'lotto' ? lottoTab() : rpsTab(); }
+  function luckyHead(on) { return '<div class="bb-tabs"><button data-t="rps"' + (on === 'rps' ? ' class="on"' : '') + '>猜拳</button><button data-t="lotto"' + (on === 'lotto' ? ' class="on"' : '') + '>樂透</button></div>'; }
+  function bindLuckyTabs(w) { w.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { luckyNpc(b.dataset.t); }; }); }
+  function rpsTab() {
+    var r = rpsState(), today = twDate(), played = r.date === today && !r.live, live = r.live;
+    var html = luckyHead('rps') + '<div class="mut">每天 1 局（台灣時間 0 點重算）。先下注，你出拳之後商人才出：贏了彩金翻倍，可以繼續或收手，最多 10 勝；平手重猜；輸了彩金歸零。</div>';
+    if (live) {
+      html += '<div class="bb-card"><div>下注 <b>' + fmt(live.bet) + '</b>　連勝 <b>' + live.wins + '</b>　目前彩金 <span class="big">' + fmt(live.pot) + '</span></div>' +
+        (live.last ? '<div class="row">你出 <b>' + live.last[0] + '</b>，商人出 <b>' + live.last[1] + '</b>：<b class="' + (live.last[2] === '贏' ? 'ok' : live.last[2] === '輸' ? 'bad' : '') + '">' + live.last[2] + '</b></div>' : '') +
+        '<div class="row">' + HAND.map(function (h, i) { return '<button class="bb-b p" data-h="' + i + '">' + h + '</button>'; }).join('') + (live.wins > 0 ? '<button class="bb-b" data-stop>收手（拿 ' + fmt(live.pot) + '）</button>' : '') + '</div></div>';
+    } else {
+      html += '<div class="bb-card"><div class="row">下注 <input type="number" data-bet min="' + RPS_MIN + '" max="' + RPS_MAX + '" step="1000" value="' + RPS_MIN + '" style="width:130px"> <span class="mut">10,000 ~ 100,000 點</span> <button class="bb-b" data-min>最低</button><button class="bb-b" data-max>最高</button><button class="bb-b p" data-go' + (played ? ' disabled' : '') + '>開始</button></div>' +
+        '<div class="mut">連贏 10 次 = 下注 × 1,024。' + (played ? '今天已經玩過了，明天 0 點再來。' : '') + '　卡普拉點數 ' + fmt(kafra()) + '</div></div>';
+    }
+    var log = (r.log || []).slice(-20).reverse();
+    html += '<div class="mut">紀錄</div><table><tr><th>日期</th><th>下注</th><th>連勝</th><th>拿到</th></tr>' + (log.length ? log.map(function (x) { return '<tr><td>' + x.date + '</td><td class="num">' + fmt(x.bet) + '</td><td class="num">' + x.wins + '</td><td class="num">' + fmt(x.got) + '</td></tr>'; }).join('') : '<tr><td colspan="4" class="mut">還沒有紀錄</td></tr>') + '</table>';
+    var w = dlg('幸運商人', html, []); bindLuckyTabs(w);
+    var bet = w.querySelector('[data-bet]');
+    if (bet) {
+      w.querySelector('[data-min]').onclick = function () { bet.value = RPS_MIN; };
+      w.querySelector('[data-max]').onclick = function () { bet.value = RPS_MAX; };
+      w.querySelector('[data-go]').onclick = function () {
+        var b = Math.round(+bet.value); if (!(b >= RPS_MIN && b <= RPS_MAX)) { alertIn('下注要在 10,000 ~ 100,000 點之間'); return; }
+        var rr = rpsState(); if (rr.date === twDate()) return;
+        if (!addKafra(-b)) { alertIn('卡普拉點數不夠'); return; }
+        upd(function (g) { g.rps = g.rps || {}; g.rps.date = twDate(); g.rps.live = {bet: b, pot: b, wins: 0}; });
+        rpsTab();
+      };
+    }
+    w.querySelectorAll('[data-h]').forEach(function (b) { b.onclick = function () { rpsPlay(+b.dataset.h); }; });
+    var st = w.querySelector('[data-stop]'); if (st) st.onclick = function () { rpsEnd(true); };
+  }
+  function alertIn(t) { var b = body(); if (!b) return; var p = b.querySelector('.bb-alert'); if (!p) { p = document.createElement('div'); p.className = 'bb-alert bad'; b.insertBefore(p, b.firstChild); } p.textContent = t; }
+  function rpsPlay(h) {
+    var r = rpsState(), live = r.live; if (!live) return;
+    var m = Math.floor(Math.random() * 3), res = h === m ? '平手' : ((h + 2) % 3 === m ? '贏' : '輸');
+    if (res === '贏') { live.pot *= 2; live.wins++; } else if (res === '輸') { live.pot = 0; }
+    live.last = [HAND[h], HAND[m], res];
+    upd(function (g) { g.rps.live = live; });
+    if (res === '輸') rpsEnd(false); else if (live.wins >= RPS_WINS) rpsEnd(true); else rpsTab();
+  }
+  function rpsEnd(collect) {
+    var r = rpsState(), live = r.live; if (!live) return;
+    var got = collect ? live.pot : 0; if (got) addKafra(got);
+    upd(function (g) { g.rps.live = null; g.rps.log = (g.rps.log || []).concat([{date: g.rps.date, bet: live.bet, wins: live.wins, got: got}]).slice(-60); });
+    rpsTab(); var b = body(); if (b && live.last) { var p = document.createElement('div'); p.className = 'bb-card'; p.innerHTML = '你出 <b>' + live.last[0] + '</b>，商人出 <b>' + live.last[1] + '</b>：' + (got ? '<b class="ok">拿到 ' + fmt(got) + ' 點</b>' : '<b class="bad">彩金歸零</b>'); b.insertBefore(p, b.children[2] || null); }
+  }
+
+  // ================= 幸運商人：樂透 =================
+  var LT_PRICE = 1000, LT_MAX = 100, LT_BASE = 10000000, LT_N = 52, LT_PICK = 6;
+  var LT_SHARE = [1 / 3, 1 / 7, 5 / 21, 2 / 7]; // 頭獎(6)、貳獎(5)、參獎(4)、肆獎(3)
+  var LT_NAMES = ['頭獎（中 6 個）', '貳獎（中 5 個）', '參獎（中 4 個）', '肆獎（中 3 個）'];
+  function aiNames() { var a = []; try { (window.__roNpc && window.__roNpc.npcs || []).forEach(function (n) { if (n && n.name) a.push(n.name); }); } catch (e) {} if (!a.length) a = ['阿晴', '凜冬', 'Kuro', '小海豹', '老K']; return a; }
+  function pick6(r) { var s = []; while (s.length < LT_PICK) { var x = 1 + Math.floor(r() * LT_N); if (s.indexOf(x) < 0) s.push(x); } return s.sort(function (a, b) { return a - b; }); }
+  function aiTickets(date) { var names = aiNames(), out = []; names.forEach(function (n) { var r = rng('lt-ai:' + date + ':' + n), k = 20 + Math.floor(r() * 81); for (var i = 0; i < k; i++) out.push({who: n, nums: pick6(r)}); }); return out; }
+  function winNums(date) { return pick6(rng('lt-draw:' + date + ':bearbao')); }
+  function ltDay(g, date) { g.lt = g.lt || {}; g.lt.days = g.lt.days || {}; return g.lt.days[date] = g.lt.days[date] || {mine: []}; }
+  function matchN(a, b) { var n = 0; a.forEach(function (x) { if (b.indexOf(x) >= 0) n++; }); return n; }
+  // 把開過獎的日子依序結算（AI 也會參與）；沒人中的獎金累積到下一天
+  function ltSettle() {
+    return upd(function (g) {
+      g.lt = g.lt || {}; g.lt.days = g.lt.days || {};
+      var now = Date.now(), today = twDate(), start = g.lt.start || today;
+      if (!g.lt.start) g.lt.start = start;
+      var d = g.lt.settledTo ? addDays(g.lt.settledTo, 1) : start, guard = 0, gained = 0;
+      while (guard++ < 400) {
+        if (twAt(d, 21, 0) > now) break;
+        var day = g.lt.days[d] || {mine: []}, carry = g.lt.carry || [0, 0, 0, 0], ai = aiTickets(d), w = winNums(d);
+        var all = ai.map(function (t) { return t.nums; }).concat(day.mine), sold = all.length * LT_PRICE;
+        var pool = Math.floor(sold * 0.9) + LT_BASE, wins = [0, 0, 0, 0], myWin = [0, 0, 0, 0];
+        all.forEach(function (t, i) { var m = matchN(t, w); if (m >= 3) { wins[6 - m]++; if (i >= ai.length) myWin[6 - m]++; } });
+        var prize = [0, 0, 0, 0], next = [0, 0, 0, 0];
+        for (var k = 0; k < 4; k++) { var amt = Math.floor(pool * LT_SHARE[k]) + (carry[k] || 0); if (wins[k]) prize[k] = Math.floor(amt / wins[k]); else next[k] = amt; }
+        var got = 0; for (k = 0; k < 4; k++) got += myWin[k] * prize[k];
+        if (day.mine.length || got) { day.win = w; day.pool = pool; day.prize = prize; day.wins = wins; day.myWin = myWin; day.got = got; g.lt.days[d] = day; }
+        g.lt.carry = next; g.lt.settledTo = d; gained += got;
+        d = addDays(d, 1);
+      }
+      // 只留最近 40 天
+      Object.keys(g.lt.days).sort().slice(0, -40).forEach(function (k) { delete g.lt.days[k]; });
+      return gained;
+    });
+  }
+  var ltPend = [], ltSel = [];
+  function lottoTab() {
+    var gained = ltSettle(); if (gained) addKafra(gained);
+    var g = G(), today = twDate(), now = Date.now(), cut = twAt(today, 20, 30), draw = twAt(today, 21, 0);
+    var day = (g.lt && g.lt.days && g.lt.days[today]) || {mine: []}, selling = now < cut, left = LT_MAX - day.mine.length;
+    var ai = aiTickets(today), sold = (ai.length + day.mine.length) * LT_PRICE, pool = Math.floor(sold * 0.9) + LT_BASE, carry = (g.lt && g.lt.carry) || [0, 0, 0, 0];
+    var sec = Math.max(0, Math.floor((cut - now) / 1000)), cd = Math.floor(sec / 3600) + ':' + String(Math.floor(sec / 60) % 60).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+    var state = selling ? '販售中' : (now < draw ? '已截止，21:00 開獎' : '已開獎');
+    var html = luckyHead('lotto') + (gained ? '<div class="bb-card ok">樂透中獎，已入帳 ' + fmt(gained) + ' 卡普拉點數</div>' : '') +
+      '<div class="bb-card">今日樂透 <b>' + today + '</b>　' + state + '<br>截止 20:30　開獎 21:00' + (selling ? '　截止倒數 <b>' + cd + '</b>' : '') + '<br>票價 <b>1,000</b> 卡普拉點　每人每天上限 <b>100</b> 張　今天還能買 <b>' + left + '</b> 張　<span class="mut">卡普拉點數 ' + fmt(kafra()) + '</span></div>' +
+      '<div class="bb-card">彩池 <span class="big">' + fmt(pool) + '</span><div class="mut">彩池 = 當日銷售額的 90% + 每日起始獎金 10,000,000（AI 冒險者也會買：今天 ' + fmt(ai.length) + ' 張）</div>' +
+      '<table><tr><th>獎別</th><th>預估總額</th></tr>' + LT_NAMES.map(function (n, k) { return '<tr><td>' + n + '</td><td class="num">' + fmt(Math.floor(pool * LT_SHARE[k]) + (carry[k] || 0)) + '</td></tr>'; }).join('') + '</table>' +
+      '<div class="mut">累積：' + LT_NAMES.map(function (n, k) { return n.slice(0, 2) + ' ' + fmt(carry[k] || 0); }).join('，') + '</div></div>';
+    if (selling) {
+      var balls = ''; for (var i = 1; i <= LT_N; i++) balls += '<span class="ball' + (ltSel.indexOf(i) >= 0 ? ' on' : '') + '" data-n="' + i + '">' + String(i).padStart(2, '0') + '</span>';
+      html += '<div class="bb-card">選號 已選 <b>' + ltSel.length + ' / 6</b><div>' + balls + '</div><div class="row"><button class="bb-b" data-rand>隨機選號</button><button class="bb-b" data-clr>清除</button><button class="bb-b p" data-add' + (ltSel.length === 6 ? '' : ' disabled') + '>加到待買清單</button></div>' +
+        '<div>待買清單 ' + ltPend.length + ' 張（' + fmt(ltPend.length * LT_PRICE) + ' 點）' + ltPend.map(function (t, i) { return '<div>' + t.map(function (x) { return String(x).padStart(2, '0'); }).join(' ') + ' <button class="bb-b" data-del="' + i + '">移除</button></div>'; }).join('') + '</div>' +
+        '<div class="row"><button class="bb-b" data-r10>隨機 10 張加到清單</button><button class="bb-b p" data-buy' + (ltPend.length && ltPend.length <= left ? '' : ' disabled') + '>購買</button></div></div>';
+    }
+    var days = g.lt && g.lt.days ? Object.keys(g.lt.days).sort().reverse() : [];
+    html += '<div class="mut">我的彩券</div><table><tr><th>日期</th><th>張數</th><th>開獎號碼</th><th>中獎</th><th>拿到</th></tr>' +
+      (days.length ? days.map(function (d) { var x = g.lt.days[d]; return '<tr><td>' + d + '</td><td class="num">' + x.mine.length + '</td><td>' + (x.win ? x.win.map(function (n) { return String(n).padStart(2, '0'); }).join(' ') : '尚未開獎') + '</td><td>' + (x.myWin ? x.myWin.map(function (n, k) { return n ? LT_NAMES[k].slice(0, 2) + '×' + n : ''; }).filter(Boolean).join('、') || '沒中' : '') + '</td><td class="num">' + (x.got != null ? fmt(x.got) : '') + '</td></tr>'; }).join('') : '<tr><td colspan="5" class="mut">還沒有買過</td></tr>') + '</table>';
+    var w = dlg('幸運商人', html, []); bindLuckyTabs(w);
+    w.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { var n = +b.dataset.n, i = ltSel.indexOf(n); if (i >= 0) ltSel.splice(i, 1); else if (ltSel.length < 6) ltSel.push(n); lottoTab(); }; });
+    var q = function (s) { return w.querySelector(s); };
+    if (q('[data-rand]')) q('[data-rand]').onclick = function () { ltSel = pick6(Math.random); lottoTab(); };
+    if (q('[data-clr]')) q('[data-clr]').onclick = function () { ltSel = []; lottoTab(); };
+    if (q('[data-add]')) q('[data-add]').onclick = function () { if (ltSel.length === 6) { ltPend.push(ltSel.slice().sort(function (a, b) { return a - b; })); ltSel = []; } lottoTab(); };
+    if (q('[data-r10]')) q('[data-r10]').onclick = function () { for (var i = 0; i < 10; i++) ltPend.push(pick6(Math.random)); lottoTab(); };
+    w.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { ltPend.splice(+b.dataset.del, 1); lottoTab(); }; });
+    if (q('[data-buy]')) q('[data-buy]').onclick = function () {
+      var t = twDate(); if (Date.now() >= twAt(t, 20, 30)) { lottoTab(); return; }
+      var cnt = ltPend.length, have = (((G().lt || {}).days || {})[t] || {mine: []}).mine.length;
+      if (!cnt || have + cnt > LT_MAX) { alertIn('每人每天最多 100 張'); return; }
+      if (!addKafra(-cnt * LT_PRICE)) { alertIn('卡普拉點數不夠'); return; }
+      var buy = ltPend.slice(); ltPend = [];
+      upd(function (g) { var d = ltDay(g, t); d.mine = d.mine.concat(buy); if (!g.lt.start) g.lt.start = t; });
+      lottoTab();
+    };
+  }
+
+  // ================= 拍賣商人 + AI 冒險者 =================
+  var SLOT_ZH = {weapon: '武器', armor: '盔甲', shield: '盾牌', garment: '披肩', shoes: '鞋子', footgear: '鞋子', accessory: '飾品', headgear: '頭飾', head_top: '頭飾', head_mid: '頭飾', head_low: '頭飾'};
+  var QUAL = ['普通', '優良', '稀有', '史詩', '傳說'];
+  function itemSlot(d) { if (!d) return ''; var s = d.slot || d.type || d.equip || d.loc || ''; if (Array.isArray(s)) s = s[0]; return String(s); }
+  function itemTier(d) { return d && (d.tier || d.t) || 1; }
+  function itemQual(it) { var q = it && (it.quality != null ? it.quality : it.q); if (typeof q === 'string') { var i = ['common', 'good', 'rare', 'epic', 'legendary'].indexOf(q); return i < 0 ? 0 : i; } return Math.max(0, Math.min(4, q | 0)); }
+  function priceGuess(it, card) {
+    if (card) { var d = (window.bbCardDefs || {})[fuseBase(card)], k = cardKind(d), base = {normal: 150, mini: 3400, mvp: 9000}[k] * Math.pow(1.35, (d && d.tier || 1) - 1); var lv = fuseLv(card); return Math.round(base * 1.7 * Math.pow(NEED[k], lv) / 100) * 100 || 1000; }
+    var dd = itemDef(it.itemId), t = itemTier(dd), q = itemQual(it); return Math.round(800 * Math.pow(1.35, t - 1) * (1 + q * 1.2) * 1.7 / 100) * 100;
+  }
+  function aucData(g) { g.auc = g.auc || {list: [], buy: [], sold: [], seq: 1, aiAt: 0}; return g.auc; }
+  // AI 冒險者：照時間打怪拿到東西就上架，也會買玩家上架的東西、接玩家的收購單；AI 最多只賣到 ·改5
+  var AI_MAX_FUSE = 5;
+  function aiPools() {
+    var eq = [], cards = [];
+    try { var I = window.bbItems || {}; Object.keys(I).forEach(function (id) { var d = I[id]; id = +id; if (!d || id >= 700000) return; if ((d.cardSlots != null || itemSlot(d)) && itemSlot(d) && SLOT_ZH[itemSlot(d)]) eq.push(id); }); } catch (e) {}
+    try { var D = window.bbCardDefs || {}; Object.keys(D).forEach(function (id) { id = +id; if (id < FUSE_BASE && D[id] && D[id].bonuses && D[id].bonuses.length) cards.push(id); }); } catch (e) {}
+    return {eq: eq, cards: cards};
+  }
+  function aiTick() {
+    if (!window.bbItems || !window.bbCardDefs) return;
+    upd(function (g) {
+      var A = aucData(g), now = Date.now(), H = 3600e3, from = Math.max(A.aiAt || 0, now - 24 * H), names = aiNames(), P = null;
+      var hour = Math.floor(from / H) + 1, last = Math.floor(now / H);
+      for (var h = hour; h <= last; h++) {
+        P = P || aiPools(); if (!P.eq.length && !P.cards.length) break;
+        names.forEach(function (n) {
+          var r = rng('auc:' + h + ':' + n);
+          // 打怪拿到的東西上架（每小時 0~2 件）
+          var k = Math.floor(r() * 3);
+          for (var i = 0; i < k; i++) {
+            var L = {id: A.seq++, seller: n, ai: true, at: h * H, qty: 1};
+            if (r() < 0.55 && P.eq.length) { var id = P.eq[Math.floor(r() * P.eq.length)], it = window.bbMk ? window.bbMk(id) : {uid: 'ai' + A.seq, itemId: id, cards: []}; var q = r(); it.quality = q < 0.55 ? 0 : q < 0.8 ? 1 : q < 0.93 ? 2 : q < 0.99 ? 3 : 4; L.item = it; L.price = Math.round(priceGuess(it) * (0.8 + r() * 0.7) / 100) * 100; }
+            else if (P.cards.length) { var c = P.cards[Math.floor(r() * P.cards.length)], lv = r() < 0.85 ? 0 : 1 + Math.floor(r() * AI_MAX_FUSE); if (lv > AI_MAX_FUSE) lv = AI_MAX_FUSE; L.card = fuseId(c, lv); L.price = Math.round(priceGuess(null, L.card) * (0.8 + r() * 0.7) / 100) * 100; }
+            else continue;
+            A.list.push(L);
+          }
+          // 買玩家上架的東西（價格不超過估價 1.3 倍，每小時有機會）
+          A.list.forEach(function (l) { if (l.ai || l.soldTo) return; var v = l.card ? priceGuess(null, l.card) : priceGuess(l.item); if (l.price <= v * 1.3 && r() < 0.12) { l.soldTo = n; l.soldAt = h * H; } });
+          // 接玩家的收購單：AI 若有符合的上架品就賣給玩家
+          (A.buy || []).forEach(function (b) { if (b.done || b.ai) return; var v = b.card ? priceGuess(null, b.card) : (b.itemId ? priceGuess({itemId: b.itemId}) : 0); if (v && b.price >= v * 0.9 && r() < 0.15) { b.done = n; b.doneAt = h * H; } });
+        });
+      }
+      // AI 上架品放 48 小時；清掉太舊的
+      A.list = A.list.filter(function (l) { return !(l.ai && (now - l.at > 48 * H || l.buyer)); }).slice(-400);
+      A.aiAt = now;
+    });
+  }
+  function aucCollect() {
+    // 玩家的東西被 AI 買走 → 點數入帳；收購單被接 → 東西入背包
+    var got = 0, items = [], msgs = [];
+    upd(function (g) {
+      var A = aucData(g);
+      A.list = A.list.filter(function (l) { if (!l.ai && l.soldTo) { got += l.price; msgs.push(l.soldTo + ' 買走了 ' + listName(l) + '（' + fmt(l.price) + ' 點）'); A.sold.push({at: l.soldAt, name: listName(l), price: l.price, buyer: l.soldTo}); return false; } return true; });
+      (A.buy || []).forEach(function (b) { if (b.done && !b.paidOut) { b.paidOut = true; items.push(b); msgs.push(b.done + ' 接了你的收購：' + (b.card ? cardName(b.card) : itemName(b.itemId)) + '（' + fmt(b.price) + ' 點）'); } });
+      A.buy = (A.buy || []).filter(function (b) { return !b.paidOut; });
+      A.sold = A.sold.slice(-80);
+    });
+    if (got) addKafra(got);
+    if (items.length) { var c = liveChar(); if (c) { items.forEach(function (b) { if (b.card) c.cards[b.card] = (c.cards[b.card] | 0) + 1; else if (window.bbMk) c.inventory.push(Object.assign(window.bbMk(b.itemId), {owner: c.id})); }); saveChar(c); } }
+    return msgs;
+  }
+  function listName(l) { return l.card ? cardName(l.card) : itemName(l.item.itemId) + (l.item.refine ? ' +' + l.item.refine : ''); }
+  function listKind(l) { if (l.card) return '卡片'; var d = itemDef(l.item.itemId); return SLOT_ZH[itemSlot(d)] ? '裝備' : '材料'; }
+  var aucF = {tab: 'browse', cat: '', slot: '', qual: '', tier: '', sort: 'new', mine: false, q: ''};
+  function aucNpc(tab) {
+    if (tab) aucF.tab = tab;
+    aiTick(); ensureAllFused(); var msgs = aucCollect();
+    var head = '<div class="bb-card">卡普拉點數 <span class="big">' + fmt(kafra()) + '</span></div>' + (msgs.length ? '<div class="bb-card ok">' + msgs.map(esc).join('<br>') + '</div>' : '') +
+      '<div class="bb-tabs">' + [['browse', '瀏覽'], ['sell', '上架'], ['mine', '我的拍賣'], ['buy', '收購']].map(function (t) { return '<button data-tab="' + t[0] + '"' + (aucF.tab === t[0] ? ' class="on"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div>';
+    var html = head + ({browse: aucBrowse, sell: aucSell, mine: aucMine, buy: aucBuy}[aucF.tab])();
+    var w = dlg('拍賣所', html, []);
+    w.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { aucNpc(b.dataset.tab); }; });
+    ({browse: bindBrowse, sell: bindSell, mine: bindMine, buy: bindBuy}[aucF.tab])(w);
+  }
+  function canUse(l) {
+    var c = cur(); if (!c || l.card) return true; var d = itemDef(l.item.itemId); if (!d) return true;
+    var jobs = d.jobs || d.job || d.classes; if (!jobs) return true; if (!Array.isArray(jobs)) jobs = [jobs];
+    return jobs.some(function (j) { return j === c.job || j === c.promotion || j === 'all'; });
+  }
+  function aucBrowse() {
+    var A = aucData(G()), L = A.list.filter(function (l) { return !l.soldTo && !l.buyer; });
+    L = L.filter(function (l) {
+      if (aucF.cat && listKind(l) !== aucF.cat) return false;
+      if (aucF.slot && (l.card || SLOT_ZH[itemSlot(itemDef(l.item.itemId))] !== aucF.slot)) return false;
+      if (aucF.qual !== '' && (l.card || itemQual(l.item) !== +aucF.qual)) return false;
+      if (aucF.tier && (l.card ? ((window.bbCardDefs || {})[fuseBase(l.card)] || {}).tier : itemTier(itemDef(l.item.itemId))) != aucF.tier) return false;
+      if (aucF.mine && !canUse(l)) return false;
+      if (aucF.q && listName(l).indexOf(aucF.q) < 0) return false;
+      return true;
+    });
+    L.sort(aucF.sort === 'low' ? function (a, b) { return a.price - b.price; } : aucF.sort === 'high' ? function (a, b) { return b.price - a.price; } : function (a, b) { return b.at - a.at; });
+    var sel = function (k, opts) { return '<select data-f="' + k + '">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(aucF[k]) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>'; };
+    return '<div class="row">' + sel('cat', [['', '全部類別'], ['裝備', '裝備'], ['卡片', '卡片'], ['材料', '材料'], ['寵物蛋', '寵物蛋'], ['時裝', '時裝']]) +
+      sel('slot', [['', '全部部位'], ['武器', '武器'], ['盔甲', '盔甲'], ['盾牌', '盾牌'], ['披肩', '披肩'], ['鞋子', '鞋子'], ['頭飾', '頭飾'], ['飾品', '飾品']]) +
+      sel('qual', [['', '全部品質']].concat(QUAL.map(function (q, i) { return [i, q]; }))) +
+      sel('tier', [['', '全部 Tier'], [1, 'Tier 1'], [2, 'Tier 2'], [3, 'Tier 3'], [4, 'Tier 4'], [5, 'Tier 5']]) +
+      sel('sort', [['new', '最新上架'], ['low', '價格低到高'], ['high', '價格高到低']]) +
+      '<label><input type="checkbox" data-mineuse' + (aucF.mine ? ' checked' : '') + '> 只顯示我能用的</label><input data-q placeholder="搜尋名稱" value="' + esc(aucF.q) + '" style="width:130px"></div>' +
+      '<div class="ilist"><table><tr><th>物品</th><th>類別</th><th>賣家</th><th>價格</th><th></th></tr>' +
+      L.slice(0, 200).map(function (l) { return '<tr><td>' + esc(listName(l)) + (l.item && itemQual(l.item) ? '　<span class="mut">' + QUAL[itemQual(l.item)] + '</span>' : '') + '</td><td>' + listKind(l) + '</td><td>' + esc(l.seller) + (l.ai ? '<span class="ai">AI</span>' : '') + '</td><td class="num">' + fmt(l.price) + '</td><td>' + (l.ai ? '<button class="bb-b p" data-buyid="' + l.id + '"' + (kafra() >= l.price ? '' : ' disabled') + '>購買</button>' : '<span class="mut">我的</span>') + '</td></tr>'; }).join('') +
+      (L.length ? '' : '<tr><td colspan="5" class="mut">目前沒有符合的商品</td></tr>') + '</table></div><div class="mut">共 ' + L.length + ' 件</div>';
+  }
+  function bindBrowse(w) {
+    w.querySelectorAll('select[data-f]').forEach(function (s) { s.onchange = function () { aucF[s.dataset.f] = s.value; aucNpc(); }; });
+    var m = w.querySelector('[data-mineuse]'); m.onchange = function () { aucF.mine = m.checked; aucNpc(); };
+    var q = w.querySelector('[data-q]'); q.onchange = function () { aucF.q = q.value.trim(); aucNpc(); };
+    w.querySelectorAll('[data-buyid]').forEach(function (b) { b.onclick = function () { aucBuyIt(+b.dataset.buyid); }; });
+  }
+  function aucBuyIt(id) {
+    var A = aucData(G()), l = A.list.filter(function (x) { return x.id === id; })[0]; if (!l || l.buyer || l.soldTo) return aucNpc();
+    var c = liveChar(); if (!c) return;
+    if (!addKafra(-l.price)) { alertIn('卡普拉點數不夠'); return; }
+    if (l.card) c.cards[l.card] = (c.cards[l.card] | 0) + 1; else c.inventory.push(Object.assign({}, l.item, {uid: (window.bbMk ? window.bbMk(l.item.itemId).uid : 'b' + Date.now()), owner: c.id}));
+    saveChar(c);
+    upd(function (g) { var A2 = aucData(g); A2.list.forEach(function (x) { if (x.id === id) x.buyer = c.name; }); });
+    aucNpc(); var b = body(); if (b) { var p = document.createElement('div'); p.className = 'bb-card ok'; p.textContent = '買到 ' + listName(l) + '，花了 ' + fmt(l.price) + ' 點'; b.insertBefore(p, b.firstChild); }
+  }
+  function myGoods() {
+    var c = liveChar(); if (!c) return {eq: [], cards: []};
+    var eqd = {}; try { Object.values(c.equipped || {}).forEach(function (u) { eqd[u] = 1; }); } catch (e) {}
+    var eq = (c.inventory || []).filter(function (it) { return !eqd[it.uid] && !it.bound && !it.equippedOnce; });
+    var cards = Object.keys(c.cards || {}).filter(function (k) { return c.cards[k] > 0; }).map(Number);
+    return {eq: eq, cards: cards, c: c};
+  }
+  function aucSell() {
+    var M = myGoods();
+    return '<div class="mut">選背包裡沒有裝備中的物品或卡冊裡的卡，訂好價格上架。上架期間東西會先由拍賣所保管，取消就退回；被買走時點數自動入帳。</div>' +
+      '<div class="ilist"><table><tr><th>物品</th><th>估價</th><th>價格</th><th></th></tr>' +
+      M.eq.map(function (it) { var p = priceGuess(it); return '<tr><td>' + esc(itemName(it.itemId)) + (itemQual(it) ? '　<span class="mut">' + QUAL[itemQual(it)] + '</span>' : '') + '</td><td class="num">' + fmt(p) + '</td><td><input type="number" min="1" value="' + p + '" style="width:110px" data-p="i:' + it.uid + '"></td><td><button class="bb-b p" data-sell="i:' + it.uid + '">上架</button></td></tr>'; }).join('') +
+      M.cards.map(function (id) { var p = priceGuess(null, id); return '<tr><td>' + esc(cardName(id)) + '　<span class="mut">×' + M.c.cards[id] + '</span></td><td class="num">' + fmt(p) + '</td><td><input type="number" min="1" value="' + p + '" style="width:110px" data-p="c:' + id + '"></td><td><button class="bb-b p" data-sell="c:' + id + '">上架</button></td></tr>'; }).join('') +
+      (M.eq.length + M.cards.length ? '' : '<tr><td colspan="4" class="mut">沒有可以上架的東西</td></tr>') + '</table></div>';
+  }
+  function bindSell(w) {
+    w.querySelectorAll('[data-sell]').forEach(function (b) { b.onclick = function () {
+      var k = b.dataset.sell, price = Math.round(+w.querySelector('[data-p="' + k + '"]').value); if (!(price > 0)) return;
+      var c = liveChar(); if (!c) return; var L = {seller: c.name, ai: false, at: Date.now(), qty: 1, price: price};
+      if (k[0] === 'i') { var uid = k.slice(2), i = c.inventory.findIndex(function (x) { return x.uid === uid; }); if (i < 0) return; L.item = c.inventory.splice(i, 1)[0]; }
+      else { var id = +k.slice(2); if (!(c.cards[id] > 0)) return; c.cards[id]--; if (!c.cards[id]) delete c.cards[id]; L.card = id; }
+      saveChar(c); upd(function (g) { var A = aucData(g); L.id = A.seq++; A.list.push(L); });
+      aucNpc('sell');
+    }; });
+  }
+  function aucMine() {
+    var A = aucData(G()), c = cur(), L = A.list.filter(function (l) { return !l.ai && !l.soldTo; });
+    return '<div class="ilist"><table><tr><th>物品</th><th>價格</th><th>上架時間</th><th></th></tr>' +
+      L.map(function (l) { var t = tw(l.at); return '<tr><td>' + esc(listName(l)) + '</td><td class="num">' + fmt(l.price) + '</td><td>' + t.m + '/' + t.d + ' ' + String(t.h).padStart(2, '0') + ':' + String(t.mi).padStart(2, '0') + '</td><td><button class="bb-b" data-cancel="' + l.id + '">取消</button></td></tr>'; }).join('') +
+      (L.length ? '' : '<tr><td colspan="4" class="mut">目前沒有上架中的東西</td></tr>') + '</table></div>' +
+      '<div class="mut">賣出紀錄</div><table><tr><th>時間</th><th>物品</th><th>買家</th><th>價格</th></tr>' + (A.sold || []).slice().reverse().slice(0, 30).map(function (s) { var t = tw(s.at); return '<tr><td>' + t.m + '/' + t.d + ' ' + String(t.h).padStart(2, '0') + ':' + String(t.mi).padStart(2, '0') + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.buyer) + '<span class="ai">AI</span></td><td class="num">' + fmt(s.price) + '</td></tr>'; }).join('') + '</table>';
+  }
+  function bindMine(w) {
+    w.querySelectorAll('[data-cancel]').forEach(function (b) { b.onclick = function () {
+      var id = +b.dataset.cancel, l = null; upd(function (g) { var A = aucData(g); var i = A.list.findIndex(function (x) { return x.id === id && !x.ai && !x.soldTo; }); if (i >= 0) l = A.list.splice(i, 1)[0]; });
+      if (l) { var c = liveChar(); if (c) { if (l.card) c.cards[l.card] = (c.cards[l.card] | 0) + 1; else c.inventory.push(l.item); saveChar(c); } }
+      aucNpc('mine');
+    }; });
+  }
+  function aucBuy() {
+    var A = aucData(G());
+    return '<div class="mut">掛收購單：寫要收購的物品或卡片名稱、願意出的價格，點數先由拍賣所保管；AI 冒險者打到東西時會接單，東西自動進背包，取消就退回點數。</div>' +
+      '<div class="row"><input data-bq placeholder="物品或卡片名稱／代號" style="flex:1;min-width:160px"><input type="number" data-bp placeholder="價格" min="1" style="width:120px"><button class="bb-b p" data-bgo>掛單</button></div><div data-bres class="mut"></div>' +
+      '<table><tr><th>收購物品</th><th>價格</th><th>狀態</th><th></th></tr>' + (A.buy || []).map(function (b) { return '<tr><td>' + esc(b.card ? cardName(b.card) : itemName(b.itemId)) + '</td><td class="num">' + fmt(b.price) + '</td><td>' + (b.done ? '已成交' : '等待中') + '</td><td>' + (b.done ? '' : '<button class="bb-b" data-bcancel="' + b.id + '">取消</button>') + '</td></tr>'; }).join('') + ((A.buy || []).length ? '' : '<tr><td colspan="4" class="mut">沒有收購單</td></tr>') + '</table>';
+  }
+  function bindBuy(w) {
+    var go = w.querySelector('[data-bgo]'); go.onclick = function () {
+      var q = w.querySelector('[data-bq]').value.trim(), p = Math.round(+w.querySelector('[data-bp]').value), out = w.querySelector('[data-bres]');
+      if (!q || !(p > 0)) { out.textContent = '請填名稱和價格'; return; }
+      var r = []; try { r = window.roGMItemSearch ? window.roGMItemSearch(q) : []; } catch (e) {}
+      var hit = r.filter(function (x) { return String(x[0]) === q || x[1] === q || x[1].replace(/（卡片）$/, '') === q; })[0] || (r.length === 1 ? r[0] : null);
+      if (!hit) { out.textContent = r.length ? '符合的有 ' + r.length + ' 個，請寫完整名稱或代號：' + r.slice(0, 8).map(function (x) { return x[0] + ' ' + x[1]; }).join('、') : '找不到這個物品'; return; }
+      if (!addKafra(-p)) { out.textContent = '卡普拉點數不夠'; return; }
+      upd(function (g) { var A = aucData(g); var b = {id: A.seq++, price: p, at: Date.now()}; if (hit[2] === 'card') b.card = +hit[0]; else b.itemId = +hit[0]; A.buy.push(b); });
+      aucNpc('buy');
+    };
+    w.querySelectorAll('[data-bcancel]').forEach(function (b) { b.onclick = function () {
+      var id = +b.dataset.bcancel, back = 0; upd(function (g) { var A = aucData(g); A.buy = A.buy.filter(function (x) { if (x.id === id && !x.done) { back = x.price; return false; } return true; }); });
+      if (back) addKafra(back); aucNpc('buy');
+    }; });
+  }
+
+  // ================= 廣場：加 NPC、拿掉露天商店與開店 =================
+  var NPCS = [
+    ['bb_auction', 'npc_vending', '拍賣商人', '和拍賣商人交談', -560, 470, 1, function () { aucNpc('browse'); }],
+    ['bb_lucky', 'npc_jester', '幸運商人', '和幸運商人交談', -600, 610, 1, function () { luckyNpc('rps'); }],
+    ['bb_fuse', 'npc_jeweler', '卡片合成師', '和卡片合成師交談', -560, 760, 2, function () { fuseNpc('', false); }],
+    ['bb_rebirth', 'npc_bishop', '轉生師', '和轉生師交談', -330, 860, 0, rebirthNpc]
+  ];
+  function setupPlaza(plaza) {
+    window.__bbPlaza = plaza;
+    try {
+      var have = {}; (plaza.npcs || []).forEach(function (n) { have[n.id] = 1; });
+      NPCS.forEach(function (n) { if (!have[n[0]] && typeof plaza.addNpc === 'function') plaza.addNpc(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7]); });
+    } catch (e) { console.warn('熊寶 NPC', e); }
+    try { var b = document.getElementById('lobby-shop'); if (b) b.remove(); } catch (e) {}
+    try { var n = (window.__roNpc && window.__roNpc.npcs || []).length; } catch (e) {}
+    ensureAllFused(); setTimeout(aiTick, 3000);
+  }
+  var attach;
+  try {
+    Object.defineProperty(window, 'roNpcAttach', {configurable: true, get: function () { return attach; }, set: function (v) {
+      attach = function (plaza) { var r; try { r = v.apply(this, arguments); } finally { try { setupPlaza(plaza); } catch (e) {} } return r; };
+    }});
+  } catch (e) {}
+  // 露天商店側欄（AI 擺攤）全部改由拍賣商人取代
+  function hideStalls() {
+    document.querySelectorAll('#lobby-ui *').forEach(function (el) {
+      if (el.children.length > 6 || el.dataset.bbHidden) return;
+      var t = (el.firstChild && el.firstChild.nodeType === 3 ? el.firstChild.nodeValue : '') || '';
+      if (/^\s*(露天商店|開店)\s*$/.test(t)) { var box = el.closest('aside, section, .panel, [class*=side], [class*=shop], [class*=vend]') || el; box.style.display = 'none'; box.dataset.bbHidden = '1'; }
+    });
+  }
+  var mo = new MutationObserver(function () { lapUi(); hideStalls(); var s = document.getElementById('lobby-shop'); if (s) s.remove(); });
+  function start() { css(); mo.observe(document.documentElement, {childList: true, subtree: true}); ensureAllFused(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  setInterval(ensureAllFused, 15000);
+  window.bbGame = {auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
+})();

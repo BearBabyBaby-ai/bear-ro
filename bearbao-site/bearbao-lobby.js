@@ -1,7 +1,7 @@
 // 熊寶模式：帳號註冊、登入與雲端存檔（只送熊寶自己的 Google 雲端：WebOS／bear-ro）
 const AUTH = 'bearbao-auth-v1';
 const saveKeys = ['ro-survivors.characters.v1', 'ro-survivors.account.v1', 'ro-survivors.achievements.v1', 'ro-survivors.pets.v1'];
-const extraKeys = ['ro-survivors.cosmetics.v1'];
+const extraKeys = ['ro-survivors.cosmetics.v1', 'bearbao-game.v1'];
 const allKeys = [...saveKeys, ...extraKeys];
 const saveOwnerKey = 'ro-cloud-save-owner-v1';
 const baseKey = 'bearbao-save-baseline-v1';

@@ -31,7 +31,7 @@ const csp = ["default-src 'self'", "script-src 'self' 'unsafe-inline' 'unsafe-ev
   "font-src 'self' data: https://fonts.gstatic.com", `img-src 'self' data: blob: ${ASSET}`, `media-src 'self' data: blob: ${ASSET}`,
   `connect-src 'self' data: blob: ${ASSET} https://script.google.com https://script.googleusercontent.com https://fonts.googleapis.com https://fonts.gstatic.com`,
   "worker-src 'self' blob:", "frame-src 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"].join('; ');
-const head = `<meta http-equiv="Content-Security-Policy" content="${csp}" />\n    <script src="./bearbao-mode.js?v=${V}"></script>`;
+const head = `<meta http-equiv="Content-Security-Policy" content="${csp}" />\n    <script src="./bearbao-mode.js?v=${V}"></script>\n    <script src="./bearbao-game.js?v=${V}"></script>`;
 html = html.replace(/<meta charset="UTF-8"\s*\/?>/i, m => m + '\n    ' + head);
 if (!html.includes('Content-Security-Policy')) fail('沒有加到連線限制');
 html = html.replace(/<title>[\s\S]*?<\/title>/, '<title>熊寶倖存者</title>');
@@ -43,6 +43,51 @@ html = html.replace(/<div class="sp-logo">[\s\S]*?<div class="sp-tags">[\s\S]*?<
 if (html === before) fail('找不到首頁標題');
 html = html.replace(/[\u200b-\u200d\u2060\ufeff]/g, '');
 await writeFile(join(OUT, 'index.html'), html);
+
+// ---- 熊寶：解開主程式字串，套用熊寶的遊戲修改（找不到就跳過並記下，不讓網站壞掉） ----
+import {deob} from './bearbao-deob.mjs';
+const bbLog = [];
+async function bbPatchFile(match, fn) {
+  for (const f of await readdir(join(OUT, 'build'))) {
+    if (!match.test(f)) continue;
+    const file = join(OUT, 'build', f);
+    let js = await readFile(file, 'utf8');
+    const d = deob(js); if (!d.n) continue; js = d.code;
+    js = fn(js, f);
+    await writeFile(file, js);
+    bbLog.push(f + ' 解開字串 ' + d.n);
+  }
+}
+function bbRep(js, name, re, to) {
+  const before = js; js = js.replace(re, to);
+  bbLog.push((js === before ? '✗ ' : '✓ ') + name);
+  return js;
+}
+await bbPatchFile(/^soul_linker-.*\.js$/, js => {
+  // 底下技能格預設 6 格（二轉以上 7 格）
+  js = bbRep(js, '技能格 6', /const (\w+)=0x4;function (\w+)\((\w+)=0x1\)\{return \3>=0x2\?\1\+0x1:\1;\}/, (m, a, f, r) => `const ${a}=0x6;function ${f}(${r}=0x1){return ${r}>=0x2?${a}+0x1:${a};}`);
+  // 卡片資料給卡片合成師用
+  js = bbRep(js, '卡片資料', /(,(\w+)=\{\};)(function (\w+)\(\w+,\w+,\w+,\w+,\w+\)\{\2\[\w+\]=\{'id':)/, '$1globalThis.bbCardDefs=$2;globalThis.bbCardDe=(...a)=>$4(...a);$3');
+  // 轉生額外素質點
+  js = bbRep(js, '轉生素質點', /function (\w+)\((\w+),(\w+)\)\{return (\w+)\(\2\)-(\w+)\['reduce'\]/, (m, f, l, s, d, h) => `function ${f}(${l},${s}){return ${d}(${l})+(globalThis.bbStatBonus?globalThis.bbStatBonus():0)-${h}['reduce']`);
+  return js;
+});
+await bbPatchFile(/^main-.*\.js$/, js => {
+  // 周目：怪物強度依周目加成
+  js = bbRep(js, '周目強度', /(this\[["']mobDmg["']\]=this\[["']difficulty["']\]\[["']easy["']\]===0x1\?this\[["']difficulty["']\]\[["']damage["']\]\*\w+:this\[["']difficulty["']\]\[["']damage["']\]),/, '$1,this.bbLap=(globalThis.bbLapPick?globalThis.bbLapPick(this["stageId"]):1)||1,this["mobHp"]*=globalThis.bbLapHp?globalThis.bbLapHp(this.bbLap):1,this["mobDmg"]*=globalThis.bbLapDmg?globalThis.bbLapDmg(this.bbLap):1,');
+  // 周目：過關記錄
+  js = bbRep(js, '周目過關', /(\(this\["closeAt"\]=this\['lootUntil'\]=this\['time'\]\+\w+,)/, '$1(globalThis.bbLapWin&&globalThis.bbLapWin(this)),');
+  // 周目：記下難度視窗是哪一關
+  js = bbRep(js, '周目選關', /const (\w+)=!(\w+),(\w+)=!!\(\((\w+)=(\w+)\[(\w+)\]\)!=null&&\4\["season"\]\)/, (m, ...g) => `globalThis.bbDiffStage=${g[5]};` + m);
+  // 轉生：每局放逐、重抽、專注次數
+  js = bbRep(js, '轉生次數', /(W\["perksLeft"\]=\w+\?\{[^}]*\}:(\w+)==="training"\?[^:]*?\]\)\):)(\w+)\(\),W\["perksMax"\]/, (m, a, st, f) => `${a}(globalThis.bbPerks?globalThis.bbPerks(${f}(),${st}):${f}()),W["perksMax"]`);
+  // 給熊寶功能用的帳號存取
+  js = bbRep(js, '帳號存取', "window['roCharById']=st;", "window['roCharById']=st;window.bbAcc={get:()=>Pt(),set:a=>Yo(a),fresh:c=>{try{YI(c);}catch(e){}return c;},save:c=>io(c)};");
+  const mk = js.match(/\{\.\.\.(\w+)\((\w+)\[0x0\],(\w+)\[\2\[0x0\]\]\["cardSlots"\]\|\|0x0\)/);
+  js = bbRep(js, '物品產生', 'window["roGMGive"]=', mk ? `window.bbMk=(id,o)=>({...${mk[1]}(id,(${mk[3]}[id]||{})["cardSlots"]||0x0),...(o||{})}),window.bbItems=${mk[3]},window["roGMGive"]=` : 'window["roGMGive"]=');
+  return js;
+});
+console.log('熊寶遊戲修改：\n  ' + bbLog.join('\n  '));
 
 // ---- 難度滑桿（數量、傷害、HP、速度、事件）上限調到 5000（熊寶 12/19 要求）；獎勵算法不變 ----
 const DIFF_MAX = 5000;

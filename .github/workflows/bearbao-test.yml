@@ -1,0 +1,39 @@
+name: 熊寶 功能實測
+on:
+  push:
+    branches: [bbdev]
+    paths: ['scripts/bbtest/**', 'bearbao-site/**', 'scripts/bearbao-build-site.mjs', 'scripts/bearbao-deob.mjs', '.github/workflows/bearbao-test.yml']
+  workflow_dispatch:
+    inputs:
+      script: {description: '測試程式', default: 'game'}
+      vw: {description: '寬', default: '1280'}
+      vh: {description: '高', default: '720'}
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.repository == 'BearBabyBaby-ai/bear-ro'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          ref: privserver-code
+          path: privsrc
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: node scripts/bearbao-build-site.mjs privsrc "$RUNNER_TEMP/site"
+      # 只在這份測試用的網站打開訪客（正式網站不變），方便自動測試
+      - run: sed -i "s#document.addEventListener('click', e => {#document.addEventListener('bbtest-off', e => {#" "$RUNNER_TEMP/site/bearbao-lobby.js" && sed -i 's#if (!session() \&\& document.querySelector#if (false \&\& document.querySelector#' "$RUNNER_TEMP/site/bearbao-lobby.js" && sed -i 's#html:not(.ro-authenticated) \[data-sp-tab="guest"\]{display:none!important}##' "$RUNNER_TEMP/site/bearbao-mode.css"
+      - run: (cd "$RUNNER_TEMP/site" && nohup python3 -m http.server 8080 >/dev/null 2>&1 &) && sleep 2
+      - run: npm i --no-save playwright@1.57.0 && npx playwright install --with-deps chromium
+      - run: node scripts/bbtest/${{ github.event.inputs.script || 'game' }}.mjs
+        env:
+          VW: ${{ github.event.inputs.vw || '1280' }}
+          VH: ${{ github.event.inputs.vh || '720' }}
+      - name: 截圖印在紀錄裡
+        if: always()
+        run: |
+          for f in shot-*.jpg; do [ -f "$f" ] || continue; echo "@@img $f $(convert "$f" -resize 900x -quality 55 jpg:- | base64 -w0)"; done
