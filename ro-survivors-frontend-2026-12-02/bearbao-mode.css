@@ -19,3 +19,7 @@
 .bb-logo .bb-sub{color:#7a4520;background:#ffffffd9;box-shadow:0 2px 8px #b0601f2e}
 /* 今日更新標題 */
 #splash #sp-today .sp-today-heading{background:linear-gradient(#ffe0bf,#ffc58f);border-bottom-color:#e8a46a}
+/* 只留訪客：拿掉登入、建立帳號（帳號資料不送外部伺服器） */
+#splash .sp-tabs,#splash #sp-account-tabs,#splash [data-sp-pane="login"],#splash [data-sp-pane="register"],#splash [data-sp-pane="recover"],#splash .sp-account-pane,#splash #sp-cloud{display:none!important}
+/* 拿掉連外功能入口：南門組隊聊天、快速組隊 */
+#sp-town,#lobby-town,#lobby-quick{display:none!important}

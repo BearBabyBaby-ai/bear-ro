@@ -321,6 +321,7 @@ export async function mountSouthGateTown({ lobby, area, three, camera, tileSize,
         if (!response.ok) throw new Error("Configuration unavailable"); return response.json();
       }));
       if (disposed || generation !== bootGeneration) return;
+      if (config.disabled === true) { ui.status("error"); return; } // 熊寶模式：不連外部伺服器
       if (!config.supabaseUrl?.startsWith("https://") || !config.publishableKey?.startsWith("sb_publishable_") || !/^[a-z0-9-]{1,80}$/.test(config.room)) throw new Error("Invalid town configuration");
       rooms.connect(config);
       chatUI.source(config.room);
