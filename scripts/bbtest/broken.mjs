@@ -8,6 +8,7 @@ const browser = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swi
 const page = await browser.newPage({viewport: {width: W, height: H}});
 const logs = [];
 const bad = new Set(); page.on('response', r => { if (r.status() >= 400) bad.add(r.status() + ' ' + r.url().replace(/^https?:\/\/[^/]+/, '')); });
+page.on('requestfailed', r => bad.add('FAIL ' + (r.failure() && r.failure().errorText) + ' ' + r.url().slice(0, 160)));
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(m.type() + ' ' + m.text().slice(0, 300)); });
 page.on('pageerror', e => logs.push('pageerror ' + String(e).slice(0, 400)));
 let n = 0;
