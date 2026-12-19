@@ -561,6 +561,7 @@
   function bagOverflow() {
     try {
       if (window.roGame && window.roGame()) return; // 關卡中不動背包
+      var tb=document.getElementById('timer-box'); if (tb && !tb.classList.contains('hidden') && tb.offsetParent!==null) return;
       var c = liveChar(); if (!c || bagCount(c) <= BAG_MAX) return;
       var eq = equippedSet(c), extra = [], keep = [], over = bagCount(c) - BAG_MAX;
       for (var i = c.inventory.length - 1; i >= 0; i--) { var it = c.inventory[i]; if (over > 0 && !eq[it.uid]) { extra.push(it); over--; } else keep.unshift(it); }
@@ -830,11 +831,20 @@
   }
   // 減少 LAG：畫面變動合併處理，關卡中不做大廳掃描
   var moBusy = false;
+  function expeditionBusy() {
+    try {
+      if (window.roGame && window.roGame()) return true;
+      var vis = function (el) { return el && !el.classList.contains('hidden') && el.offsetParent !== null; };
+      if (vis(document.getElementById('timer-box'))) return true;
+      var loads = document.querySelectorAll('#loading,.loading,[id*="loading"],[class*="loading"]');
+      for (var i = 0; i < loads.length; i++) if (vis(loads[i])) return true;
+    } catch (e) {}
+    return false;
+  }
   function moRun() {
     moBusy = false;
-    var inRun = !!(window.roGame && window.roGame());
+    if (expeditionBusy()) return; // 遠征載入/進行中完全不掃描、不移除按鈕，避免進場被跳出
     lapUi(); diffNums();
-    if (inRun) return;
     var now = Date.now(); if (now - stallAt > 3000) { stallAt = now; hideStalls(); }
     var cp = document.getElementById('charpanel'), open = cp && !cp.classList.contains('hidden');
     if (open) {
