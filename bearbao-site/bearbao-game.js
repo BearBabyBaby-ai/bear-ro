@@ -715,5 +715,5 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   setInterval(function () { if (!(window.roGame && window.roGame())) ensureAllFused(); }, 15000);
   setInterval(bagOverflow, 5000);
-  window.bbGame = {warehouse: whNpc, bagOverflow: bagOverflow, auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
+  window.bbGame = {search: applySearch, warehouse: whNpc, bagOverflow: bagOverflow, auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
 })();

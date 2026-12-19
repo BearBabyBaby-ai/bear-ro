@@ -33,6 +33,7 @@ await ev(() => { const c = window.roCharById(window.roCurChar()); window.bbAcc.f
 await ev(() => document.getElementById('lobby-char').click()); await page.waitForTimeout(1500);
 await ev(() => { const b = document.querySelector('#charpanel [data-tab="inv"]'); b && b.click(); }); await page.waitForTimeout(1200);
 out('names', await ev(() => window.roCharById(window.roCurChar()).inventory.map(i => i.itemId)));
+out('dbg', await ev(() => { const t = document.getElementById('cp-tab-inv'); let err = ''; try { window.bbGame.search(); } catch (e) { err = String(e); } return {tab: !!t, rects: t ? t.getClientRects().length : -1, cls: t && t.className, whbar: !!document.querySelector('.bb-whbar'), box: !!document.querySelector('.bb-search'), err, cells: document.querySelectorAll('#cp-inventory .item-cell').length}; }));
 const box = page.locator('#cp-tab-inv .bb-search input');
 out('boxInv', await box.count());
 const first = await ev(() => { const el = document.querySelector('#cp-inventory .item-cell[data-uid]'); return el && el.dataset.uid; });
