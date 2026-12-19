@@ -151,6 +151,7 @@ async function checkInstaller(win) {
   } catch (e) { console.warn('檢查新版', e); }
 }
 function showBanner(win) {
+  return; // 遊戲內更新按鈕已拿掉，不再注入橫幅
   if (!win || win.isDestroyed() || inst.state === 'none') return;
   win.webContents.executeJavaScript(`(function(){var b=document.getElementById('bb-upd');if(!b){b=document.createElement('div');b.id='bb-upd';b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:2147483647;background:#fffaf2;border:2px solid #f3b878;border-radius:14px;box-shadow:0 8px 24px rgba(160,90,20,.25);padding:12px 16px;font:14px "Microsoft JhengHei",sans-serif;color:#5a3a1a;max-width:320px';document.body.appendChild(b);}
 var go=function(u){fetch(u).then(function(){setTimeout(tick,300)})};
@@ -256,9 +257,7 @@ async function main() {
   await win.loadURL('http://127.0.0.1:' + PORT + '/bb-updater.html');
   let started = false;
   goGame = () => { if (started || win.isDestroyed()) return; started = true; win.loadURL('http://127.0.0.1:' + PORT + '/index.html'); };
-  win.webContents.on('did-finish-load', () => { if (started) setTimeout(() => showBanner(win), 3000); });
-  setTimeout(() => checkInstaller(win), 20000);
-  setInterval(() => checkInstaller(win), 10 * 60 * 1000);
+  // 遊戲內不跳更新按鈕、不檢查新版：更新延後到下次開啟遊戲前，避免遊玩中卡頓還跳提示
   prog.stage = 'check';
   await updateSite(win, () => { prog.stage = 'site'; });
   win.setTitle('熊寶倖存者');
