@@ -321,7 +321,6 @@ export async function mountSouthGateTown({ lobby, area, three, camera, tileSize,
         if (!response.ok) throw new Error("Configuration unavailable"); return response.json();
       }));
       if (disposed || generation !== bootGeneration) return;
-      if (config.disabled === true) { ui.status("error"); return; } // 熊寶模式：不連外部伺服器
       if (!config.supabaseUrl?.startsWith("https://") || !config.publishableKey?.startsWith("sb_publishable_") || !/^[a-z0-9-]{1,80}$/.test(config.room)) throw new Error("Invalid town configuration");
       rooms.connect(config);
       chatUI.source(config.room);
@@ -369,7 +368,7 @@ export async function mountSouthGateTown({ lobby, area, three, camera, tileSize,
   const stop = () => { lobby.keys.clear(); lobby.movePath = null; velocity = { x: 0, y: 0 }; motionGate.reset(); };
   const visibility = () => { if (document.hidden) { stop(); lobby.sendPosition(0.016); } else network?.resync(); };
   const escape = event => {
-    if (event.key !== "Escape" || event.target?.closest?.("#lobby-chat, #game-friends, #game-guild, #guild-war, #cloud-save") || document.querySelector(".overlay:not(.hidden)")) return;
+    if (event.key !== "Escape" || event.target?.closest?.("#lobby-chat, #game-guild, #guild-war, #cloud-save") || document.querySelector(".overlay:not(.hidden)")) return;
     event.preventDefault(); event.stopImmediatePropagation();
     chatUI.input.blur(); stop();
   };

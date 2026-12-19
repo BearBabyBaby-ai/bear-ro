@@ -79,21 +79,20 @@ export function createWhisperTransport({ id, room, identity, getPeer, online, se
     clearTimeout(request.timer); pending.delete(messageId); request.resolve(value);
   };
   return {
-    async send(peer, text, kind = "message", options = {}) {
+    async send(peer, text, kind = "message") {
       const codec = codecOf(kind);
       if (!codec || kind !== "message" && !codec.unwrap(codec.wrap(text))) return {ok: false, reason: "invalid"};
       if (closed || !online()) return { ok: false, reason: "offline" };
       if (!validWhisperKey(peer?.whisperKey)) return { ok: false, reason: "unsupported" };
       if (pending.size >= 8) return { ok: false, reason: "wait" };
-      const messageId = options.messageId ?? crypto.randomUUID();
+      const messageId = crypto.randomUUID();
       let encrypted;
       try { encrypted = await identity.seal(peer.whisperKey, packet(peer.id, messageId, kind), room, text); }
       catch { return { ok: false, reason: "unsupported" }; }
       if (closed || !online()) return { ok: false, reason: "offline" };
       return new Promise(resolve => {
         pending.set(messageId, { peer: peer.id, ack: codec.ack, resolve, timer: setTimeout(() => finish(messageId, { ok: false, reason: "timeout" }), timeout) });
-        const deliver = options.deliver ?? sendInbox;
-        void deliver(peer.id, encrypted).then(ok => {
+        void sendInbox(peer.id, encrypted).then(ok => {
           if (!ok) finish(messageId, { ok: false, reason: "offline" });
         }).catch(() => finish(messageId, { ok: false, reason: "offline" }));
       });

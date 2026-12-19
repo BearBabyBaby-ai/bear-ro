@@ -2,7 +2,6 @@
 // Reuse the town's encrypted packet formats, but never advertise this key there.
 import {createWhisperIdentity, createWhisperTransport} from "./standalone-town-whisper.js";
 import {cleanText, validPeerId, validWhisperKey, validateLook} from "./standalone-town-protocol.js";
-import {whisperScope} from "./standalone-whisper-history.js";
 import {createTownInspect} from "./standalone-town-inspect.js";
 import {TOWN_INVITE_LIFETIME} from "./standalone-town-party-protocol.js";
 import {PARTY_LIMIT} from "./standalone-party-protocol.js";
@@ -22,7 +21,7 @@ export async function createFriendNetwork({game, lease, request, onMessage, onGu
       if (!peer || !online()) return Promise.resolve(false);
       return request("ro_friend_packet", {p_lease:lease(), p_request:peer.request_id, p_packet:packet});
     },
-    onWhisper: ({id,text,messageId}) => onMessage(peers.get(id),text,messageId),
+    onWhisper: ({id,text}) => onMessage(peers.get(id),text),
     onParty: ({id,data}) => onParty(peers.get(id),data),
     onInspect: message => void inspector.receive(message),
   });
@@ -37,24 +36,8 @@ export async function createFriendNetwork({game, lease, request, onMessage, onGu
       if (!peer || !online()) return Promise.resolve(false);
       return request("ro_guild_whisper", {p_lease:lease(), p_sender:peer.self, p_target:peer.member, p_packet:packet});
     },
-    onWhisper: ({id,text,messageId}) => onGuildWhisper(guildPeers.get(id),text,messageId),
+    onWhisper: ({id,text}) => onGuildWhisper(guildPeers.get(id),text),
   });
-
-  async function sendMessage(channel,peer,contact,text,messageId,self) {
-    const options={messageId};
-    let stored=false;
-    if ("has_whispers" in contact) {
-      const scope=whisperScope(lease(),contact,self);
-      options.deliver=async (_id,packet)=>{
-        if (!online() || lease()!==scope.p_lease) return false;
-        // The server archives the separate text argument and broadcasts only ciphertext.
-        stored=await request("ro_whisper_send",{...scope,p_packet:packet,p_body:cleanText(text)});
-        return stored;
-      };
-    }
-    const result=await channel.send(peer,text,"message",options);
-    return result.ok || (stored ? "stored" : false);
-  }
 
   function rememberGuild(self,member,id,whisperKey) {
     if (![self,member,id].every(validPeerId) || self===member || !validWhisperKey(whisperKey)) return;
@@ -144,16 +127,15 @@ export async function createFriendNetwork({game, lease, request, onMessage, onGu
   window.addEventListener("online",sync);
   return {
     sync, receive,
-    async whisperGuild(self,member,text,messageId) {
+    async whisperGuild(self,member,text) {
       await sync();
       const peer=rememberGuild(self,member.member_id,member.presence?.id,member.presence?.key);
-      return !!peer && sendMessage(guildTransport,peer,member,text,messageId,self);
+      return !!peer && (await guildTransport.send(peer,text)).ok;
     },
-    async act(contact, kind, value, messageId) {
+    async act(contact, kind, value) {
       await sync();
       const peer = remember(contact);
       if (!online() || !peer) return false;
-      if (kind === "message") return sendMessage(transport,peer,contact,value,messageId);
       if (kind === "inspect") return inspector.request(peer.id);
       const result = await transport.send(peer,value,kind);
       return result.ok;

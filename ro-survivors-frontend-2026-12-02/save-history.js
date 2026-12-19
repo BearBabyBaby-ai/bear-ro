@@ -1,5 +1,3 @@
-import {saveKey} from "./save-slots.js";
-
 // Use a separate quota from the active localStorage save. Update the full list
 // in one transaction so a failed write cannot drop the oldest backup.
 const database = "ro-survivors.save-history.v1";
@@ -10,8 +8,6 @@ export function prependSnapshot(previous, snapshot) {
 }
 
 export function saveHistory(snapshot) {
-  const upgrading = snapshot?.reason === "upgrade";
-  const key = upgrading ? "recent" : saveKey("recent");
   return new Promise((resolve, reject) => {
     const open = indexedDB.open(database, 1);
     open.onupgradeneeded = () => open.result.createObjectStore(storeName);
@@ -30,22 +26,16 @@ export function saveHistory(snapshot) {
         let rows;
         tx.oncomplete = () => resolve(rows);
         tx.onabort = () => reject(tx.error ?? new Error("History transaction aborted"));
-        // The old shared save belongs with its original history. Preserve it
-        // separately so upgrading never evicts any of the three rotating rows.
-        const original = key === "recent" ? store.get("beforeSlots") : null;
-        const request = store.get(key);
+        const request = store.get("recent");
         request.onsuccess = () => {
           rows = request.result ?? [];
           if (!Array.isArray(rows)) return tx.abort();
           // A malformed row must not hide the other recovery points.
           rows = rows.filter(row => row && typeof row.content === "string").slice(0, 3);
-          if (upgrading) {
-            if (!original.result) store.put(snapshot, "beforeSlots");
-          } else if (snapshot) {
+          if (snapshot) {
             rows = prependSnapshot(rows, snapshot);
-            store.put(rows, key);
+            store.put(rows, "recent");
           }
-          if (original?.result) rows.push(original.result);
         };
       } catch (error) {
         reject(error);
