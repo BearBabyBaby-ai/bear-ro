@@ -1,0 +1,401 @@
+// 熊寶功能：職業樹、背包 500 格、倉庫 50 頁、拍賣所、首領／MVP／小王標示、難度輸入框
+// 全部在玩家自己的瀏覽器裡計算，不連任何外部伺服器
+import { glastAdvancement } from "./standalone-glast-heim-story.js";
+import { advancedSkillsFor } from "./standalone-advanced-skills.js";
+
+const G = () => globalThis.bbG;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
+const fmt = n => Math.round(n || 0).toLocaleString("en-US");
+const BAG_MAX = 500, WH_PAGES = 50, WH_PAGE = 500;
+const QN = ["普通", "優良", "稀有", "史詩", "傳說"], QC = ["#6b7280", "#22b04a", "#3b82f6", "#a855f7", "#f97316"];
+
+// ---------- 樣式（淺色） ----------
+const css = document.createElement("style");
+css.textContent = `
+.item-cell{position:relative}
+.item-cell .bb-gs{position:absolute;left:1px;bottom:1px;padding:0 3px;border-radius:4px;background:#fff8ecd9;color:#a24f0c;font:700 9px/13px sans-serif;pointer-events:none}
+.bb-mark{position:absolute;right:1px;top:1px;padding:0 3px;border-radius:4px;color:#fff;font:700 9px/13px sans-serif;pointer-events:none}
+.bb-mark.mvp{background:#e03131}.bb-mark.mini{background:#f08c00}.bb-mark.boss{background:#7048e8}
+.bb-tag{display:inline-block;margin-left:4px;padding:0 5px;border-radius:5px;color:#fff;font-size:11px;line-height:16px}
+.bb-tag.mvp{background:#e03131}.bb-tag.mini{background:#f08c00}.bb-tag.boss{background:#7048e8}
+#bb-dlg{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(120,70,20,.22);font-family:"Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif}
+#bb-dlg .bb-box{background:#fffaf3;color:#4a3320;border:2px solid #f3b878;border-radius:14px;box-shadow:0 10px 30px rgba(120,70,20,.25);width:min(1000px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+#bb-dlg .bb-head{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:linear-gradient(#ffc58f,#ff9a4a);color:#fff;font-size:18px;font-weight:700;text-shadow:1px 1px 0 #b0601f}
+#bb-dlg .bb-head button{border:0;background:#fff;color:#c25e10;border-radius:8px;padding:4px 12px;font:inherit;font-size:14px;cursor:pointer;text-shadow:none}
+#bb-dlg .bb-body{padding:12px 16px;overflow:auto}
+#bb-dlg .bb-btn{font:inherit;font-size:14px;padding:5px 12px;border-radius:999px;border:1px solid #e8c49b;background:#fff;color:#7a4520;cursor:pointer}
+#bb-dlg .bb-btn.on{background:#f08a2c;border-color:#f08a2c;color:#fff}
+#bb-dlg .bb-btn.p{background:#f08a2c;border-color:#c8681f;color:#fff}
+#bb-dlg .bb-btn:disabled{opacity:.45;cursor:default}
+#bb-dlg .bb-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+#bb-dlg select,#bb-dlg input[type=text],#bb-dlg input[type=number]{font:inherit;font-size:14px;padding:5px 8px;border:1px solid #e0b98a;border-radius:10px;background:#fff;color:#5a3a1a}
+#bb-dlg .bb-search{width:100%;box-sizing:border-box;padding:8px 12px!important;border-width:2px!important}
+#bb-dlg .bb-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;margin-top:8px}
+#bb-dlg .bb-it{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid #f1d2ad;border-radius:10px;background:#fff}
+#bb-dlg .bb-it img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated;flex:none}
+#bb-dlg .bb-it .nm{flex:1;min-width:0;font-size:13px;line-height:1.35}
+#bb-dlg .bb-it .nm small{display:block;color:#9a6a3a}
+#bb-dlg .bb-it .pr{text-align:right;font-size:13px;white-space:nowrap}
+#bb-dlg .bb-note{color:#9a6a3a;font-size:13px;margin:6px 0}
+#bb-dlg .bb-kafra{font-size:15px;margin-bottom:6px}
+#bb-tip{position:fixed;z-index:2147483600;pointer-events:none;max-width:340px}
+.bb-jtab{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:6px 4px}
+.bb-jtab th{padding:6px;border-radius:8px;font-weight:700;color:#4a3320}
+.bb-jtab td{vertical-align:middle;padding:0}
+.bb-jtab tr.gtop td{border-top:2px solid #f1d2ad;padding-top:6px}
+.bb-jtab .r1{background:#ffe2c2}.bb-jtab .r2{background:#dcf2d2}.bb-jtab .r3{background:#e9e0fb}
+.bb-jn{display:block;width:100%;padding:5px 8px;border:1px solid #e8c49b;border-radius:10px;color:#4a3320;font:inherit;font-size:13px;cursor:pointer;text-align:left}
+.bb-jn .jt{display:flex;align-items:center;gap:6px;font-weight:700}.bb-jn .jt img{width:24px;height:24px;object-fit:contain}
+.bb-jn .sk{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px}.bb-jn .sk img{width:20px;height:20px;border-radius:4px;background:#fff;border:1px solid #f1d2ad}
+.bb-jn.mine{border:2px solid #e0761d;box-shadow:0 0 0 2px #ffd3a6}.bb-jn.sel{outline:2px dashed #c25e10}
+.bb-jinfo{padding:8px 12px;border-radius:12px;border:1px solid #f1d2ad;font-size:13px;line-height:1.5;margin-bottom:8px}
+.bb-jinfo .sks{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:6px;margin-top:6px}
+.bb-jinfo .sks div{display:flex;gap:6px;align-items:flex-start;background:#fff;border:1px solid #f1d2ad;border-radius:8px;padding:5px}
+.bb-jinfo .sks img{width:28px;height:28px;flex:none}
+#bb-jobtree-btn{margin-left:8px}
+.diff-row:has(.bb-num){grid-template-columns:1fr 110px 44px 76px}
+.diff-row input.bb-num{grid-column:4!important;grid-row:1!important;width:76px;padding:3px 5px;border:1px solid #e0b98a;border-radius:8px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px;text-align:center}
+#bb-bagcount{margin:4px 0;color:#a24f0c;font-size:13px;font-weight:700}
+`;
+document.head.appendChild(css);
+
+// ---------- 共用對話框 ----------
+function dlg(title, html) {
+  close();
+  const w = document.createElement("div"); w.id = "bb-dlg";
+  w.innerHTML = `<div class="bb-box"><div class="bb-head"><span>${esc(title)}</span><button type="button" data-x>關閉</button></div><div class="bb-body">${html}</div></div>`;
+  w.addEventListener("click", e => { if (e.target === w || e.target.closest("[data-x]")) close(); });
+  for (const ev of ["keydown", "keyup", "keypress"]) w.addEventListener(ev, e => { if (e.key === "Escape") close(); e.stopPropagation(); }, true);
+  document.body.appendChild(w);
+  return w.querySelector(".bb-body");
+}
+function close() { document.getElementById("bb-dlg")?.remove(); hideTip(); }
+function toast(msg) {
+  const t = document.createElement("div");
+  t.textContent = msg; t.style.cssText = "position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:2147483646;background:#fff6ea;color:#7a4520;border:2px solid #f3b878;border-radius:12px;padding:10px 18px;font:15px 'Microsoft JhengHei',sans-serif;box-shadow:0 6px 18px rgba(160,90,20,.2)";
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+}
+
+// ---------- 首領／MVP／小王 ----------
+let markCache = null;
+function marks() {
+  if (markCache) return markCache;
+  const g = G(); if (!g) return {gear: {}, card: {}};
+  const rank = b => b === "mvp" ? 3 : b === "mini" ? 2 : b ? 1 : 0;
+  const gear = {}, card = {};
+  for (const [mon, list] of Object.entries(g.qi || {})) {
+    const m = g.Xe[mon] || g.Xe[mon.replace(/_t$/, "")]; const r = rank(m && m.boss); if (!r) continue;
+    for (const d of list) if (g.Ae[d.id] && (gear[d.id] || 0) < r) gear[d.id] = r;
+  }
+  for (const [id, c] of Object.entries(g.Zt || {})) { const m = c.monster && g.Xe[c.monster]; const r = rank(m && m.boss); if (r) card[id] = r; }
+  return markCache = {gear, card};
+}
+const MARK = ["", "boss", "mini", "mvp"], MARK_ZH = ["", "首領", "小王", "MVP"];
+function markOf(itemId, cardId) { const M = marks(); return cardId ? M.card[cardId] || 0 : M.gear[itemId] || 0; }
+globalThis.bbMark = (itemId, cardId) => { const r = markOf(itemId, cardId); return r ? `<span class="bb-mark ${MARK[r]}">${MARK_ZH[r]}</span>` : ""; };
+const tagOf = (itemId, cardId) => { const r = markOf(itemId, cardId); return r ? `<span class="bb-tag ${MARK[r]}">${MARK_ZH[r]}</span>` : ""; };
+
+// ---------- 帳號倉庫資料（存在瀏覽器的資料庫，不受 5MB 限制） ----------
+const DB = "bearbao-store", STORE = "kv";
+let dbp = null;
+function db() { return dbp ??= new Promise((ok, bad) => { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(STORE); r.onsuccess = () => ok(r.result); r.onerror = () => bad(r.error); }); }
+async function kvGet(k) { const d = await db(); return new Promise(ok => { const r = d.transaction(STORE).objectStore(STORE).get(k); r.onsuccess = () => ok(r.result); r.onerror = () => ok(undefined); }); }
+async function kvSet(k, v) { const d = await db(); return new Promise(ok => { const t = d.transaction(STORE, "readwrite"); t.objectStore(STORE).put(v, k); t.oncomplete = () => ok(true); t.onerror = () => ok(false); }); }
+const data = {wh: null, auc: null};
+async function loadData() {
+  data.wh = (await kvGet("wh")) || {pages: {}};
+  data.auc = (await kvGet("auc")) || {day: "", list: [], mine: []};
+}
+const saveWh = () => kvSet("wh", data.wh);
+const saveAuc = () => kvSet("auc", data.auc);
+const ready = loadData();
+
+function stash() { return G().Pt(); }
+function putStash(s) { const g = G(); g.Yo(s); const c = g.cur(); if (c) try { g.YI(c); } catch {} }
+function curChar() { try { return G().cur(); } catch { return null; } }
+function isEquipped(uid) { const c = curChar(); return !!c && Object.values(c.equipped || {}).includes(uid); }
+function anyEquipped(uid) { try { return (G().st && JSON.parse(localStorage.getItem("ro-survivors.characters.v1") || "[]")).some(ch => Object.values(ch.equipped || {}).includes(uid)); } catch { return isEquipped(uid); } }
+function inRun() { const r = document.getElementById("hud"); return !!(r && !r.classList.contains("hidden") && r.offsetParent); }
+
+// ---------- 背包 500 格：超過自動放進倉庫 ----------
+function bagOverflow() {
+  if (!G() || !data.wh || inRun()) return;
+  const s = stash(); const bag = s.inventory.filter(i => !i.owner);
+  if (bag.length <= BAG_MAX) return;
+  let over = bag.length - BAG_MAX; const move = [];
+  for (let i = s.inventory.length - 1; i >= 0 && over > 0; i--) {
+    const it = s.inventory[i]; if (it.owner || anyEquipped(it.uid) || it.safe) continue;
+    move.push(it); over--;
+  }
+  const placed = whPut(move); if (!placed.length) return;
+  const ids = new Set(placed.map(i => i.uid));
+  s.inventory = s.inventory.filter(i => !ids.has(i.uid)); putStash(s); saveWh();
+  toast(`背包超過 ${BAG_MAX} 格，${placed.length} 件已自動放進倉庫`);
+}
+function whPut(items) {
+  const placed = [];
+  for (let p = 1; p <= WH_PAGES && items.length; p++) {
+    const a = data.wh.pages[p] ||= [];
+    while (a.length < WH_PAGE && items.length) { const it = items.shift(); a.push(it); placed.push(it); }
+  }
+  return placed;
+}
+function bagCount() { const el = document.getElementById("cp-tab-inv") || document.querySelector("#charpanel .inv-grid")?.parentNode; if (!el || el.classList.contains("hidden") || !G()) return; let b = document.getElementById("bb-bagcount"); if (!b) { b = document.createElement("div"); b.id = "bb-bagcount"; el.prepend(b); } const n = stash().inventory.filter(i => !i.owner).length; const t = `背包 ${fmt(n)} / ${BAG_MAX} 格`; if (b.textContent !== t) b.textContent = t; }
+
+// ---------- 物品說明（滑過或點一下） ----------
+let tip = null;
+function showTip(html, x, y) { if (!html) return; tip ??= Object.assign(document.createElement("div"), {id: "bb-tip"}); tip.className = "tooltip"; tip.innerHTML = html; document.body.appendChild(tip); const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.min(innerWidth - w - 8, x + 14) + "px"; tip.style.top = Math.min(innerHeight - h - 8, y + 14) + "px"; tip.style.display = "block"; }
+function hideTip() { if (tip) tip.style.display = "none"; }
+function bindTips(root, lookup) {
+  root.querySelectorAll("[data-tip]").forEach(el => {
+    const html = () => lookup(el.dataset.tip);
+    el.addEventListener("mouseenter", e => showTip(html(), e.clientX, e.clientY));
+    el.addEventListener("mousemove", e => tip && tip.style.display === "block" && showTip(html(), e.clientX, e.clientY));
+    el.addEventListener("mouseleave", hideTip);
+  });
+}
+const itemTip = it => { try { return G().gl(it, "", curChar()); } catch { return ""; } };
+const cardTip = id => { try { return G().rd(+id); } catch { return ""; } };
+const itemName = it => { try { return G().ea(it); } catch { return G().kt(it.itemId); } };
+
+// ---------- 篩選（跟背包一樣，技能項目不放） ----------
+const CATS = [["all", "全部"], ["gear", "裝備"], ["card", "卡片"], ["mat", "材料／轉蛋代幣"], ["egg", "寵物蛋"], ["cos", "時裝"], ["use", "消耗品"]];
+const SLOTS = [["all", "全部"], ["weapon", "武器"], ["head", "頭部"], ["armor", "鎧甲"], ["shield", "盾牌"], ["garment", "披肩"], ["shoes", "鞋子"], ["acc", "飾品"]];
+const slotGroup = s => s?.startsWith("head") ? "head" : s;
+function filterBar(F) {
+  const chips = (list, key) => list.map(([v, n]) => `<button class="bb-btn${F[key] === v ? " on" : ""}" data-f="${key}" data-v="${v}">${n}</button>`).join("");
+  const q = [["all", "全部品質"], ...QN.map((n, i) => [String(i), `<span style="color:${QC[i]}">●</span> ${n}`])];
+  return `<input class="bb-search" type="text" data-search placeholder="搜尋名稱、詞綴、卡片…（空白隔開＝都要符合）" value="${esc(F.q)}">
+  <div class="bb-row">${chips(CATS, "cat")}</div>
+  ${F.cat === "gear" || F.cat === "all" ? `<div class="bb-row">${chips(SLOTS, "slot")}</div><div class="bb-row">${chips(q, "qual")}</div>` : ""}
+  <div class="bb-row">
+    <select data-sel="tier"><option value="all">全部 Tier</option>${[1, 2, 3, 4, 5].map(t => `<option value="${t}"${F.tier == t ? " selected" : ""}>Tier ${t}</option>`).join("")}</select>
+    <select data-sel="aff"><option value="all">全部詞綴</option>${(F.affs || []).map(a => `<option value="${esc(a)}"${F.aff === a ? " selected" : ""}>${esc(a)}</option>`).join("")}</select>
+    <select data-sel="affk"><option value="all">全部詞綴種類</option>${["有詞綴", "沒有詞綴"].map(a => `<option value="${a}"${F.affk === a ? " selected" : ""}>${a}</option>`).join("")}</select>
+    <select data-sel="sort">${[["asc", "價格低→高"], ["desc", "價格高→低"], ["new", "最新上架"]].map(([v, n]) => `<option value="${v}"${F.sort === v ? " selected" : ""}>${n}</option>`).join("")}</select>
+    <label class="bb-btn" style="border-radius:10px"><input type="checkbox" data-usable${F.usable ? " checked" : ""}> 只顯示我能用的</label>
+  </div>`;
+}
+function affText(it) { try { return G().collectionAffix ? "" : (it.affixes || []).map(a => typeof a === "string" ? a : a.name || a.id || "").join(" "); } catch { return ""; } }
+function affList(it) { const t = itemTip(it); const m = []; const div = document.createElement("div"); div.innerHTML = t; div.querySelectorAll(".tip-affix,.affix,li").forEach(e => m.push(e.textContent.trim())); return m.filter(Boolean); }
+function matches(F, e) {
+  // e: {kind, item?, card?, name, price}
+  if (F.cat !== "all" && e.kind !== F.cat) return false;
+  if (e.kind === "gear") {
+    const d = G().Ae[e.item.itemId] || {};
+    if (F.slot !== "all" && slotGroup(d.slot) !== F.slot) return false;
+    if (F.qual !== "all" && String(e.item.quality || 0) !== F.qual) return false;
+    if (F.tier !== "all" && String(e.item.tier || 1) !== String(F.tier)) return false;
+    if (F.affk === "有詞綴" && !(e.item.affixes || []).length) return false;
+    if (F.affk === "沒有詞綴" && (e.item.affixes || []).length) return false;
+    if (F.aff !== "all" && !e.affs.includes(F.aff)) return false;
+    if (F.usable) { const c = curChar(); if (c && !G().Ao(c, d)) return false; }
+  } else if (F.slot !== "all" || F.qual !== "all" || F.tier !== "all" || F.aff !== "all" || F.affk !== "all") return false;
+  if (F.q.trim()) { const hay = (e.name + " " + e.affs.join(" ") + " " + (e.extra || "")).toLowerCase(); if (!F.q.toLowerCase().split(/\s+/).filter(Boolean).every(w => hay.includes(w))) return false; }
+  return true;
+}
+function bindFilters(body, F, redraw) {
+  body.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { F[b.dataset.f] = b.dataset.v; if (b.dataset.f === "cat" && b.dataset.v !== "gear" && b.dataset.v !== "all") { F.slot = "all"; F.qual = "all"; } redraw(); });
+  body.querySelectorAll("[data-sel]").forEach(s => s.onchange = () => { F[s.dataset.sel] = s.value; redraw(); });
+  const u = body.querySelector("[data-usable]"); if (u) u.onchange = () => { F.usable = u.checked; redraw(); };
+  const q = body.querySelector("[data-search]"); if (q) { q.oninput = () => { F.q = q.value; clearTimeout(q._t); q._t = setTimeout(() => redraw(true), 250); }; }
+}
+const newF = () => ({q: "", cat: "all", slot: "all", qual: "all", tier: "all", aff: "all", affk: "all", sort: "asc", usable: false, affs: []});
+
+// ---------- 拍賣所 ----------
+const AUC_N = 360;
+function today() { const d = new Date(Date.now() + 8 * 3600e3); return d.toISOString().slice(0, 10); }
+function rng(seed) { let h = 2166136261; for (const ch of seed) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
+function genAuction() {
+  const g = G(), day = today(); if (data.auc.day === day && data.auc.list.length) return;
+  const r = rng("bearbao-auc-" + day), gearIds = Object.values(g.Ae).filter(d => !d.starter).map(d => d.id), cardIds = Object.keys(g.Zt).map(Number);
+  const jobs = ["swordsman", "mage", "archer", "acolyte", "thief", "merchant"], names = ["阿光", "小美", "波利獵人", "金苔蘚", "米勒", "凱特", "露娜", "雷歐", "小熊", "阿呆", "風之子", "夜貓"];
+  const list = [];
+  for (let i = 0; i < AUC_N; i++) {
+    const who = names[Math.floor(r() * names.length)];
+    if (r() < 0.75) {
+      const id = gearIds[Math.floor(r() * gearIds.length)], qr = r(), quality = qr < .45 ? 0 : qr < .75 ? 1 : qr < .9 ? 2 : qr < .98 ? 3 : 4, tier = 1 + Math.floor(r() * 5);
+      let affixes = []; try { affixes = g.Sh(quality, tier, id, jobs[Math.floor(r() * jobs.length)]) || []; } catch {}
+      const item = {...g.Lh(id, g.ig(id, quality)), quality, affixes, tier, ilvl: tier * 10};
+      let base = 100; try { base = g.Kd(item) || 100; } catch {}
+      list.push({id: "a" + day + i, kind: "gear", item, price: Math.round(base * (3 + r() * 9)), who});
+    } else {
+      const card = cardIds[Math.floor(r() * cardIds.length)]; let base = 200; try { base = g.Vd(card) || 200; } catch {}
+      list.push({id: "a" + day + i, kind: "card", card, price: Math.round(base * (3 + r() * 9)), who});
+    }
+  }
+  data.auc.day = day; data.auc.list = list; saveAuc();
+}
+function aucEntry(l) {
+  if (l.kind === "card") { const n = G().jt(l.card); return {...l, name: n, affs: [], icon: G().menuCard(l.card)}; }
+  return {...l, name: itemName(l.item), affs: affList(l.item), icon: G().Ee(l.item.itemId)};
+}
+function settleMine() {
+  // AI 冒險者會買走你上架的東西（上架後 3～40 分鐘）
+  const now = Date.now(); let got = 0, n = 0;
+  for (const m of data.auc.mine) if (!m.sold && now >= m.sellAt) { m.sold = now; got += m.price; n++; }
+  if (n) { const s = stash(); s.kafra = (s.kafra || 0) + got; putStash(s); saveAuc(); toast(`拍賣成交 ${n} 件，收到 ${fmt(got)} 卡普拉點數`); }
+}
+let aucTab = "browse", aucF = newF(), aucPage = 0;
+async function auction() {
+  await ready; if (!G()) return; genAuction(); settleMine();
+  const body = dlg("拍賣所（市場篩選照背包）", "");
+  const draw = (keepFocus) => {
+    const s = stash();
+    let entries;
+    if (aucTab === "browse") entries = data.auc.list.filter(l => !l.bought).map(aucEntry);
+    else if (aucTab === "sell") entries = s.inventory.filter(i => !i.owner && !anyEquipped(i.uid)).map(it => { let base = 100; try { base = G().Kd(it) || 100; } catch {} return {id: it.uid, kind: "gear", item: it, price: base * 5, name: itemName(it), affs: affList(it), icon: G().Ee(it.itemId)}; })
+      .concat(Object.entries(s.cards || {}).filter(([, n]) => n > 0).map(([id, n]) => { let base = 200; try { base = G().Vd(+id) || 200; } catch {} return {id: "c" + id, kind: "card", card: +id, qty: n, price: base * 5, name: G().jt(+id), affs: [], icon: G().menuCard(+id)}; }));
+    else entries = data.auc.mine.map(m => m.kind === "card" ? {...m, name: G().jt(m.card), affs: [], icon: G().menuCard(m.card)} : {...m, name: itemName(m.item), affs: affList(m.item), icon: G().Ee(m.item.itemId)});
+    const allAffs = new Set(); entries.forEach(e => e.affs.forEach(a => allAffs.add(a))); aucF.affs = [...allAffs].sort();
+    let shown = entries.filter(e => matches(aucF, e));
+    shown.sort((a, b) => aucF.sort === "desc" ? b.price - a.price : aucF.sort === "new" ? String(b.id).localeCompare(String(a.id)) : a.price - b.price);
+    const per = 120, pages = Math.max(1, Math.ceil(shown.length / per)); if (aucPage >= pages) aucPage = 0;
+    const view = shown.slice(aucPage * per, aucPage * per + per);
+    const tabs = [["browse", "瀏覽"], ["sell", "上架"], ["mine", "我的拍賣"]].map(([v, n]) => `<button class="bb-btn${aucTab === v ? " on" : ""}" data-tab="${v}">${n}</button>`).join("");
+    const row = e => {
+      const q = e.kind === "gear" ? e.item.quality || 0 : 0, color = e.kind === "gear" ? QC[q] : "#7a4520";
+      const sub = e.kind === "gear" ? `${QN[q]} · Tier ${e.item.tier || 1}${e.affs.length ? " · " + esc(e.affs.slice(0, 2).join("、")) : ""}` : `卡片${e.qty ? " × " + e.qty : ""}`;
+      const tipKey = e.kind === "card" ? "c" + e.card : "i" + e.id;
+      let act = "";
+      if (aucTab === "browse") act = `<button class="bb-btn p" data-buy="${e.id}"${(s.kafra || 0) < e.price ? " disabled" : ""}>買</button>`;
+      else if (aucTab === "sell") act = `<input type="number" min="1" value="${Math.round(e.price)}" data-price="${e.id}" style="width:96px"><button class="bb-btn p" data-sell="${e.id}">上架</button>`;
+      else act = e.sold ? `<b style="color:#2f9e44">已售出</b>` : `<button class="bb-btn" data-cancel="${e.id}">下架</button>`;
+      return `<div class="bb-it"><img src="${e.icon}" alt="" data-tip="${tipKey}"><div class="nm" data-tip="${tipKey}"><b style="color:${color}">${esc(e.name)}</b>${tagOf(e.kind === "gear" ? e.item.itemId : 0, e.kind === "card" ? e.card : 0)}<small>${sub}${aucTab === "browse" ? " · 賣家 " + esc(e.who) : ""}</small></div><div class="pr">${aucTab === "sell" ? "" : fmt(e.price) + " 點<br>"}${act}</div></div>`;
+    };
+    const pager = pages > 1 ? `<div class="bb-row"><button class="bb-btn" data-pg="-1"${aucPage ? "" : " disabled"}>上一頁</button><span class="bb-note">第 ${aucPage + 1} / ${pages} 頁</span><button class="bb-btn" data-pg="1"${aucPage < pages - 1 ? "" : " disabled"}>下一頁</button></div>` : "";
+    body.innerHTML = `<div class="bb-kafra">卡普拉點數 <b>${fmt(s.kafra)}</b></div><div class="bb-row">${tabs}</div>${filterBar(aucF)}
+      <div class="bb-note">符合 ${fmt(shown.length)} / 全部 ${fmt(entries.length)}${aucTab === "browse" ? "　每天台灣時間 0 點換一批" : aucTab === "sell" ? "　上架後 AI 冒險者 3～40 分鐘內會買走" : ""}</div>
+      ${pager}<div class="bb-list">${view.map(row).join("") || '<div class="bb-note">沒有符合的東西。</div>'}</div>${pager}`;
+    const look = {}; view.forEach(e => { look[e.kind === "card" ? "c" + e.card : "i" + e.id] = e; });
+    bindTips(body, k => { const e = look[k]; return !e ? "" : e.kind === "card" ? cardTip(e.card) : itemTip(e.item); });
+    bindFilters(body, aucF, () => { aucPage = 0; draw(true); });
+    body.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { aucTab = b.dataset.tab; aucPage = 0; draw(); });
+    body.querySelectorAll("[data-pg]").forEach(b => b.onclick = () => { aucPage += +b.dataset.pg; draw(); });
+    body.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
+      const l = data.auc.list.find(x => x.id === b.dataset.buy); const st = stash(); if (!l || l.bought || (st.kafra || 0) < l.price) return;
+      st.kafra -= l.price;
+      if (l.kind === "card") st.cards[l.card] = (st.cards[l.card] || 0) + 1;
+      else st.inventory.push({...l.item, uid: G().Lh(l.item.itemId).uid, isNew: true});
+      l.bought = true; putStash(st); saveAuc(); toast(`買到了：${l.kind === "card" ? G().jt(l.card) : itemName(l.item)}`); draw(); setTimeout(bagOverflow, 300);
+    });
+    body.querySelectorAll("[data-sell]").forEach(b => b.onclick = () => {
+      const id = b.dataset.sell, price = Math.max(1, Math.round(+body.querySelector(`[data-price="${CSS.escape(id)}"]`).value || 0)), st = stash();
+      const sellAt = Date.now() + (3 + Math.random() * 37) * 60e3;
+      if (id.startsWith("c") && !st.inventory.some(i => i.uid === id)) { const card = +id.slice(1); if (!(st.cards[card] > 0)) return; st.cards[card]--; if (!st.cards[card]) delete st.cards[card]; data.auc.mine.push({id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), kind: "card", card, price, sellAt}); }
+      else { const it = st.inventory.find(i => i.uid === id); if (!it || anyEquipped(it.uid)) return; st.inventory = st.inventory.filter(i => i.uid !== id); data.auc.mine.push({id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), kind: "gear", item: it, price, sellAt}); }
+      putStash(st); saveAuc(); toast("已上架"); draw();
+    });
+    body.querySelectorAll("[data-cancel]").forEach(b => b.onclick = () => {
+      const i = data.auc.mine.findIndex(m => m.id === b.dataset.cancel); if (i < 0 || data.auc.mine[i].sold) return;
+      const m = data.auc.mine.splice(i, 1)[0], st = stash();
+      if (m.kind === "card") st.cards[m.card] = (st.cards[m.card] || 0) + 1; else st.inventory.push(m.item);
+      putStash(st); saveAuc(); toast("已下架，放回背包"); draw();
+    });
+    if (keepFocus) { const q = body.querySelector("[data-search]"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
+  };
+  draw();
+}
+
+// ---------- 倉庫 50 頁 × 500 格 ----------
+let whPage = 1, whF = newF();
+async function warehouse() {
+  await ready; if (!G()) return;
+  const body = dlg("倉庫", "");
+  const draw = (keepFocus) => {
+    const s = stash(), page = data.wh.pages[whPage] || [], total = Object.values(data.wh.pages).reduce((a, p) => a + p.length, 0);
+    const bag = s.inventory.filter(i => !i.owner);
+    const ent = it => ({id: it.uid, kind: "gear", item: it, price: 0, name: itemName(it), affs: affList(it), icon: G().Ee(it.itemId)});
+    const pe = page.map(ent), be = bag.filter(i => !anyEquipped(i.uid)).map(ent);
+    const allAffs = new Set(); pe.concat(be).forEach(e => e.affs.forEach(a => allAffs.add(a))); whF.affs = [...allAffs].sort();
+    const ps = pe.filter(e => matches(whF, e)), bs = be.filter(e => matches(whF, e));
+    const opts = Array.from({length: WH_PAGES}, (_, i) => i + 1).map(p => `<option value="${p}"${p === whPage ? " selected" : ""}>第 ${p} 頁（${(data.wh.pages[p] || []).length} / ${WH_PAGE}）</option>`).join("");
+    const row = (e, act) => { const q = e.item.quality || 0; return `<div class="bb-it"><img src="${e.icon}" alt="" data-tip="${e.id}"><div class="nm" data-tip="${e.id}"><b style="color:${QC[q]}">${esc(e.name)}</b>${tagOf(e.item.itemId, 0)}<small>${QN[q]} · Tier ${e.item.tier || 1}${e.affs.length ? " · " + esc(e.affs.slice(0, 2).join("、")) : ""}</small></div><div class="pr">${act}</div></div>`; };
+    body.innerHTML = `<div class="bb-row"><select data-page>${opts}</select><span class="bb-note">倉庫共 ${fmt(total)} / ${fmt(WH_PAGES * WH_PAGE)} 格　背包 ${fmt(bag.length)} / ${BAG_MAX} 格</span>
+      <button class="bb-btn" data-all-out>這頁全部拿出來</button><button class="bb-btn" data-all-in>符合的全部放進這頁</button></div>${filterBar({...whF, cat: whF.cat})}
+      <h4 style="margin:10px 0 4px">倉庫第 ${whPage} 頁（符合 ${ps.length} / ${pe.length}）</h4><div class="bb-list">${ps.map(e => row(e, `<button class="bb-btn p" data-out="${e.id}">拿出</button>`)).join("") || '<div class="bb-note">這頁沒有符合的東西。</div>'}</div>
+      <h4 style="margin:14px 0 4px">背包（符合 ${bs.length} / ${be.length}，穿在身上的不列）</h4><div class="bb-list">${bs.map(e => row(e, `<button class="bb-btn" data-in="${e.id}">放進倉庫</button>`)).join("") || '<div class="bb-note">背包沒有符合的東西。</div>'}</div>`;
+    const look = {}; pe.concat(be).forEach(e => look[e.id] = e);
+    bindTips(body, k => look[k] ? itemTip(look[k].item) : "");
+    bindFilters(body, whF, () => draw(true));
+    body.querySelector("[data-page]").onchange = e => { whPage = +e.target.value; draw(); };
+    const out = uids => { const st = stash(), set = new Set(uids); const pg = data.wh.pages[whPage] || []; const room = BAG_MAX - st.inventory.filter(i => !i.owner).length; const take = pg.filter(i => set.has(i.uid)).slice(0, Math.max(0, room)); if (!take.length) { toast(`背包已滿 ${BAG_MAX} 格`); return; } const tk = new Set(take.map(i => i.uid)); data.wh.pages[whPage] = pg.filter(i => !tk.has(i.uid)); st.inventory.push(...take); putStash(st); saveWh(); draw(); };
+    const put = uids => { const st = stash(), set = new Set(uids); const pg = data.wh.pages[whPage] ||= []; const room = WH_PAGE - pg.length; const move = st.inventory.filter(i => set.has(i.uid) && !i.owner && !anyEquipped(i.uid)).slice(0, Math.max(0, room)); if (!move.length) { toast("這頁已滿，換一頁"); return; } const mv = new Set(move.map(i => i.uid)); pg.push(...move); st.inventory = st.inventory.filter(i => !mv.has(i.uid)); putStash(st); saveWh(); draw(); };
+    body.querySelectorAll("[data-out]").forEach(b => b.onclick = () => out([b.dataset.out]));
+    body.querySelectorAll("[data-in]").forEach(b => b.onclick = () => put([b.dataset.in]));
+    body.querySelector("[data-all-out]").onclick = () => out(ps.map(e => e.id));
+    body.querySelector("[data-all-in]").onclick = () => put(bs.map(e => e.id));
+    if (keepFocus) { const q = body.querySelector("[data-search]"); if (q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
+  };
+  draw();
+}
+
+// ---------- 職業樹（角色選擇頁） ----------
+const TIER = ["", "一轉", "二轉", "三轉"];
+function jobIcon(j) { const g = G(); if (j.rank === 2) return g.re.icons.get("job_" + j.id) || ""; if (j.rank === 3) return ""; const s = g.we[j.start]; return (s && g.re.icons.get(s.icon)) || ""; }
+function skillsOf(j) {
+  const g = G();
+  if (j.rank === 3) { try { return advancedSkillsFor({job: j.base, advancedJob: j.id, look: {gender: j.id === "gypsy" ? "f" : "m"}}).filter(Boolean).map(s => ({name: Array.isArray(s.name) ? s.name[1] || s.name[0] : s.name, desc: Array.isArray(s.description) ? s.description[1] || s.description[0] : s.description || "", icon: g.re.icons.get(s.icon) || ""})); } catch { return []; } }
+  return (g.Rc[j.id] ?? g.ug[j.id] ?? []).filter(id => g.we[id]).map(id => { const s = g.we[id]; let desc = ""; try { desc = typeof s.desc === "function" ? s.desc(1) : s.desc || ""; } catch {} return {name: s.name, desc, icon: g.re.icons.get(s.icon) || ""}; });
+}
+function allJobs() {
+  const g = G(); const J = [];
+  for (const b of g.Wt) J.push({...b, rank: 1, name: g.La(b, "m")});
+  for (const p of g.za) J.push({...p, rank: 2, name: g.La(p, "m"), nameF: p.nameF ? g.La(p, "f") : ""});
+  for (const p of g.za) { const a = glastAdvancement({job: p.id, look: {gender: "m"}}); if (a) J.push({id: a.id, base: p.id, rank: 3, name: a.zh, desc: ""}); if (p.id === "bard") { const f = glastAdvancement({job: "bard", look: {gender: "f"}}); if (f && f.id !== a?.id) J.push({id: f.id, base: p.id, rank: 3, name: f.zh, desc: ""}); } }
+  return J;
+}
+function selectedCharJob() { const el = document.querySelector("#slots .sel, #slots .selected, #slots [aria-selected=true]"); const id = el?.dataset?.id || el?.dataset?.char; try { const c = id && G().st(id); return c ? [c.job, c.advancedJob].filter(Boolean) : []; } catch { return []; } }
+function jobTree(pick) {
+  const g = G(); if (!g) return; const J = allJobs(), by = Object.fromEntries(J.map(j => [j.id, j]));
+  const mine = {}; for (const id of selectedCharJob()) { let x = by[id]; while (x) { mine[x.id] = 1; x = by[x.base]; } }
+  const sel = (pick && by[pick]) || J.filter(j => mine[j.id]).sort((a, b) => b.rank - a.rank)[0] || J[0];
+  const kids = id => J.filter(j => j.base === id);
+  const node = j => { const ic = jobIcon(j), sk = skillsOf(j); return `<button class="bb-jn r${j.rank}${mine[j.id] ? " mine" : ""}${sel.id === j.id ? " sel" : ""}" data-job="${j.id}"><span class="jt">${ic ? `<img src="${ic}" alt="">` : ""}${esc(j.name)}${j.nameF && j.nameF !== j.name ? "／" + esc(j.nameF) : ""}</span><span class="sk">${sk.map(s => `<img src="${s.icon}" title="${esc(s.name)}" alt="">`).join("")}</span></button>`; };
+  let rows = "";
+  for (const root of J.filter(j => j.rank === 1)) {
+    const P = []; const walk = (j, path) => { const p2 = path.slice(); p2[j.rank] = j; const ks = kids(j.id); if (!ks.length) P.push(p2); else ks.forEach(k => walk(k, p2)); }; walk(root, []);
+    P.forEach((p, i) => {
+      rows += `<tr${i === 0 ? ' class="gtop"' : ""}>`;
+      for (let r = 1; r <= 3; r++) { const j = p[r]; if (j && i > 0 && P[i - 1][r] === j) continue; let span = 1; if (j) while (i + span < P.length && P[i + span][r] === j) span++; rows += `<td${span > 1 ? ` rowspan="${span}"` : ""}>${j ? node(j) : ""}</td>`; }
+      rows += "</tr>";
+    });
+  }
+  const sk = skillsOf(sel);
+  const info = `<div class="bb-jinfo r${sel.rank}"><b style="font-size:16px">${esc(sel.name)}</b>　${TIER[sel.rank]}${sel.base && by[sel.base] ? "　由 " + esc(by[sel.base].name) + " 轉職" : ""}${sel.desc ? `<div>${esc(sel.desc)}</div>` : ""}${sel.hp ? `<div style="color:#9a6a3a">生命 ${sel.hp}　移動 ${sel.speed}</div>` : ""}
+    <div class="sks">${sk.map(s => `<div><img src="${s.icon}" alt=""><span><b>${esc(s.name)}</b><br><small>${esc(String(s.desc).replace(/<[^>]+>/g, ""))}</small></span></div>`).join("") || '<span class="bb-note">沒有技能資料</span>'}</div></div>`;
+  const body = dlg("職業樹", info + `<table class="bb-jtab"><tr>${[1, 2, 3].map(r => `<th class="r${r}">${TIER[r]}</th>`).join("")}</tr>${rows}</table>`);
+  body.querySelectorAll("[data-job]").forEach(b => b.onclick = () => jobTree(b.dataset.job));
+}
+
+// ---------- 難度六條：拖曳之外加輸入框 ----------
+function diffNums() {
+  document.querySelectorAll(".diff-row input[type=range]").forEach(r => {
+    if (r.dataset.bbNum) return; r.dataset.bbNum = "1";
+    const n = document.createElement("input"); n.type = "number"; n.className = "bb-num"; n.min = Math.round(r.min * 100); n.max = Math.round(r.max * 100); n.step = 5;
+    const sync = () => { n.value = Math.round(r.value * 100); }; sync(); r.addEventListener("input", sync); r.addEventListener("change", sync);
+    const apply = () => { const v = +n.value; if (!isFinite(v)) return sync(); r.value = Math.min(+r.max, Math.max(+r.min, v / 100)); r.dispatchEvent(new Event("input", {bubbles: true})); r.dispatchEvent(new Event("change", {bubbles: true})); sync(); };
+    n.addEventListener("change", apply);
+    n.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") { apply(); n.blur(); } }, true);
+    for (const ev of ["keyup", "keypress", "click", "mousedown", "pointerdown"]) n.addEventListener(ev, e => e.stopPropagation(), true);
+    (r.parentNode.querySelector("b[data-out], output") || r).after(n);
+  });
+}
+
+// ---------- 按鈕：角色選擇加「職業樹」，廣場加「倉庫」「拍賣所」 ----------
+function buttons() {
+  const title = document.querySelector("#charselect .ro-title");
+  if (title && !document.getElementById("bb-jobtree-btn")) { const b = document.createElement("button"); b.type = "button"; b.id = "bb-jobtree-btn"; b.className = "ro-btn small"; b.textContent = "職業樹"; b.onclick = e => { e.stopPropagation(); jobTree(); }; title.appendChild(b); }
+  const acts = document.getElementById("lobby-actions");
+  if (acts && !document.getElementById("bb-wh-btn")) {
+    const mk = (id, t, fn) => { const b = document.createElement("button"); b.className = "ro-btn"; b.id = id; b.type = "button"; b.textContent = t; b.onclick = e => { e.stopPropagation(); fn(); }; return b; };
+    acts.prepend(mk("bb-auc-btn", "拍賣所", auction)); acts.prepend(mk("bb-wh-btn", "倉庫", warehouse));
+  }
+}
+
+let busy = false;
+const mo = new MutationObserver(() => { if (busy) return; busy = true; setTimeout(() => { busy = false; try { buttons(); diffNums(); bagCount(); } catch (e) { console.warn("熊寶功能", e); } }, 250); });
+mo.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});
+buttons();
+setInterval(() => { try { bagOverflow(); if (data.auc) settleMine(); } catch (e) { console.warn("熊寶背包", e); } }, 5000);
+globalThis.bbExtra = {jobTree, warehouse, auction, bagOverflow, marks: () => marks(), data, allJobs, skillsOf};
