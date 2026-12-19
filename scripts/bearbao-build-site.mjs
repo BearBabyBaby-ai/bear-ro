@@ -97,6 +97,10 @@ await bbPatchFile(/^main-.*\.js$/, js => {
   js = bbRep(js, '背景不暫停', /document\["hidden"\]&&(\w+)\["autoPause"\]&&/, 'document["hidden"]&&!1&&$1["autoPause"]&&');
   // 局內速度倍率 x1 也顯示
   js = bbRep(js, '速度倍率顯示', /(\w+)!==0x1&&\((\w+)\(!0x0\),(document\['getElementById'\]\("speed-label"\))/, '($1!==0x1&&$2(!0x0),$3');
+  {
+    const sm = js.match(/\((\w+)!==0x1&&(\w+)\(!0x0\),document\['getElementById'\]\("speed-label"\)/);
+    js = bbRep(js, '速度手動條', sm ? 'let ' + sm[1] + '=0x1;' : '@@none@@', sm ? `let ${sm[1]}=0x1;globalThis.bbSpeed=v=>{v=Math.max(1,Math.min(3,+v||1));${sm[1]}=v;try{${sm[2]}(v>1);}catch(e){}return v;};globalThis.bbSpeedGet=()=>${sm[1]};` : '');
+  }
   return js;
 });
 console.log('熊寶遊戲修改：\n  ' + bbLog.join('\n  '));

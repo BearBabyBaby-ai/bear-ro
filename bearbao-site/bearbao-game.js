@@ -41,7 +41,8 @@
   }
 
   // ---------- 對話框（淺色） ----------
-  var CSS = '#ro-drop-opts{flex-direction:row!important;justify-content:center;flex-wrap:nowrap}#ro-drop-opts>*{white-space:nowrap}' +
+  var CSS = '#speed-btn{display:none!important}.bb-spd{display:inline-flex!important;align-items:center;gap:5px;pointer-events:auto;cursor:default}.bb-spd input{width:90px;accent-color:#f08a2c;cursor:pointer}.bb-spd b{min-width:30px;text-align:center}' +
+    '#ro-drop-opts{flex-direction:row!important;justify-content:center;flex-wrap:nowrap}#ro-drop-opts>*{white-space:nowrap}' +
     '.diff-row .bb-num{width:76px;flex:none;margin-left:6px;padding:3px 5px;border:1px solid #e0b98a;border-radius:8px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px;text-align:center}' +
     '#bb-dlg{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(80,50,20,.25);font-family:inherit}' +
     '#bb-dlg .bb-box{background:#fffaf3;color:#4a3320;border:2px solid #f3b878;border-radius:14px;box-shadow:0 10px 30px rgba(120,70,20,.25);width:min(760px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}' +
@@ -646,6 +647,23 @@
       (r.parentNode.querySelector('b[data-out], output') || r).after(n);
     });
   }
+  // 局內速度倍率：手動拖曳條（x1 也顯示）
+  function spdBar() {
+    var row = document.querySelector('#timer-box .hud-chips'); if (!row) return;
+    var el = row.querySelector('.bb-spd');
+    if (!el) {
+      el = document.createElement('label'); el.className = 'chip bb-spd';
+      el.innerHTML = '速度<input type="range" min="1" max="3" step="0.5" value="1"><b>x1</b>';
+      var r = el.querySelector('input'), b = el.querySelector('b');
+      r.addEventListener('input', function () { var v = window.bbSpeed ? window.bbSpeed(+r.value) : 1; b.textContent = 'x' + v; });
+      ['keydown', 'keyup', 'keypress', 'pointerdown', 'mousedown', 'click'].forEach(function (ev) { r.addEventListener(ev, function (e) { e.stopPropagation(); }); });
+      row.appendChild(el);
+    }
+    var v = window.bbSpeedGet ? window.bbSpeedGet() : 1, r2 = el.querySelector('input');
+    if (document.activeElement !== r2 && +r2.value !== v) r2.value = v;
+    var t = 'x' + v; if (el.querySelector('b').textContent !== t) el.querySelector('b').textContent = t;
+  }
+  setInterval(function () { if (window.roGame && window.roGame()) try { spdBar(); } catch (e) {} }, 500);
   // 減少 LAG：畫面變動合併處理，關卡中不做大廳掃描
   var moBusy = false;
   function moRun() {

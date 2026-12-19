@@ -33,7 +33,7 @@ for (let i = 0; i < 30; i++) { if (await ev(() => !!(window.roCurChar && window.
 await page.waitForTimeout(3000); await shot('plaza');
 out('cur', await ev(() => String(window.roCurChar && window.roCurChar())));
 const cid = () => (typeof window.roCurChar() === 'string' ? window.roCurChar() : window.roCurChar().id);
-out('stageOpen', await ev(`(()=>{try{window.roStartStage(window.roCharById(${cid.toString()}()),'prontera');return 'ok'}catch(e){return String(e)}})()`));
+out('stageOpen', await ev(`(()=>{try{window.roStartStage(window.roCharById((${cid.toString()})()),'prontera');return 'ok'}catch(e){return String(e)}})()`));
 await page.waitForTimeout(2500); await shot('difficulty');
 out('rows', await ev(() => [...document.querySelectorAll('#npc-text .diff-row')].map(r => r.innerText.replace(/\s+/g, ' ') + ' | num=' + (r.querySelector('.bb-num') ? r.querySelector('.bb-num').value : 'none') + ' range=' + (r.querySelector('input[type=range]') || {}).value)));
 // 數字輸入 300 → 滑桿跟著變
@@ -55,7 +55,12 @@ await page.waitForTimeout(500); await shot('run-lite');
 out('hud2', await ev(() => { const a = document.getElementById('ro-lite').getBoundingClientRect(), b = document.getElementById('ro-lootmin').getBoundingClientRect(); return {liteTop: a.top, lootTop: b.top, lootLeft: b.left, liteRight: a.right, loot: document.getElementById('ro-lootmin').className}; }));
 await page.evaluate(() => { const b = document.querySelector('#timer-box'); }).catch(() => {});
 const hb = await page.locator('#timer-box').boundingBox().catch(() => null);
-if (hb) { const b = await page.screenshot({type: 'jpeg', quality: 70, clip: {x: Math.max(0, hb.x - 40), y: hb.y, width: hb.width + 80, height: hb.height + 10}}); writeFileSync('shot-' + String(++n).padStart(2, '0') + '-hud.jpg', b); }
+if (hb) { const b = await page.screenshot({type: 'jpeg', quality: 70, clip: {x: Math.max(0, hb.x - 80), y: hb.y, width: hb.width + 160, height: hb.height + 10}}); writeFileSync('shot-' + String(++n).padStart(2, '0') + '-hud.jpg', b); }
+out('spd', await ev(() => { const r = document.querySelector('.bb-spd input'); if (!r) return 'no bar'; const a = [document.querySelector('.bb-spd').innerText, window.bbSpeedGet()]; r.value = 2.5; r.dispatchEvent(new Event('input', {bubbles: true})); return a.concat([document.querySelector('.bb-spd').innerText, window.bbSpeedGet()]); }));
+await page.waitForTimeout(3000);
+out('spdTime', await ev(() => new Promise(res => { const a = window.roGame().time, s = performance.now(); setTimeout(() => res({gameSec: +(window.roGame().time - a).toFixed(2), realSec: +((performance.now() - s) / 1000).toFixed(2)}), 3000); })));
+if (hb) { const b = await page.screenshot({type: 'jpeg', quality: 70, clip: {x: Math.max(0, hb.x - 80), y: hb.y, width: hb.width + 160, height: hb.height + 10}}); writeFileSync('shot-' + String(++n).padStart(2, '0') + '-hud-spd.jpg', b); }
+await ev(() => { const r = document.querySelector('.bb-spd input'); r.value = 1; r.dispatchEvent(new Event('input', {bubbles: true})); });
 // 背景執行：切到別的分頁
 const t0 = await ev(() => ({t: window.roGame().time, st: window.roGame().state}));
 const p2 = await page.context().newPage(); await p2.goto('about:blank'); await p2.bringToFront();
