@@ -890,37 +890,36 @@
     setInterval(function () { build(); if (!box) return; var on = !!((window.roCurChar && window.roCurChar()) || (window.roGame && window.roGame())); if (box.hidden === on) box.hidden = !on; }, 1000);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
   })();
-  // ================= 自動遠征（自動練功，喝水程式清單勾選式） =================
-  function autoCfg() { var a = G().auto || {}; return {on: !!a.on, lapAuto: a.lapAuto !== false, hp: a.hp || 50, keep: a.keep || [], sell: !!a.sell}; }
+  // ================= 自動遠征（自動練功，清單勾選式） =================
+  function autoCfg() { var a = G().auto || {}; return {on: !!a.on, lapAuto: a.lapAuto !== false, keep: a.keep || [], sell: !!a.sell}; }
   function keepOptions() {
     var out = [], seen = {};
     ['技能', '裝備', '卡片', '消耗品', '材料', '寵物蛋', '時裝'].forEach(function (k) { out.push('種類：' + k); });
     QUAL.forEach(function (q) { out.push('品質：' + q); });
-    var c = cur(); if (c && c.job) out.push('職業：' + c.job);
-    try { (window.bbJobs ? window.bbJobs() : []).forEach(function (j) { out.push('職業：' + j.name); }); } catch (e) {}
+    var c = cur();
+    try { (window.bbJobs ? window.bbJobs() : []).forEach(function (j) { var o='職業：'+j.name; if(j.name && /[\u4e00-\u9fff]/.test(j.name) && out.indexOf(o)<0) out.push(o); }); } catch (e) {}
     if (c) (c.inventory || []).slice(0, 300).forEach(function (it) { var n = itemName(it.itemId); if (!seen[n]) { seen[n] = 1; out.push('物品：' + n); } });
-    return out;
+    return out.filter(function(o,i){return out.indexOf(o)===i;});
   }
   function autoPanel() {
     var a = autoCfg(), opts = keepOptions();
     var html = '<div class="bb-auto">' +
       '<label><input type="checkbox" data-au="on"' + (a.on ? ' checked' : '') + '> 自動遠征（自動練功）</label>' +
       '<label><input type="checkbox" data-au="lapAuto"' + (a.lapAuto ? ' checked' : '') + '> 自動挑可打周目（已通關最高周目）</label>' +
-      '<div>HP 低於 <input type="number" data-au="hp" value="' + a.hp + '" min="1" max="99" style="width:56px"> % 喝水</div>' +
-      '<label><input type="checkbox" data-au="sell"' + (a.sell ? ' checked' : '') + '> 背包只留想要的（不符合的自動存倉庫）</label>' +
+      '<label><input type="checkbox" data-au="sell"' + (a.sell ? ' checked' : '') + '> 背包只留想要的（不符合的自動賣掉）</label>' +
       '<div>保留清單（技能／職業／物品種類勾選）</div><div class="bb-list">' +
       opts.map(function (o) { return '<label><input type="checkbox" data-keep="' + esc(o) + '"' + (a.keep.indexOf(o) >= 0 ? ' checked' : '') + '> ' + esc(o) + '</label>'; }).join('') +
       '</div></div>';
     var w = dlg('自動遠征設定', html, [{label: '取消'}, {label: '確定', primary: true, run: function () {
       var keep = []; w.querySelectorAll('[data-keep]:checked').forEach(function (x) { keep.push(x.dataset.keep); });
-      upd(function (g) { g.auto = {on: w.querySelector('[data-au="on"]').checked, lapAuto: w.querySelector('[data-au="lapAuto"]').checked, hp: Math.max(1, Math.min(99, +w.querySelector('[data-au="hp"]').value || 50)), sell: w.querySelector('[data-au="sell"]').checked, keep: keep}; });
+      upd(function (g) { g.auto = {on: w.querySelector('[data-au="on"]').checked, lapAuto: w.querySelector('[data-au="lapAuto"]').checked, sell: w.querySelector('[data-au="sell"]').checked, keep: keep}; });
       toast('自動遠征' + (autoCfg().on ? '開啟' : '關閉'));
     }}]);
   }
   function autoBtn() {
     var row = document.getElementById('lobby-actions'); if (!row || document.getElementById('bb-auto-btn')) return;
     var b = document.createElement('button'); b.type = 'button'; b.id = 'bb-auto-btn'; b.className = 'ro-btn'; b.textContent = '自動遠征';
-    b.onclick = autoPanel; row.appendChild(b);
+    b.style.cssText='pointer-events:auto;position:relative;z-index:50;cursor:pointer'; b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();try{autoPanel();}catch(err){console.error(err);alert('自動遠征開啟失敗：'+err.message);}}); row.appendChild(b);
   }
   function wantKeep(it) {
     var a = autoCfg(); if (!a.keep.length) return true;
@@ -937,7 +936,7 @@
     var a = autoCfg(); if (!a.on || !a.sell || (window.roGame && window.roGame())) return;
     var c = liveChar(); if (!c) return; var eq = equippedSet(c), out = [];
     c.inventory = (c.inventory || []).filter(function (it) { if (!eq[it.uid] && !wantKeep(it)) { out.push(it); return false; } return true; });
-    if (out.length) { var r = whPut(out); if (r.left.length) c.inventory = c.inventory.concat(r.left); saveChar(c); toast('自動遠征：' + r.placed + ' 件不符合保留清單，已存倉庫'); }
+    if (out.length) { var gain = out.reduce(function(t,it){return t+priceGuess(it);},0); saveChar(c); addKafra(gain); toast('自動遠征：賣掉 ' + out.length + ' 件不符合保留清單，+' + fmt(gain) + ' 卡普拉點數'); }
   }
   var autoAt = 0;
   function autoTick() {
