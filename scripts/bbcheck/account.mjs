@@ -10,9 +10,10 @@ const ext = new Set(); page.on('request', r => { const h = new URL(r.url()).host
 let n = 0; const shot = async name => writeFileSync('shot-' + String(++n).padStart(2, '0') + '-' + name + '.jpg', await page.screenshot({type: 'jpeg', quality: 60}));
 const vis = sel => page.evaluate(s => [...document.querySelectorAll(s)].filter(e => e.offsetParent || e.getClientRects().length).map(e => e.innerText.trim().slice(0, 30)), sel);
 await page.goto('http://127.0.0.1:8080/', {waitUntil: 'load'});
-await page.waitForTimeout(12000);
+await page.waitForTimeout(45000);
 await shot('home');
 out('today', await vis('#sp-today'));
+out('playVisible', await vis('#sp-play'));
 out('tabs', await vis('.sp-tabs button'));
 out('guestTab', await vis('[data-sp-tab="guest"]'));
 out('town', await vis('#sp-town,#lobby-town,#btn-town'));

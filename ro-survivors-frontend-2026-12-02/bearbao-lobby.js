@@ -100,11 +100,11 @@ document.addEventListener('click', e => {
   if (authed()) return;
   if (e.target.closest?.('#sp-play,[data-sp-tab="guest"]')) { e.preventDefault(); e.stopImmediatePropagation(); showPane('login'); }
 }, true);
-let guardTries = 0;
+// 沒登入時一直停在進入／建立帳號（遊戲載入完會把畫面切回訪客，這裡持續擋住）
 const guard = setInterval(() => {
-  if (authed() || ++guardTries > 120) { clearInterval(guard); return; }
-  if (!session() && document.querySelector('[data-sp-pane="guest"]:not(.hidden)')) showPane('login');
-}, 250);
+  if (authed()) { clearInterval(guard); return; }
+  if (!document.querySelector('[data-sp-pane="login"]:not(.hidden),[data-sp-pane="register"]:not(.hidden)')) showPane('login');
+}, 300);
 
 let busy = false;
 document.addEventListener('submit', async e => {
