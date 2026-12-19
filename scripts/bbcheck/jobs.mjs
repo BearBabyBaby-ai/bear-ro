@@ -26,13 +26,13 @@ await page.click('#btn-play').catch(e => out('warn', 'start ' + e.message));
 for (let i = 0; i < 30; i++) { await page.waitForTimeout(3000); if (await ev(() => !!(globalThis.bbG && globalThis.bbG.cur()))) break; }
 await page.waitForTimeout(4000);
 // 當成已完成二轉（騎士）、Base 120、Job 70、通關哥布靈王座
-out('setup', await ev(() => { const g = globalThis.bbG, c = g.cur(); c.job = 'swordsman'; c.promotion = 'knight'; c.level = 120; c.jobLevel = 70; c.stagesCleared = [...new Set([...(c.stagesCleared || []), 'goblin_throne'])]; g.io(c); return {job: c.job, promo: c.promotion, rank: g._e('knight').rank}; }));
-await ev(() => globalThis.bbExtra.jobMaster()); await page.waitForTimeout(800); await shot('jobmaster3');
+out('setup', await ev(() => { const g = globalThis.bbG, c = g.cur(); c.job = 'knight'; c.promotion = 'knight'; c.level = 120; c.jobLevel = 70; c.stagesCleared = [...new Set([...(c.stagesCleared || []), 'goblin_throne'])]; g.io(c); return {job: c.job, promo: c.promotion, rank: g._e('knight').rank}; }));
+out('jm3call', await ev(() => { try { globalThis.bbExtra.jobMaster(); return 'ok ' + document.getElementById('bb-dlg')?.innerHTML.length; } catch (e) { return 'ERR ' + e.stack.slice(0, 500); } })); await page.waitForTimeout(800); await shot('jobmaster3');
 out('jm3', await ev(() => document.querySelector('#bb-dlg')?.innerText.slice(0, 400)));
 await ev(() => { const b = document.querySelector('#bb-dlg [data-promo="rune_knight"]'); b?.click(); b?.click(); }); await page.waitForTimeout(2500);
 out('after3', await ev(() => { const c = globalThis.bbG.cur(); return {job: c.job, promo: c.promotion, jobLevel: c.jobLevel}; }));
 await ev(() => { const c = globalThis.bbG.cur(); c.jobLevel = 70; globalThis.bbG.io(c); });
-await ev(() => globalThis.bbExtra.jobMaster()); await page.waitForTimeout(800);
+out('jm4call', await ev(() => { try { globalThis.bbExtra.jobMaster(); return 'ok'; } catch (e) { return 'ERR ' + e.stack.slice(0, 500); } })); await page.waitForTimeout(800);
 out('jm4', await ev(() => document.querySelector('#bb-dlg')?.innerText.slice(0, 400)));
 await ev(() => { const b = document.querySelector('#bb-dlg [data-promo="dragon_knight"]'); b?.click(); b?.click(); }); await page.waitForTimeout(2500);
 out('after4', await ev(() => { const c = globalThis.bbG.cur(); return {job: c.job, jobLevel: c.jobLevel, cap: globalThis.bbG.Wi(c.job, c), baseCap: globalThis.bbG.bbCap(c)}; }));
