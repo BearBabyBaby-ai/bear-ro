@@ -84,6 +84,10 @@ await bbPatchFile(/^main-.*\.js$/, js => {
   // 轉生：每局放逐、重抽、專注次數
   js = bbRep(js, '轉生次數', /(W\["perksLeft"\]=\w+\?\{[^}]*\}:(\w+)==="training"\?[^:]*?\]\)\):)(\w+)\(\),W\["perksMax"\]/, (m, a, st, f) => `${a}(globalThis.bbPerks?globalThis.bbPerks(${f}(),${st}):${f}()),W["perksMax"]`);
   js = bbRep(js, '關卡角色', /(\w+)\((\w+),(\w+)\["job"\]\),W\["perksLeft"\]=/, (m, f, s, c) => `${f}(${s},${c}["job"]),globalThis.bbRunChar=${c}&&${c}.id,W["perksLeft"]=`);
+  // 所有裝備、卡片預設顯示 GS（背包格、卡片格、卡冊）
+  js = bbRep(js, '背包顯示GS', /(return Jn\((\w+),(\w+)\["uid"\]\)[\s\S]{0,900}?\[["']concat["']\]\(TM\(\3\)),"<\/div>"\);\}\)/, (m, a, c, it) => `${a},"<span class=\\"bb-gs\\">GS "+Xo(${it},${c}["job"])+"</span></div>");})`);
+  js = bbRep(js, '卡片顯示GS', /(\(\{id:(\w+),n:(\w+)\}\)=>"<div class=\\"item-cell card-cell"[\s\S]{0,400}?)\["concat"\]\(\3,"<\/span><\/div>"\)/, (m, a, id, n) => { const job = (js.slice(Math.max(0, js.indexOf(m) - 500), js.indexOf(m)).match(/Wl\(\w+\['id'\],(\w+)\["job"\]\)/) || [])[1]; return job ? `${a}["concat"](${n},"</span><span class=\\"bb-gs\\">GS "+U5(${id},${job}["job"])+"</span></div>")` : m; });
+  js = bbRep(js, '卡冊顯示GS', /(\w+)\?"<span class=\\"gs\\">GS <b>"\["concat"\]\((U5\(\w+\['id'\],\w+\["job"\]\)),"<\/b><\/span>"\):''/, (m, f, g) => `"<span class=\\"gs\\">GS <b>"["concat"](${g},"</b></span>")`);
   // 給熊寶功能用的帳號存取
   js = bbRep(js, '帳號存取', "window['roCharById']=st;", "window['roCharById']=st;window.bbAcc={get:()=>Pt(),set:a=>Yo(a),fresh:c=>{try{YI(c);}catch(e){}return c;},save:c=>io(c)};");
   const mk = js.match(/\{\.\.\.(\w+)\((\w+)\[0x0\],(\w+)\[\2\[0x0\]\]\["cardSlots"\]\|\|0x0\)/);

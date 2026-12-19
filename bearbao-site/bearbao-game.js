@@ -65,6 +65,8 @@
     '#bb-dlg .ok{color:#2e9d5b}#bb-dlg .bad{color:#d0421b}' +
     '#bb-dlg .ilist{max-height:46vh;overflow:auto}' +
     '.bb-lap{margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bb-lap select{border:1.5px solid #f3c99a;border-radius:8px;padding:4px 8px;font-size:14px;background:#fff;color:#4a3320}.bb-lap small{color:#9a7a5a}' +
+    '.item-cell{position:relative}.item-cell .bb-gs{position:absolute;left:1px;bottom:1px;font-size:9px;line-height:12px;padding:0 3px;border-radius:4px;background:rgba(255,255,255,.88);color:#c25f10;font-weight:700;pointer-events:none;white-space:nowrap}' +
+    '.bb-whbar{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:4px 0}.bb-whbar button{background:#fff;border:1.5px solid #f3b878;color:#c25f10;border-radius:9px;padding:3px 12px;cursor:pointer;font-size:13px}.bb-whbar span{font-size:12px;color:#7a5a3a}' +
     '#lobby-shop,.vend-side,#vend-side,#ro-vend-side,.field-shop-side{display:none!important}' +
     '@media (max-width:600px){#bb-dlg .bb-box{width:100vw;max-height:100vh;border-radius:0}#bb-dlg td,#bb-dlg th{padding:5px 3px;font-size:13px;white-space:normal}#bb-dlg td .bb-b{display:block;margin:3px auto;padding:5px 8px}}';
   function css() { if (document.getElementById('bb-game-css')) return; var s = document.createElement('style'); s.id = 'bb-game-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
@@ -461,7 +463,7 @@
     var A = aucData(G()), l = A.list.filter(function (x) { return x.id === id; })[0]; if (!l || l.buyer || l.soldTo) return aucNpc();
     var c = liveChar(); if (!c) return;
     if (!addKafra(-l.price)) { alertIn('卡普拉點數不夠'); return; }
-    if (l.card) c.cards[l.card] = (c.cards[l.card] | 0) + 1; else c.inventory.push(Object.assign({}, l.item, {uid: (window.bbMk ? window.bbMk(l.item.itemId).uid : 'b' + Date.now()), owner: c.id}));
+    if (l.card) c.cards[l.card] = (c.cards[l.card] | 0) + 1; else { var nit = Object.assign({}, l.item, {uid: (window.bbMk ? window.bbMk(l.item.itemId).uid : 'b' + Date.now()), owner: c.id}); if (bagCount(c) >= BAG_MAX) whPut([nit]); else c.inventory.push(nit); }
     saveChar(c);
     upd(function (g) { var A2 = aucData(g); A2.list.forEach(function (x) { if (x.id === id) x.buyer = c.name; }); });
     aucNpc(); var b = body(); if (b) { var p = document.createElement('div'); p.className = 'bb-card ok'; p.textContent = '買到 ' + listName(l) + '，花了 ' + fmt(l.price) + ' 點'; b.insertBefore(p, b.firstChild); }
@@ -528,6 +530,70 @@
     }; });
   }
 
+
+  // ================= 背包上限與倉庫 =================
+  // 背包上限 500 格；倉庫每頁 500 格、共 100 頁（下拉切換）；背包超過 500 格時，多出來的自動放進倉庫，不會不見
+  var BAG_MAX = 500, WH_PAGE = 500, WH_PAGES = 100, whPage = 1;
+  function whData(g) { g.wh = g.wh || {pages: {}}; g.wh.pages = g.wh.pages || {}; return g.wh; }
+  function equippedSet(c) { var s = {}; try { Object.values(c.equipped || {}).forEach(function (u) { if (u) s[u] = 1; }); } catch (e) {} return s; }
+  function bagCount(c) { return (c.inventory || []).length; }
+  function whPut(items) {
+    var left = items.slice(), placed = 0;
+    upd(function (g) { var W = whData(g); for (var p = 1; p <= WH_PAGES && left.length; p++) { var a = W.pages[p] = W.pages[p] || []; while (a.length < WH_PAGE && left.length) { a.push(left.shift()); placed++; } } });
+    return {placed: placed, left: left};
+  }
+  function bagOverflow() {
+    try {
+      if (window.roGame && window.roGame()) return; // 關卡中不動背包
+      var c = liveChar(); if (!c || bagCount(c) <= BAG_MAX) return;
+      var eq = equippedSet(c), extra = [], keep = [], over = bagCount(c) - BAG_MAX;
+      for (var i = c.inventory.length - 1; i >= 0; i--) { var it = c.inventory[i]; if (over > 0 && !eq[it.uid]) { extra.push(it); over--; } else keep.unshift(it); }
+      if (!extra.length) return;
+      var r = whPut(extra); if (r.left.length) keep = keep.concat(r.left);
+      c.inventory = keep; saveChar(c);
+      toast('背包超過 ' + BAG_MAX + ' 格，' + r.placed + ' 件已自動放進倉庫');
+    } catch (e) { console.warn('熊寶背包', e); }
+  }
+  function whNpc(msg) {
+    var c = liveChar(); if (!c) return;
+    var W = whData(G()), page = W.pages[whPage] || [], eq = equippedSet(c);
+    var opts = ''; for (var i = 1; i <= WH_PAGES; i++) opts += '<option value="' + i + '"' + (i === whPage ? ' selected' : '') + '>第 ' + i + ' 頁（' + ((W.pages[i] || []).length) + ' / ' + WH_PAGE + '）</option>';
+    var bag = (c.inventory || []).filter(function (it) { return !eq[it.uid]; });
+    var row = function (it, act, lab) { return '<tr><td>' + esc(itemName(it.itemId)) + (itemQual(it) ? '　<span class="mut">' + QUAL[itemQual(it)] + '</span>' : '') + (it.refine ? ' +' + it.refine : '') + '</td><td><button class="bb-b" data-' + act + '="' + esc(it.uid) + '">' + lab + '</button></td></tr>'; };
+    var html = (msg ? '<div class="bb-card ok">' + esc(msg) + '</div>' : '') +
+      '<div class="row"><b>倉庫</b><select data-pg>' + opts + '</select><span class="mut">背包 ' + bagCount(c) + ' / ' + BAG_MAX + ' 格</span></div>' +
+      '<div class="row"><button class="bb-b" data-allin>背包全部存入這頁</button><button class="bb-b" data-allout>這頁全部取出</button></div>' +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><div class="mut">背包（裝備中的不列出）</div><div class="ilist"><table>' + (bag.length ? bag.map(function (it) { return row(it, 'in', '存入'); }).join('') : '<tr><td class="mut">背包是空的</td></tr>') + '</table></div></div>' +
+      '<div style="flex:1;min-width:260px"><div class="mut">倉庫第 ' + whPage + ' 頁</div><div class="ilist"><table>' + (page.length ? page.map(function (it) { return row(it, 'out', '取出'); }).join('') : '<tr><td class="mut">這頁是空的</td></tr>') + '</table></div></div></div>';
+    var w = dlg('倉庫', html, []);
+    w.querySelector('[data-pg]').onchange = function (e) { whPage = +e.target.value; whNpc(); };
+    function moveIn(uids) {
+      var cc = liveChar(), eqs = equippedSet(cc), take = [], room = WH_PAGE - ((whData(G()).pages[whPage] || []).length);
+      cc.inventory = cc.inventory.filter(function (it) { if (room > 0 && uids.indexOf(it.uid) >= 0 && !eqs[it.uid]) { take.push(it); room--; return false; } return true; });
+      if (!take.length) return whNpc('這頁已滿 ' + WH_PAGE + ' 格，請換一頁');
+      upd(function (g) { var a = whData(g).pages[whPage] = whData(g).pages[whPage] || []; take.forEach(function (x) { a.push(x); }); });
+      saveChar(cc); whNpc('存入 ' + take.length + ' 件');
+    }
+    function moveOut(uids) {
+      var cc = liveChar(), room = BAG_MAX - bagCount(cc), got = [];
+      if (room <= 0) return whNpc('背包已滿 ' + BAG_MAX + ' 格');
+      upd(function (g) { var a = whData(g).pages[whPage] || []; whData(g).pages[whPage] = a.filter(function (it) { if (room > 0 && uids.indexOf(it.uid) >= 0) { got.push(it); room--; return false; } return true; }); });
+      got.forEach(function (it) { cc.inventory.push(it); }); saveChar(cc); whNpc('取出 ' + got.length + ' 件');
+    }
+    w.querySelectorAll('[data-in]').forEach(function (b) { b.onclick = function () { moveIn([b.dataset.in]); }; });
+    w.querySelectorAll('[data-out]').forEach(function (b) { b.onclick = function () { moveOut([b.dataset.out]); }; });
+    w.querySelector('[data-allin]').onclick = function () { moveIn(bag.map(function (x) { return x.uid; })); };
+    w.querySelector('[data-allout]').onclick = function () { moveOut(page.map(function (x) { return x.uid; })); };
+  }
+  // 背包分頁上方加「倉庫」按鈕與格數
+  function bagBar() {
+    var tab = document.getElementById('cp-tab-inv'); if (!tab) return;
+    var c = cur(); if (!c) return;
+    var bar = tab.querySelector('.bb-whbar');
+    if (!bar) { bar = document.createElement('div'); bar.className = 'bb-whbar'; bar.innerHTML = '<span></span><button type="button">倉庫</button>'; bar.querySelector('button').onclick = function () { whNpc(); }; tab.insertBefore(bar, tab.firstChild); }
+    var txt = '背包 ' + bagCount(c) + ' / ' + BAG_MAX + ' 格'; if (bar.firstChild.textContent !== txt) bar.firstChild.textContent = txt;
+  }
+
   // ================= 廣場：加 NPC、拿掉露天商店與開店 =================
   var NPCS = [
     ['bb_auction', 'npc_noble', '拍賣商人', '和拍賣商人交談', -560, 470, 1, function () { aucNpc('browse'); }],
@@ -559,9 +625,10 @@
       if (/^\s*(露天商店|開店)\s*$/.test(t)) { var box = el.closest('aside, section, .panel, [class*=side], [class*=shop], [class*=vend]') || el; box.style.display = 'none'; box.dataset.bbHidden = '1'; }
     });
   }
-  var mo = new MutationObserver(function () { lapUi(); hideStalls(); var s = document.getElementById('lobby-shop'); if (s) s.remove(); });
+  var mo = new MutationObserver(function () { lapUi(); hideStalls(); try { bagBar(); } catch (e) {} var s = document.getElementById('lobby-shop'); if (s) s.remove(); });
   function start() { css(); mo.observe(document.documentElement, {childList: true, subtree: true}); ensureAllFused(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
   setInterval(ensureAllFused, 15000);
-  window.bbGame = {auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
+  setInterval(bagOverflow, 5000);
+  window.bbGame = {warehouse: whNpc, bagOverflow: bagOverflow, auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
 })();
