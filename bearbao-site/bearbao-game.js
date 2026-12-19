@@ -66,7 +66,7 @@
     '#bb-dlg .ilist{max-height:46vh;overflow:auto}' +
     '.bb-lap{margin:8px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bb-lap select{border:1.5px solid #f3c99a;border-radius:8px;padding:4px 8px;font-size:14px;background:#fff;color:#4a3320}.bb-lap small{color:#9a7a5a}' +
     '#lobby-shop,.vend-side,#vend-side,#ro-vend-side,.field-shop-side{display:none!important}' +
-    '@media (max-width:600px){#bb-dlg .bb-box{width:100vw;max-height:100vh;border-radius:0}#bb-dlg td,#bb-dlg th{padding:5px 3px;font-size:13px}}';
+    '@media (max-width:600px){#bb-dlg .bb-box{width:100vw;max-height:100vh;border-radius:0}#bb-dlg td,#bb-dlg th{padding:5px 3px;font-size:13px;white-space:normal}#bb-dlg td .bb-b{display:block;margin:3px auto;padding:5px 8px}}';
   function css() { if (document.getElementById('bb-game-css')) return; var s = document.createElement('style'); s.id = 'bb-game-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
   var dlgOnClose = null;
   function dlg(title, html, buttons, onClose) {
