@@ -105,8 +105,7 @@
   window.bbLapPick = function (stage) {
     if (!stage || stage === 'training' || stage === 'tower' || stage === 'endless') return 1;
     if (window.bbDiffStage !== stage) return 1;
-    var n = (G().lapSel || {})[stage] || 1, done = cleared(stage), top = Math.min(LAP_MAX, (done.length ? Math.max.apply(null, done) : 0) + 1);
-    return Math.max(1, Math.min(top, n | 0));
+    var n = (G().lapSel || {})[stage] || 1; return Math.max(1, Math.min(LAP_MAX, n | 0));
   };
   function cleared(stage) { var c = cur(); var L = (G().laps || {})[c ? c.id : '-'] || {}; return L[stage] || []; }
   window.bbLapWin = function (world) {
@@ -116,16 +115,13 @@
       upd(function (g) { g.laps = g.laps || {}; var L = g.laps[c.id] = g.laps[c.id] || {}; var a = L[stage] = L[stage] || []; if (a.indexOf(n) < 0) a.push(n); });
     } catch (e) {}
   };
-  // 章別解鎖：前一章打過第六周目就開放
-  window.bbStageOk = function (st, list) { try { var i = list.indexOf(st); if (i <= 0) return false; var prev = list[i - 1]; return prev && cleared(prev.id).indexOf(6) >= 0; } catch (e) { return false; } };
   function lapUi() {
     var box = document.querySelector('#npc-text .diff');
     if (!box || box.querySelector('.bb-lap')) return;
     var stage = window.bbDiffStage; if (!stage) return;
     var sel = (G().lapSel || {})[stage] || 1, done = cleared(stage);
     var row = document.createElement('div'); row.className = 'bb-lap';
-    var top = Math.min(LAP_MAX, (done.length ? Math.max.apply(null, done) : 0) + 1); if (sel > top) sel = top;
-    var opts = ''; for (var i = 1; i <= top; i++) opts += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + cnum(i) + '周目' + (done.indexOf(i) >= 0 ? '　已通關' : '') + '</option>';
+    var opts = ''; for (var i = 1; i <= LAP_MAX; i++) opts += '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + cnum(i) + '周目' + (done.indexOf(i) >= 0 ? '　已通關' : '') + '</option>';
     row.innerHTML = '<b>周目</b><select>' + opts + '</select><small></small>';
     var s = row.querySelector('select'), info = row.querySelector('small');
     function show() { var n = +s.value; info.textContent = '怪物 HP ×' + bbLapHp(n).toFixed(2) + '　傷害 ×' + bbLapDmg(n).toFixed(2); }
