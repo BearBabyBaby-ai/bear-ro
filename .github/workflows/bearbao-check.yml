@@ -1,6 +1,8 @@
 name: 熊寶 首頁檢查
 on:
   workflow_dispatch:
+  push:
+    branches: [bbcheck]
 permissions:
   contents: read
 jobs:
