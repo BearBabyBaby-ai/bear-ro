@@ -85,7 +85,26 @@ async function enter(s, fromRegister) {
   document.documentElement.classList.add('ro-authenticated');
   window.dispatchEvent(new Event('ro-account'));
   showBox(user.name);
+  showPane('guest');
 }
+
+// ---- 關掉訪客：沒登入只能用帳號進入 ----
+const authed = () => document.documentElement.classList.contains('ro-authenticated');
+function showPane(name) {
+  const tab = document.querySelector('[data-sp-tab="' + name + '"]');
+  if (tab && !tab.classList.contains('active')) tab.click();
+  document.querySelectorAll('[data-sp-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.spPane !== name));
+  document.querySelectorAll('[data-sp-tab]').forEach(b => b.classList.toggle('active', b.dataset.spTab === name));
+}
+document.addEventListener('click', e => {
+  if (authed()) return;
+  if (e.target.closest?.('#sp-play,[data-sp-tab="guest"]')) { e.preventDefault(); e.stopImmediatePropagation(); showPane('login'); }
+}, true);
+let guardTries = 0;
+const guard = setInterval(() => {
+  if (authed() || ++guardTries > 120) { clearInterval(guard); return; }
+  if (!session() && document.querySelector('[data-sp-pane="guest"]:not(.hidden)')) showPane('login');
+}, 250);
 
 let busy = false;
 document.addEventListener('submit', async e => {
@@ -143,4 +162,4 @@ window.addEventListener('online', () => void autoSave());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void autoSave(); });
 
 // ---- 開啟時恢復登入 ----
-queueMicrotask(async () => { const s = session(); if (!s) return; try { await enter(s, false); notice.textContent = ''; } catch (e) { notice.textContent = '帳號狀態確認失敗：' + e.message; } });
+queueMicrotask(async () => { const s = session(); if (!s) return; try { await enter(s, false); notice.textContent = ''; } catch (e) { notice.textContent = '帳號狀態確認失敗：' + e.message; if (!session()) showPane('login'); } });
