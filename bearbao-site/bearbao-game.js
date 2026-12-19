@@ -848,7 +848,7 @@
       } catch (e) {}
     };
     // 只在廣場、遠征中顯示（角色選擇、建立角色時不擋按鈕）
-    setInterval(function () { build(); if (!box) return; var on = !!(window.roCurChar && window.roCurChar()); if (box.hidden === on) box.hidden = !on; }, 1000);
+    setInterval(function () { build(); if (!box) return; var on = !!((window.roCurChar && window.roCurChar()) || (window.roGame && window.roGame())); if (box.hidden === on) box.hidden = !on; }, 1000);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
   })();
   window.bbGame = {jobTree: jobTree, search: applySearch, warehouse: whNpc, bagOverflow: bagOverflow, auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
