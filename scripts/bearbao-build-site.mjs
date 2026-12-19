@@ -44,6 +44,23 @@ if (html === before) fail('找不到首頁標題');
 html = html.replace(/[\u200b-\u200d\u2060\ufeff]/g, '');
 await writeFile(join(OUT, 'index.html'), html);
 
+// ---- 難度滑桿（數量、傷害、HP、速度、事件）上限調到 5000（熊寶 12/19 要求）；獎勵算法不變 ----
+const DIFF_MAX = 5000;
+let diffPatched = 0;
+for (const f of await readdir(join(OUT, 'build'))) {
+  if (!f.endsWith('.js')) continue;
+  const file = join(OUT, 'build', f);
+  let js = await readFile(file, 'utf8');
+  const at = js.indexOf("{'key':'count','name':'N\\xfamero\\x20de\\x20enemigos'") >= 0 ? js.indexOf("{'key':'count','name':'N\\xfamero\\x20de\\x20enemigos'") : js.indexOf("{'key':'count','name':'Número\\x20de\\x20enemigos'");
+  if (at < 0) continue;
+  const seg = js.slice(at, at + 1500);
+  const m = /=\((\w+),(\w+)\)=>\2\?\1\[[^\]]+\]:\1\[[^\]]+\]/.exec(seg);
+  if (!m) continue;
+  js = js.slice(0, at) + seg.replace(m[0], `=(${m[1]},${m[2]})=>${DIFF_MAX}`) + js.slice(at + 1500);
+  await writeFile(file, js); diffPatched++;
+}
+if (!diffPatched) console.warn('注意：找不到難度滑桿上限，這次沒調');
+
 // ---- sw.js：素材改向熊寶的三個素材網站拿 ----
 let sw = await readFile(join(SRC, 'sw.js'), 'utf8');
 const patch = `// 熊寶模式：assets/ 底下的檔案改向熊寶的素材網站拿（${map.parts} 份）
@@ -78,4 +95,4 @@ await writeFile(join(OUT, 'sw.js'), sw);
 // ---- 安裝名稱 ----
 try { const m = JSON.parse(await readFile(join(OUT, 'app-manifest.json'), 'utf8')); m.name = '熊寶倖存者'; m.short_name = '熊寶倖存者'; delete m.description; await writeFile(join(OUT, 'app-manifest.json'), JSON.stringify(m, null, 1)); } catch {}
 await writeFile(join(OUT, '.nojekyll'), '');
-console.log(`網站組好：拿掉 ${removed} 段程式，素材分 ${map.parts} 份（salt ${map.salt}）`);
+console.log(`網站組好：難度上限調整 ${diffPatched} 個檔，拿掉 ${removed} 段程式，素材分 ${map.parts} 份（salt ${map.salt}）`);
