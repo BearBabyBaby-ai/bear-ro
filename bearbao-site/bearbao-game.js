@@ -76,7 +76,7 @@
     '.item-cell{position:relative}.item-cell .bb-gs{position:absolute;left:1px;bottom:1px;font-size:9px;line-height:12px;padding:0 3px;border-radius:4px;background:rgba(255,255,255,.88);color:#c25f10;font-weight:700;pointer-events:none;white-space:nowrap}' +
     '.bb-whbar{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin:4px 0}.bb-whbar button{background:#fff;border:1.5px solid #f3b878;color:#c25f10;border-radius:9px;padding:3px 12px;cursor:pointer;font-size:13px}.bb-whbar span{font-size:12px;color:#7a5a3a}' +
     '#lobby-shop,.vend-side,#vend-side,#ro-vend-side,.field-shop-side{display:none!important}' +
-    '.bb-mkt{table-layout:fixed}.bb-mkt th,.bb-mkt td{overflow:hidden;text-overflow:ellipsis}.bb-mkt td:first-child,.bb-mkt th:first-child{text-align:left}.bb-mkt .bb-tip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+'.bb-auto{background:#ece9d8;border:2px solid #7a7a7a;border-radius:6px;padding:12px;line-height:2}.bb-auto .bb-list{background:#fff;border:1px solid #aaa;height:180px;overflow:auto;padding:8px;line-height:1.7;font-family:monospace;font-size:13px}.bb-auto label{display:block}'+'@media (max-width:600px){#bb-dlg .bb-box{width:100vw;max-height:100vh;border-radius:0}#bb-dlg td,#bb-dlg th{padding:5px 3px;font-size:13px;white-space:normal}#bb-dlg td .bb-b{display:block;margin:3px auto;padding:5px 8px}}';
+    '.bb-mkt{table-layout:fixed}.bb-mkt th,.bb-mkt td{overflow:hidden;text-overflow:ellipsis}.bb-mkt td:first-child,.bb-mkt th:first-child{text-align:left}.bb-mkt .bb-tip{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+'@media (max-width:600px){#bb-dlg .bb-box{width:100vw;max-height:100vh;border-radius:0}#bb-dlg td,#bb-dlg th{padding:5px 3px;font-size:13px;white-space:normal}#bb-dlg td .bb-b{display:block;margin:3px auto;padding:5px 8px}}';
   function css() { if (document.getElementById('bb-game-css')) return; var s = document.createElement('style'); s.id = 'bb-game-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
   var dlgOnClose = null;
   function dlg(title, html, buttons, onClose) {
@@ -105,7 +105,7 @@
   window.bbLapPick = function (stage) {
     if (!stage || stage === 'training' || stage === 'tower' || stage === 'endless') return 1;
     if (window.bbDiffStage !== stage) return 1;
-    var au = G().auto || {}; if (au.on && au.lapAuto) { var dn = cleared(stage); return dn.length ? Math.max.apply(null, dn) : 1; } var n = (G().lapSel || {})[stage] || 1; return Math.max(1, Math.min(LAP_MAX, n | 0));
+    var n = (G().lapSel || {})[stage] || 1; return Math.max(1, Math.min(LAP_MAX, n | 0));
   };
   function cleared(stage) { var c = cur(); var L = (G().laps || {})[c ? c.id : '-'] || {}; return L[stage] || []; }
   window.bbLapWin = function (world) {
@@ -890,73 +890,5 @@
     setInterval(function () { build(); if (!box) return; var on = !!((window.roCurChar && window.roCurChar()) || (window.roGame && window.roGame())); if (box.hidden === on) box.hidden = !on; }, 1000);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
   })();
-  // ================= 自動遠征（自動練功，清單勾選式） =================
-  function autoCfg() { var a = G().auto || {}; return {on: !!a.on, lapAuto: a.lapAuto !== false, keep: a.keep || [], sell: !!a.sell}; }
-  function keepOptions() {
-    var out = [], seen = {};
-    ['技能', '裝備', '卡片', '消耗品', '材料', '寵物蛋', '時裝'].forEach(function (k) { out.push('種類：' + k); });
-    QUAL.forEach(function (q) { out.push('品質：' + q); });
-    var c = cur();
-    try { (window.bbJobs ? window.bbJobs() : []).forEach(function (j) { var o='職業：'+j.name; if(j.name && /[\u4e00-\u9fff]/.test(j.name) && out.indexOf(o)<0) out.push(o); }); } catch (e) {}
-    if (c) (c.inventory || []).slice(0, 300).forEach(function (it) { var n = itemName(it.itemId); if (!seen[n]) { seen[n] = 1; out.push('物品：' + n); } });
-    return out.filter(function(o,i){return out.indexOf(o)===i;});
-  }
-  function autoPanel() {
-    var a = autoCfg(), opts = keepOptions();
-    var html = '<div class="bb-auto">' +
-      '<label><input type="checkbox" data-au="on"' + (a.on ? ' checked' : '') + '> 自動遠征（自動練功）</label>' +
-      '<label><input type="checkbox" data-au="lapAuto"' + (a.lapAuto ? ' checked' : '') + '> 自動挑可打周目（已通關最高周目）</label>' +
-      '<label><input type="checkbox" data-au="sell"' + (a.sell ? ' checked' : '') + '> 背包只留想要的（不符合的自動賣掉）</label>' +
-      '<div>保留清單（技能／職業／物品種類勾選）</div><div class="bb-list">' +
-      opts.map(function (o) { return '<label><input type="checkbox" data-keep="' + esc(o) + '"' + (a.keep.indexOf(o) >= 0 ? ' checked' : '') + '> ' + esc(o) + '</label>'; }).join('') +
-      '</div></div>';
-    var w = dlg('自動遠征設定', html, [{label: '取消'}, {label: '確定', primary: true, run: function () {
-      var keep = []; w.querySelectorAll('[data-keep]:checked').forEach(function (x) { keep.push(x.dataset.keep); });
-      upd(function (g) { g.auto = {on: w.querySelector('[data-au="on"]').checked, lapAuto: w.querySelector('[data-au="lapAuto"]').checked, sell: w.querySelector('[data-au="sell"]').checked, keep: keep}; });
-      toast('自動遠征' + (autoCfg().on ? '開啟' : '關閉'));
-    }}]);
-  }
-  function autoBtn() {
-    var row = document.getElementById('lobby-actions'); if (!row || document.getElementById('bb-auto-btn')) return;
-    var b = document.createElement('button'); b.type = 'button'; b.id = 'bb-auto-btn'; b.className = 'ro-btn'; b.textContent = '自動遠征';
-    b.style.cssText='pointer-events:auto;position:relative;z-index:50;cursor:pointer'; b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();try{autoPanel();}catch(err){console.error(err);alert('自動遠征開啟失敗：'+err.message);}}); row.appendChild(b);
-  }
-  function wantKeep(it) {
-    var a = autoCfg(); if (!a.keep.length) return true;
-    var kind = listKind({item: it}), nm = itemName(it.itemId), st = skillTextOf({item: it}), c = cur();
-    return a.keep.some(function (k) {
-      if (k === '種類：' + kind) return true;
-      if (k === '品質：' + QUAL[itemQual(it)]) return true;
-      if (k.indexOf('物品：') === 0 && nm.indexOf(k.slice(3)) >= 0) return true;
-      if (k.indexOf('職業：') === 0 && (st.indexOf(k.slice(3)) >= 0 || (c && k.slice(3) === c.job && canUse({item: it})))) return true;
-      return false;
-    });
-  }
-  function autoBag() {
-    var a = autoCfg(); if (!a.on || !a.sell || (window.roGame && window.roGame())) return;
-    var c = liveChar(); if (!c) return; var eq = equippedSet(c), out = [];
-    c.inventory = (c.inventory || []).filter(function (it) { if (!eq[it.uid] && !wantKeep(it)) { out.push(it); return false; } return true; });
-    if (out.length) { var gain = out.reduce(function(t,it){return t+priceGuess(it);},0); saveChar(c); addKafra(gain); toast('自動遠征：賣掉 ' + out.length + ' 件不符合保留清單，+' + fmt(gain) + ' 卡普拉點數'); }
-  }
-  var autoAt = 0;
-  function autoTick() {
-    try { autoBtn(); } catch (e) {}
-    var a = autoCfg(); if (!a.on) return;
-    var now = Date.now(); if (now - autoAt < 1500) return; autoAt = now;
-    var vis = function (el) { return el && !el.classList.contains('hidden') && el.offsetParent !== null; };
-    // 結算畫面：回人物，下一輪自動再出發
-    var go = document.getElementById('gameover'); if (vis(go)) { var r = document.getElementById('btn-restart'); if (r) r.click(); return; }
-    // 升級選技能：優先保留清單內的技能，否則第一張
-    var cards = [].slice.call(document.querySelectorAll('#levelup .choice, #level-up .choice, .levelup-card, [data-choice]')).filter(vis);
-    if (cards.length) { var pick = cards.filter(function (x) { return a.keep.some(function (k) { return x.textContent.indexOf(k.replace(/^[^：]+：/, '')) >= 0; }); })[0] || cards[0]; pick.click(); return; }
-    // 遠征選關畫面：挑可打周目後出發
-    var st = document.getElementById('stages');
-    if (vis(st)) { var g = document.getElementById('stg-go'); if (g && !g.disabled) g.click(); return; }
-    // NPC 難度畫面：周目已由 bbLapPick 自動挑，按開始
-    var diff = document.querySelector('#npc-text .diff');
-    if (diff) { var s = document.querySelector('#npc-options .ro-btn.primary'); if (s) { s.click(); return; } }
-    autoBag();
-  }
-  setInterval(autoTick, 1000);
-  window.bbGame = {auto: autoPanel, jobTree: jobTree, search: applySearch, warehouse: whNpc, bagOverflow: bagOverflow, auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
+  window.bbGame = {jobTree: jobTree, search: applySearch, warehouse: whNpc, bagOverflow: bagOverflow, auction: aucNpc, lucky: luckyNpc, fuse: fuseNpc, rebirth: rebirthNpc, aiTick: aiTick, ltSettle: ltSettle};
 })();
