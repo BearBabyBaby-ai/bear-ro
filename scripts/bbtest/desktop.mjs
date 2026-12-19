@@ -8,6 +8,8 @@ const app = await electron.launch({executablePath: electronPath, args: ['desktop
 app.process().stdout.on('data', d => console.log('main', String(d).slice(0, 300)));
 app.process().stderr.on('data', d => console.log('mainerr', String(d).slice(0, 300)));
 const page = await app.firstWindow();
+page.on('request', r => console.log('req', r.url().slice(0, 140)));
+page.on('requestfinished', r => console.log('done', r.url().slice(0, 140)));
 out('windows', await app.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows().map(w => w.webContents.getURL())));
 out('proto', await app.evaluate(async ({net}) => { try { const r = await net.fetch('bearro://app/index.html'); const t = await r.text(); return r.status + ' ' + r.headers.get('content-type') + ' ' + t.length + ' ' + t.slice(0, 120); } catch (e) { return 'ERR ' + e.message; } }));
 const logs = [];
@@ -22,6 +24,7 @@ const ev = (f, a) => page.evaluate(f, a).catch(e => 'ERR ' + e.message);
 await page.waitForTimeout(15000);
 out('url', page.url());
 for (let i = 0; i < 18; i++) { if (await ev(() => { const b = document.querySelector('#sp-play'); return !!(b && !b.disabled); }) === true) break; await page.waitForTimeout(5000); }
+out('ready', await ev(() => ({rs: document.readyState, scripts: document.scripts.length, res: performance.getEntriesByType('resource').map(e => e.name.slice(0, 80) + ' ' + Math.round(e.duration)).slice(0, 30)})));
 out('content', (await page.content().catch(e => 'ERR ' + e.message)).slice(0, 500));
 out('splashState', await ev(() => ({title: document.title, load: (document.querySelector('#loading') || {}).innerText, sw: 'serviceWorker' in navigator, body: document.body.innerText.slice(0, 300)})));
 await shot('splash');
