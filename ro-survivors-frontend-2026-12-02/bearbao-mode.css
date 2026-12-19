@@ -17,3 +17,15 @@
 .bb-big{font:900 clamp(52px,7vw,104px) "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;color:#ff8a33;-webkit-text-stroke:0;text-shadow:0 0 0 #fff,3px 3px 0 #fff,-3px -3px 0 #fff,3px -3px 0 #fff,-3px 3px 0 #fff,0 6px 14px #b0601f55}
 .bb-ribbon{padding:.18em 1.1em;font:900 clamp(22px,3vw,44px) "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;letter-spacing:.15em;color:#fff;background:linear-gradient(#ffc58f,#ff9a4a);border:3px solid #fff;border-radius:999px;text-shadow:1px 1px 0 #b0601f;box-shadow:0 4px 12px #b0601f40}
 .bb-logo .bb-sub{color:#7a4520;background:#ffffffd9;box-shadow:0 2px 8px #b0601f2e}
+/* 拿掉原作的雲端帳號介面（改用熊寶帳號） */
+#splash #sp-account-tabs,#splash .sp-account-pane,#splash #sp-cloud,#splash #sp-cloud-identity{display:none!important}
+/* 拿掉南門入口 */
+#sp-town,#lobby-town,#lobby-quick,#btn-town{display:none!important}
+#pb-register,#splash [data-legacy-account-copy]{display:none!important}
+/* 熊寶帳號：只用帳號名稱與密碼 */
+#sp-register .rq-head,#sp-register .sp-check,#sp-rq-help,#sp-rq-declined,#sp-register [data-questions],#sp-upload,#sp-upload-note,#sp-guest-note,#sp-forgot,.sp-soon,#talents-btn{display:none!important}
+.bb-account{margin-top:8px;padding:8px 10px;border-radius:10px;background:#fff6ea;color:#7a4520;font-size:13px;line-height:1.5}
+.bb-account button{margin-top:6px}
+/* 拿掉訪客：沒登入只能用帳號進入 */
+html:not(.ro-authenticated) [data-sp-tab="guest"]{display:none!important}
+html.ro-authenticated .sp-tabs{display:none!important}
