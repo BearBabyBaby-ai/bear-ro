@@ -28,7 +28,7 @@ let siteRoot = null;
 function readJson(f) { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } }
 function siteVersion(dir) { const v = readJson(path.join(dir, 'desktop', 'version.json')); return v && v.v || ''; }
 
-async function updateSite(win) {
+async function updateSite(win, onDownload) {
   if (process.env.BEARRO_SITE) return false;
   try {
     const r = await net.fetch(SITE_URL + 'desktop/version.json?t=' + Date.now(), {cache: 'no-store'});
@@ -36,7 +36,7 @@ async function updateSite(win) {
     const remote = (await r.json()).v;
     const local = siteVersion(siteRoot);
     if (!remote || remote === local) return false;
-    if (win) win.setTitle('熊寶倖存者　下載更新中…');
+    if (onDownload) onDownload();
     const z = await net.fetch(SITE_URL + 'desktop/site.zip?v=' + encodeURIComponent(remote));
     if (!z.ok) return false;
     const buf = Buffer.from(await z.arrayBuffer());
@@ -71,20 +71,41 @@ async function fetchAsset(rel, part) {
   try { return await job; } finally { pending.delete(rel); }
 }
 
-// 第一次開啟：另一條執行緒把全部素材下載到電腦（不卡視窗），之後完全不用網路
-function prefetchAll(win) {
-  let list = readJson(path.join(siteRoot, 'desktop', 'assets-list.json'));
-  if (!list || !list.length) return;
-  if (process.env.BEARRO_PREFETCH_LIMIT) list = list.slice(0, +process.env.BEARRO_PREFETCH_LIMIT);
-  const {Worker} = require('node:worker_threads');
-  const w = new Worker(path.join(__dirname, 'prefetch.js').replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep), {workerData: {list, dir: ASSET_DIR(), base: ASSET_BASE}});
-  w.on('message', m => {
-    if (!win || win.isDestroyed()) return;
-    const pct = Math.floor(m.have * 100 / m.total);
-    win.setTitle(m.have >= m.total ? '熊寶倖存者' : m.done ? '熊寶倖存者　素材 ' + pct + '%（下次開啟會接著下載）' : '熊寶倖存者　素材下載到電腦 ' + pct + '%（' + m.have + ' / ' + m.total + '）');
+// 開啟時先更新：檢查遊戲新版 → 把全部素材下載到電腦（另一條執行緒，不卡視窗）→ 完成才進登入畫面
+const prog = {stage: 'check', have: 0, total: 0, fail: 0, bytes: 0, need: 0, done: false};
+let goGame = null;
+function prefetchAll() {
+  return new Promise(resolve => {
+    let list = readJson(path.join(siteRoot, 'desktop', 'assets-list.json'));
+    if (!list || !list.length) return resolve();
+    if (process.env.BEARRO_PREFETCH_LIMIT) list = list.slice(0, +process.env.BEARRO_PREFETCH_LIMIT);
+    const {Worker} = require('node:worker_threads');
+    const w = new Worker(path.join(__dirname, 'prefetch.js').replace('app.asar' + path.sep, 'app.asar.unpacked' + path.sep), {workerData: {list, dir: ASSET_DIR(), base: ASSET_BASE}});
+    prog.stage = 'assets';
+    w.on('message', m => { Object.assign(prog, m); if (m.done) resolve(); });
+    w.on('error', e => { console.warn('素材下載', e); prog.fail = prog.fail || 1; prog.done = true; resolve(); });
   });
-  w.on('error', e => console.warn('素材下載', e));
 }
+const UPDATER = `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>熊寶倖存者</title><style>
+body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#fff7ea,#ffe9cf);font-family:"Microsoft JhengHei","PingFang TC",sans-serif;color:#5a3a1a}
+.box{width:min(560px,90vw);background:#fffdf8;border:2px solid #f3c18d;border-radius:22px;box-shadow:0 12px 40px rgba(200,120,40,.18);padding:30px 34px;text-align:center}
+img{width:120px;height:120px;border-radius:26px}h1{margin:10px 0 4px;font-size:28px;color:#e0761d}.st{margin:14px 0 10px;font-size:17px}
+.bar{height:22px;background:#fde7cc;border-radius:12px;overflow:hidden;border:1px solid #f3c18d}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb35c,#f08a2c);transition:width .3s}
+.sub{margin-top:8px;font-size:14px;color:#9a6a3a;min-height:20px}.btns{margin-top:16px;display:none;gap:10px;justify-content:center}
+button{font:inherit;font-size:16px;padding:8px 22px;border-radius:12px;border:1px solid #f0a35a;background:#fff3e3;color:#a24f0c;cursor:pointer}button.p{background:#f08a2c;color:#fff;border-color:#f08a2c}
+</style></head><body><div class="box"><img src="/bb-icon.png" alt=""><h1>熊寶倖存者</h1><div class="st" id="st">檢查遊戲更新…</div><div class="bar"><i id="bar"></i></div><div class="sub" id="sub"></div>
+<div class="btns" id="btns"><button id="retry">重新下載沒成功的</button><button class="p" id="go">先進遊戲</button></div></div>
+<script>
+const f=n=>n.toLocaleString('en-US'),mb=b=>(b/1048576).toFixed(0)+' MB';
+async function tick(){try{const p=await (await fetch('/bb-progress.json?'+Date.now())).json();
+if(p.stage==='check'){st.textContent='檢查遊戲更新…';bar.style.width='3%';}
+else if(p.stage==='site'){st.textContent='下載遊戲新版…';bar.style.width='6%';}
+else{const pct=p.total?Math.floor(p.have*100/p.total):0;bar.style.width=pct+'%';
+st.textContent=p.done?(p.fail?'有 '+f(p.fail)+' 個素材沒下載成功':'更新完成，進入遊戲…'):(p.need?'下載遊戲素材到電腦 '+pct+'%':'檢查電腦裡的素材…');
+sub.textContent=p.total?f(p.have)+' / '+f(p.total)+' 個'+(p.bytes?'　本次已下載 '+mb(p.bytes):''):'';
+btns.style.display=p.done&&p.fail?'flex':'none';}}catch(e){}setTimeout(tick,400)}
+retry.onclick=()=>fetch('/bb-retry');go.onclick=()=>fetch('/bb-go');tick();
+</script></body></html>`;
 
 const MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.bin': 'application/octet-stream', '.webmanifest': 'application/manifest+json'};
 async function serve(req, res) {
@@ -94,6 +115,11 @@ async function serve(req, res) {
     if (!rel || rel.endsWith('/')) rel += 'index.html';
     if (process.env.BEARRO_DEBUG) console.log('serve', rel);
     if (rel.split('/').includes('..')) { res.writeHead(400); return res.end(); }
+    if (rel === 'bb-updater.html') { res.writeHead(200, {'content-type': 'text/html; charset=utf-8'}); return res.end(UPDATER); }
+    if (rel === 'bb-progress.json') { res.writeHead(200, {'content-type': 'application/json', 'cache-control': 'no-store'}); return res.end(JSON.stringify(prog)); }
+    if (rel === 'bb-icon.png') { res.writeHead(200, {'content-type': 'image/png'}); return res.end(fs.readFileSync(path.join(__dirname, 'icon.png'))); }
+    if (rel === 'bb-go') { res.writeHead(200); res.end('ok'); if (goGame) goGame(); return; }
+    if (rel === 'bb-retry') { res.writeHead(200); res.end('ok'); if (prog.done && prog.fail) { prog.done = false; prog.fail = 0; prefetchAll().then(() => { if (!prog.fail && goGame) goGame(); }); } return; }
     if (rel === 'sw.js') { res.writeHead(404); return res.end(); } // 單機版不用網頁背景程式
     let file = null;
     if (rel.startsWith('assets/')) file = await fetchAsset(rel);
@@ -133,11 +159,16 @@ async function main() {
   if (process.env.BEARRO_DEBUG) { win.webContents.on('console-message', (e, ...a) => console.log('page', JSON.stringify(a).slice(0, 300))); win.webContents.on('did-fail-load', (e, c, d, u) => console.log('failload', c, d, u)); win.webContents.on('render-process-gone', (e, d) => console.log('gone', JSON.stringify(d))); }
   win.webContents.setWindowOpenHandler(({url}) => { if (/^https?:/.test(url)) shell.openExternal(url); return {action: 'deny'}; });
   win.webContents.on('before-input-event', (e, inp) => { if (inp.type === 'keyDown' && inp.key === 'F11') { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); } });
-  const updated = await updateSite(win);
   win.setTitle('熊寶倖存者');
-  await win.loadURL('http://127.0.0.1:' + PORT + '/index.html');
-  if (updated) win.webContents.executeJavaScript("console.log('熊寶單機版：已更新到最新版')").catch(() => {});
-  if (!process.env.BEARRO_NOPREFETCH) prefetchAll(win);
+  await win.loadURL('http://127.0.0.1:' + PORT + '/bb-updater.html');
+  let started = false;
+  goGame = () => { if (started || win.isDestroyed()) return; started = true; win.loadURL('http://127.0.0.1:' + PORT + '/index.html'); };
+  prog.stage = 'check';
+  await updateSite(win, () => { prog.stage = 'site'; });
+  win.setTitle('熊寶倖存者');
+  if (!process.env.BEARRO_NOPREFETCH) await prefetchAll();
+  prog.done = true;
+  if (!prog.fail) goGame();
 }
 app.on('window-all-closed', () => app.quit());
 main();

@@ -16,8 +16,8 @@ const url = (rel, part) => base + (part + 1) + '/' + rel.split('/').map(encodeUR
     need.push([rel, part]);
   }
   const total = list.length;
-  parentPort.postMessage({have, total});
-  let i = 0, fail = 0;
+  parentPort.postMessage({have, total, fail: 0, bytes: 0, need: need.length});
+  let i = 0, fail = 0, bytes = 0, need0 = need.length;
   const one = async () => {
     while (i < need.length) {
       const [rel, part] = need[i++];
@@ -29,11 +29,11 @@ const url = (rel, part) => base + (part + 1) + '/' + rel.split('/').map(encodeUR
         const tmp = file + '.part' + Math.random().toString(36).slice(2);
         await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(tmp));
         await fsp.rename(tmp, file);
-        have++;
+        have++; try { bytes += (await fsp.stat(file)).size; } catch {}
       } catch { fail++; }
-      if ((have + fail) % 25 === 0) parentPort.postMessage({have, total});
+      if ((have + fail) % 10 === 0) parentPort.postMessage({have, total, fail, bytes, need: need0});
     }
   };
   await Promise.all(Array.from({length: 6}, one));
-  parentPort.postMessage({have, total, done: true, fail});
+  parentPort.postMessage({have, total, done: true, fail, bytes, need: need0});
 })();

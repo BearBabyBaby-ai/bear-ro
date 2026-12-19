@@ -22,7 +22,14 @@ page.on('response', r => { if (r.status() >= 400) console.log('resp', r.status()
 let n = 0;
 const shot = async name => { const b = await page.screenshot({type: 'jpeg', quality: 50}); writeFileSync('shot-' + String(++n).padStart(2, '0') + '-' + name + '.jpg', b); };
 const ev = (f, a) => page.evaluate(f, a).catch(e => 'ERR ' + e.message);
-await page.waitForTimeout(15000);
+await page.waitForTimeout(2500);
+await shot('updater');
+out('updaterUrl', page.url());
+out('prog', await app.evaluate(async ({net}) => { try { return await (await net.fetch('http://127.0.0.1:47615/bb-progress.json')).text(); } catch (e) { return 'ERR ' + e.message; } }).catch(e => 'ERR'));
+out('responsive', await app.evaluate(({BrowserWindow}) => { const w = BrowserWindow.getAllWindows()[0]; const b = w.getBounds(); w.setBounds({...b, x: b.x + 5}); return JSON.stringify(w.getBounds()); }).catch(e => 'ERR ' + e.message));
+for (let i = 0; i < 40; i++) { if (/index\.html/.test(page.url())) break; await page.waitForTimeout(3000); }
+out('afterUpdater', page.url());
+await page.waitForTimeout(8000);
 out('url', page.url());
 for (let i = 0; i < 18; i++) { if (await ev(() => { const b = document.querySelector('#sp-play'); return !!(b && !b.disabled); }) === true) break; await page.waitForTimeout(5000); }
 out('ready', await ev(() => ({len: document.documentElement.outerHTML.length, script0: document.scripts[0] && (document.scripts[0].src || document.scripts[0].text.slice(0, 200)), rs: document.readyState, scripts: document.scripts.length, res: performance.getEntriesByType('resource').map(e => e.name.slice(0, 80) + ' ' + Math.round(e.duration)).slice(0, 30)})));
