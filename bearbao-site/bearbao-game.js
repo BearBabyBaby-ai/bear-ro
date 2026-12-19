@@ -565,7 +565,7 @@
       '<div class="row"><button class="bb-b" data-allin>背包全部存入這頁</button><button class="bb-b" data-allout>這頁全部取出</button></div>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><div class="mut">背包（裝備中的不列出）</div><div class="ilist"><table>' + (bag.length ? bag.map(function (it) { return row(it, 'in', '存入'); }).join('') : '<tr><td class="mut">背包是空的</td></tr>') + '</table></div></div>' +
       '<div style="flex:1;min-width:260px"><div class="mut">倉庫第 ' + whPage + ' 頁</div><div class="ilist"><table>' + (page.length ? page.map(function (it) { return row(it, 'out', '取出'); }).join('') : '<tr><td class="mut">這頁是空的</td></tr>') + '</table></div></div></div>';
-    var w = dlg('倉庫', html, []);
+    var w = dlg('倉庫', html, [], function () { try { var b = document.querySelector('#charpanel [data-tab="inv"]'); if (b) b.click(); } catch (e) {} });
     w.querySelector('[data-pg]').onchange = function (e) { whPage = +e.target.value; whNpc(); };
     function moveIn(uids) {
       var cc = liveChar(), eqs = equippedSet(cc), take = [], room = WH_PAGE - ((whData(G()).pages[whPage] || []).length);

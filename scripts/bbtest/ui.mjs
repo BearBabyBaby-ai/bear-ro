@@ -40,6 +40,8 @@ await ev(() => { const b = document.querySelector('#charpanel [data-tab="inv"]')
 await ev(() => document.querySelector('.bb-whbar button').click()); await page.waitForTimeout(600); await shot('warehouse');
 await ev(() => document.querySelector('#bb-dlg [data-allin]').click()); await page.waitForTimeout(600); await shot('warehouse-in');
 await ev(() => { const s = document.querySelector('#bb-dlg [data-pg]'); s.value = '2'; s.dispatchEvent(new Event('change')); }); await page.waitForTimeout(400); await shot('warehouse-p2');
+await ev(() => document.querySelector('#bb-dlg [data-x]').click()); await page.waitForTimeout(800); await shot('bag-after');
+await ev(() => document.querySelector('.bb-whbar button').click()); await page.waitForTimeout(400);
 out('whPages', await ev(() => Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem('bearbao-game.v1')).wh.pages).map(([k, v]) => [k, v.length]))));
 // 背包超過 500：塞 520 件，看自動放進倉庫
 out('overflow', await ev(async () => { document.querySelector('#bb-dlg [data-x]').click(); document.querySelector('#charpanel .ro-btn') ; const c = window.roCharById(window.roCurChar()); window.bbAcc.fresh(c); for (let i = 0; i < 520; i++) c.inventory.push({...window.bbMk(1104), owner: c.id}); window.bbAcc.save(c); window.bbGame.bagOverflow(); const c2 = window.roCharById(window.roCurChar()); return {bag: c2.inventory.length, wh: Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem('bearbao-game.v1')).wh.pages).map(([k, v]) => [k, v.length]))}; }));
