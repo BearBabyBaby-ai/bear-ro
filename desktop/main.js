@@ -107,6 +107,54 @@ btns.style.display=p.done&&p.fail?'flex':'none';}}catch(e){}setTimeout(tick,400)
 retry.onclick=()=>fetch('/bb-retry');go.onclick=()=>fetch('/bb-go');tick();
 </script></body></html>`;
 
+// 有新版安裝檔：遊戲執行中跳出提示，下載好讓熊寶自己點安裝
+const REPO_API = 'https://api.github.com/repos/BearBabyBaby-ai/bear-ro/releases?per_page=10';
+const inst = {ver: '', url: '', name: '', state: 'none', got: 0, size: 0, file: ''};
+const vnum = v => String(v).replace(/^\D+/, '').split('.').map(n => +n || 0);
+const newer = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function checkInstaller(win) {
+  try {
+    const r = await net.fetch(REPO_API, {headers: {accept: 'application/vnd.github+json', 'user-agent': 'BearRO-Desktop'}});
+    if (!r.ok) return;
+    const rel = (await r.json()).find(x => /^desktop-v/.test(x.tag_name) && !x.draft && (x.assets || []).some(a => /\.exe$/i.test(a.name)));
+    if (!rel) return;
+    const ver = rel.tag_name.replace('desktop-v', '');
+    if (!newer(ver, app.getVersion()) || inst.ver === ver) return;
+    const a = rel.assets.find(x => /\.exe$/i.test(x.name));
+    Object.assign(inst, {ver, url: a.browser_download_url, name: a.name, size: a.size, state: 'ready', got: 0, file: ''});
+    showBanner(win);
+  } catch (e) { console.warn('檢查新版', e); }
+}
+function showBanner(win) {
+  if (!win || win.isDestroyed() || inst.state === 'none') return;
+  win.webContents.executeJavaScript(`(function(){var b=document.getElementById('bb-upd');if(!b){b=document.createElement('div');b.id='bb-upd';b.style.cssText='position:fixed;right:16px;bottom:16px;z-index:2147483647;background:#fffaf2;border:2px solid #f3b878;border-radius:14px;box-shadow:0 8px 24px rgba(160,90,20,.25);padding:12px 16px;font:14px "Microsoft JhengHei",sans-serif;color:#5a3a1a;max-width:320px';document.body.appendChild(b);}
+var go=function(u){fetch(u).then(function(){setTimeout(tick,300)})};
+function tick(){fetch('/bb-inst.json?'+Date.now()).then(function(r){return r.json()}).then(function(s){var mb=function(n){return (n/1048576).toFixed(0)+' MB'};
+if(s.state==='ready'){b.innerHTML='<b>有新版 '+s.ver+'</b><div style="margin:6px 0">安裝檔 '+mb(s.size)+'，下載後由你自己安裝。</div><button id="bb-ud">下載更新安裝檔</button> <button id="bb-ux">稍後</button>';}
+else if(s.state==='downloading'){b.innerHTML='<b>下載新版 '+s.ver+'</b><div style="margin:6px 0">'+Math.floor(s.got*100/(s.size||1))+'%（'+mb(s.got)+' / '+mb(s.size)+'）</div>';setTimeout(tick,700);}
+else if(s.state==='done'){b.innerHTML='<b>新版 '+s.ver+' 已下載</b><div style="margin:6px 0">檔案在「下載」資料夾。點安裝會關閉遊戲並開始安裝。</div><button id="bb-ur">安裝</button> <button id="bb-uf">開啟資料夾</button> <button id="bb-ux">稍後</button>';}
+else if(s.state==='fail'){b.innerHTML='<b>新版下載失敗</b><div style="margin:6px 0">可以再試一次。</div><button id="bb-ud">重新下載</button> <button id="bb-ux">稍後</button>';}
+b.querySelectorAll('button').forEach(function(x){x.style.cssText='font:inherit;padding:5px 12px;border-radius:10px;border:1px solid #f0a35a;background:'+(x.id==='bb-ux'?'#fff3e3':'#f08a2c')+';color:'+(x.id==='bb-ux'?'#a24f0c':'#fff')+';cursor:pointer;margin-right:4px'});
+var q=function(id){return b.querySelector('#'+id)};if(q('bb-ud'))q('bb-ud').onclick=function(){go('/bb-inst-dl')};if(q('bb-ur'))q('bb-ur').onclick=function(){go('/bb-inst-run')};if(q('bb-uf'))q('bb-uf').onclick=function(){go('/bb-inst-dir')};if(q('bb-ux'))q('bb-ux').onclick=function(){b.remove()};})}
+tick();})();`).catch(() => {});
+}
+async function downloadInstaller() {
+  if (inst.state === 'downloading' || !inst.url) return;
+  inst.state = 'downloading'; inst.got = 0;
+  try {
+    const file = path.join(app.getPath('downloads'), inst.name);
+    const r = await net.fetch(inst.url);
+    if (!r.ok || !r.body) throw Error(String(r.status));
+    const tmp = file + '.part';
+    const out = fs.createWriteStream(tmp);
+    const reader = r.body.getReader();
+    for (;;) { const {done, value} = await reader.read(); if (done) break; inst.got += value.length; if (!out.write(Buffer.from(value))) await new Promise(ok => out.once('drain', ok)); }
+    await new Promise(ok => out.end(ok));
+    await fsp.rename(tmp, file).catch(async () => { await fsp.rm(file, {force: true}); await fsp.rename(tmp, file); });
+    inst.file = file; inst.state = 'done';
+  } catch (e) { console.warn('下載安裝檔', e); inst.state = 'fail'; }
+}
+
 const MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.m4a': 'audio/mp4', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.wasm': 'application/wasm', '.txt': 'text/plain; charset=utf-8', '.bin': 'application/octet-stream', '.webmanifest': 'application/manifest+json'};
 async function serve(req, res) {
   try {
@@ -118,6 +166,10 @@ async function serve(req, res) {
     if (rel === 'bb-updater.html') { res.writeHead(200, {'content-type': 'text/html; charset=utf-8'}); return res.end(UPDATER); }
     if (rel === 'bb-progress.json') { res.writeHead(200, {'content-type': 'application/json', 'cache-control': 'no-store'}); return res.end(JSON.stringify(prog)); }
     if (rel === 'bb-icon.png') { res.writeHead(200, {'content-type': 'image/png'}); return res.end(fs.readFileSync(path.join(__dirname, 'icon.png'))); }
+    if (rel === 'bb-inst.json') { res.writeHead(200, {'content-type': 'application/json', 'cache-control': 'no-store'}); return res.end(JSON.stringify({ver: inst.ver, state: inst.state, got: inst.got, size: inst.size})); }
+    if (rel === 'bb-inst-dl') { res.writeHead(200); res.end('ok'); downloadInstaller(); return; }
+    if (rel === 'bb-inst-dir') { res.writeHead(200); res.end('ok'); if (inst.file) shell.showItemInFolder(inst.file); return; }
+    if (rel === 'bb-inst-run') { res.writeHead(200); res.end('ok'); if (inst.file) shell.openPath(inst.file).then(() => setTimeout(() => app.quit(), 1500)); return; }
     if (rel === 'bb-go') { res.writeHead(200); res.end('ok'); if (goGame) goGame(); return; }
     if (rel === 'bb-retry') { res.writeHead(200); res.end('ok'); if (prog.done && prog.fail) { prog.done = false; prog.fail = 0; prefetchAll().then(() => { if (!prog.fail && goGame) goGame(); }); } return; }
     if (rel === 'sw.js') { res.writeHead(404); return res.end(); } // 單機版不用網頁背景程式
@@ -163,6 +215,9 @@ async function main() {
   await win.loadURL('http://127.0.0.1:' + PORT + '/bb-updater.html');
   let started = false;
   goGame = () => { if (started || win.isDestroyed()) return; started = true; win.loadURL('http://127.0.0.1:' + PORT + '/index.html'); };
+  win.webContents.on('did-finish-load', () => { if (started) setTimeout(() => showBanner(win), 3000); });
+  setTimeout(() => checkInstaller(win), 20000);
+  setInterval(() => checkInstaller(win), 10 * 60 * 1000);
   prog.stage = 'check';
   await updateSite(win, () => { prog.stage = 'site'; });
   win.setTitle('熊寶倖存者');

@@ -9,6 +9,8 @@ const reg = document.querySelector('#sp-register'), login = document.querySelect
 const notice = document.createElement('p'); notice.setAttribute('role', 'status'); notice.style.cssText = 'padding:8px;color:#7a4520;overflow-wrap:anywhere';
 document.querySelector('#splash .sp-logo')?.after(notice);
 
+// 電腦版：完全單機，帳號、存檔都只在這台電腦，不連熊寶雲端
+const DESKTOP = /BearRODesktop/.test(navigator.userAgent);
 let gasUrl = null;
 async function gas() {
   if (gasUrl === null) {
@@ -141,6 +143,7 @@ window.roAccountLogout = async () => { await window.roFlushSave?.(); setSession(
 // ---- 自動存檔：只同步綁定這個帳號的存檔，有衝突就停，不覆蓋 ----
 let saving = false;
 async function autoSave() {
+  if (DESKTOP) return;
   const s = session();
   if (saving || !s || !document.documentElement.classList.contains('ro-authenticated') || !navigator.onLine) return;
   saving = true;
@@ -161,5 +164,21 @@ setInterval(() => void autoSave(), 30000);
 window.addEventListener('online', () => void autoSave());
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void autoSave(); });
 
+// ---- 電腦版單機：直接進入，進度存在電腦裡 ----
+if (DESKTOP) {
+  window.roFlushSave = async () => true;
+  window.roAccountLogout = () => {};
+  const offline = () => {
+    const s = session(); const name = (s && s.name) || '熊寶';
+    window.roAuthenticatedName = name;
+    document.documentElement.classList.add('ro-authenticated');
+    for (const t of document.querySelectorAll('[data-sp-tab="login"],[data-sp-tab="register"]')) t.style.display = 'none';
+    boxText.textContent = '單機模式：' + name + '（進度存在這台電腦）'; saveStatus.textContent = ''; out.hidden = true; box.hidden = false;
+    showPane('guest');
+    window.dispatchEvent(new Event('ro-account'));
+  };
+  queueMicrotask(offline);
+}
+
 // ---- 開啟時恢復登入 ----
-queueMicrotask(async () => { const s = session(); if (!s) return; try { await enter(s, false); notice.textContent = ''; } catch (e) { notice.textContent = '帳號狀態確認失敗：' + e.message; if (!session()) showPane('login'); } });
+queueMicrotask(async () => { if (DESKTOP) return; const s = session(); if (!s) return; try { await enter(s, false); notice.textContent = ''; } catch (e) { notice.textContent = '帳號狀態確認失敗：' + e.message; if (!session()) showPane('login'); } });

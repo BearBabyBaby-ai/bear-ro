@@ -99,7 +99,9 @@ await bbPatchFile(/^main-.*\.js$/, js => {
   // 戰利品倍率：滑桿超過原上限也照比例加，不再封頂
   js = bbRep(js, '戰利品倍率', /Math\["min"\]\((\w+),(\w+)\["soloMax"\]\)-\2\["max"\]\)/, '$1-$2["max"])');
   // 倍速不被每格上限卡住（原本每格最多 5 步，x3 會反而變慢）
-  js = bbRep(js, '倍速每格上限', /(this\["stepAcc"\]=Math\["min"\]\(this\["stepAcc"\]\+\w+,(\w+)\['STEP'\]\*)0x5\)/, '$10x1e)');
+  js = bbRep(js, '倍速每格上限', /(this\["stepAcc"\]=Math\["min"\]\(this\["stepAcc"\]\+\w+,(\w+)\['STEP'\]\*)0x5\)/, '$10x5*Math["max"](0x1,globalThis.bbSpeedGet?globalThis.bbSpeedGet():0x1))');
+  // 物品掉落頻道：撿到東西也記到左下角
+  js = bbRep(js, '掉落頻道', /'onLoot':\((\w+),(\w+)\)=>/, "'onLoot':($1,$2)=>void(globalThis.bbDrop&&globalThis.bbDrop($1,$2))||");
   // 撿到東西的提示拿掉西班牙文的「¡…!」
   js = js.split("'¡'[\"concat\"](").join("''[\"concat\"](");
   js = js.replace(/''\["concat"\]\((\w+(?:\(\w+\["ref"\]\))?),'!'\)/g, "''[\"concat\"]($1)");
