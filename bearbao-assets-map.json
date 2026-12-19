@@ -1,0 +1,11 @@
+{
+ "salt": 0,
+ "parts": 3,
+ "base": "https://bearbabybaby-ai.github.io/bear-ro-assets",
+ "prefix": "assets/",
+ "sizesMB": [
+  557.7,
+  626.7,
+  620.5
+ ]
+}
