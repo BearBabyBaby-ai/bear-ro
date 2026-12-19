@@ -555,6 +555,7 @@
     } catch (e) { console.warn('熊寶背包', e); }
   }
   function whNpc(msg) {
+    dlgOnClose = null;
     var c = liveChar(); if (!c) return;
     var W = whData(G()), page = W.pages[whPage] || [], eq = equippedSet(c);
     var opts = ''; for (var i = 1; i <= WH_PAGES; i++) opts += '<option value="' + i + '"' + (i === whPage ? ' selected' : '') + '>第 ' + i + ' 頁（' + ((W.pages[i] || []).length) + ' / ' + WH_PAGE + '）</option>';
@@ -565,7 +566,7 @@
       '<div class="row"><button class="bb-b" data-allin>背包全部存入這頁</button><button class="bb-b" data-allout>這頁全部取出</button></div>' +
       '<div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:260px"><div class="mut">背包（裝備中的不列出）</div><div class="ilist"><table>' + (bag.length ? bag.map(function (it) { return row(it, 'in', '存入'); }).join('') : '<tr><td class="mut">背包是空的</td></tr>') + '</table></div></div>' +
       '<div style="flex:1;min-width:260px"><div class="mut">倉庫第 ' + whPage + ' 頁</div><div class="ilist"><table>' + (page.length ? page.map(function (it) { return row(it, 'out', '取出'); }).join('') : '<tr><td class="mut">這頁是空的</td></tr>') + '</table></div></div></div>';
-    var w = dlg('倉庫', html, [], function () { try { var b = document.querySelector('#charpanel [data-tab="inv"]'); if (b) b.click(); } catch (e) {} });
+    var w = dlg('倉庫', html, [], function () { if (!whReopen) return; whReopen = false; setTimeout(function () { try { var b = document.getElementById('lobby-char'); if (b) b.click(); setTimeout(function () { var t2 = document.querySelector('#charpanel [data-tab="inv"]'); if (t2) t2.click(); }, 400); } catch (e) {} }, 100); });
     w.querySelector('[data-pg]').onchange = function (e) { whPage = +e.target.value; whNpc(); };
     function moveIn(uids) {
       var cc = liveChar(), eqs = equippedSet(cc), take = [], room = WH_PAGE - ((whData(G()).pages[whPage] || []).length);
@@ -585,12 +586,15 @@
     w.querySelector('[data-allin]').onclick = function () { moveIn(bag.map(function (x) { return x.uid; })); };
     w.querySelector('[data-allout]').onclick = function () { moveOut(page.map(function (x) { return x.uid; })); };
   }
+  // 開倉庫前先關角色面板，關倉庫後重新打開，背包畫面才會是最新的
+  var whReopen = false;
+  function closePanel() { try { var p = document.getElementById('charpanel'); if (!p) return; var b = [].slice.call(p.querySelectorAll('button')).filter(function (x) { return /返回/.test(x.textContent); })[0]; if (b) b.click(); } catch (e) {} }
   // 背包分頁上方加「倉庫」按鈕與格數
   function bagBar() {
     var tab = document.getElementById('cp-tab-inv'); if (!tab) return;
     var c = cur(); if (!c) return;
     var bar = tab.querySelector('.bb-whbar');
-    if (!bar) { bar = document.createElement('div'); bar.className = 'bb-whbar'; bar.innerHTML = '<span></span><button type="button">倉庫</button>'; bar.querySelector('button').onclick = function () { whNpc(); }; tab.insertBefore(bar, tab.firstChild); }
+    if (!bar) { bar = document.createElement('div'); bar.className = 'bb-whbar'; bar.innerHTML = '<span></span><button type="button">倉庫</button>'; bar.querySelector('button').onclick = function () { closePanel(); whReopen = true; setTimeout(function () { whNpc(); }, 150); }; tab.insertBefore(bar, tab.firstChild); }
     var txt = '背包 ' + bagCount(c) + ' / ' + BAG_MAX + ' 格'; if (bar.firstChild.textContent !== txt) bar.firstChild.textContent = txt;
   }
 

@@ -40,7 +40,8 @@ await ev(() => { const b = document.querySelector('#charpanel [data-tab="inv"]')
 await ev(() => document.querySelector('.bb-whbar button').click()); await page.waitForTimeout(600); await shot('warehouse');
 await ev(() => document.querySelector('#bb-dlg [data-allin]').click()); await page.waitForTimeout(600); await shot('warehouse-in');
 await ev(() => { const s = document.querySelector('#bb-dlg [data-pg]'); s.value = '2'; s.dispatchEvent(new Event('change')); }); await page.waitForTimeout(400); await shot('warehouse-p2');
-await ev(() => document.querySelector('#bb-dlg [data-x]').click()); await page.waitForTimeout(800); await shot('bag-after');
+await ev(() => document.querySelector('#bb-dlg [data-x]').click()); await page.waitForTimeout(2000); await shot('bag-after');
+out('bagCells', await ev(() => document.querySelectorAll('#cp-tab-inv .item-cell').length + ' / inv ' + window.roCharById(window.roCurChar()).inventory.length));
 await ev(() => document.querySelector('.bb-whbar button').click()); await page.waitForTimeout(400);
 out('whPages', await ev(() => Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem('bearbao-game.v1')).wh.pages).map(([k, v]) => [k, v.length]))));
 // 背包超過 500：塞 520 件，看自動放進倉庫
