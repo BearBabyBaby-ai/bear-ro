@@ -631,11 +631,34 @@ function optSell() {
   const draw = () => {
     const cur = sellGet();
     const opts = [[null, "關閉"], ...QN.map((n, i) => [i, i ? n + "以下" : n])];
-    row.innerHTML = `<span><b>自動賣出</b><small>出戰撿到這個品質以下的裝備，存檔時自動賣給礦石商人；卡片不賣</small></span><div class="seg opt-seg">${opts.map(([q, n]) => `<button class="ro-btn small${cur === q ? " active" : ""}" data-bbsell="${q ?? ""}">${n}</button>`).join("")}</div>`;
+    row.innerHTML = `<span><b>自動賣出</b><small>出戰撿到這個品質以下的裝備，存檔時自動賣給礦石商人；傳說裝備與卡片不賣</small></span><div class="seg opt-seg">${opts.map(([q, n]) => `<button class="ro-btn small${cur === q ? " active" : ""}" data-bbsell="${q ?? ""}">${n}</button>`).join("")}</div>`;
     row.querySelectorAll("[data-bbsell]").forEach(b => b.onclick = () => { sellSet(b.dataset.bbsell === "" ? null : +b.dataset.bbsell); draw(); });
   };
   draw(); host.after(row);
 }
+
+// ---------- 自動賣出：品階 T0～T10；傳說裝備一律不賣 ----------
+const SELL_TIER_KEY = "bb-sell-tier";
+function sellTierGet() { try { const v = localStorage.getItem(SELL_TIER_KEY); return v == null || v === "" ? null : +v; } catch { return null; } }
+globalThis.bbWantSell = (game, quality, tier) => {
+  if (!Number.isInteger(quality) || quality < 0 || quality >= 4) return false;
+  const ql = game?.autoSell, tl = sellTierGet();
+  const qOn = Number.isInteger(ql) && ql >= 0, tOn = Number.isInteger(tl) && tl >= 0;
+  if (!qOn && !tOn) return false;
+  return (!qOn || quality <= ql) && (!tOn || (Number(tier) || 0) <= tl);
+};
+function optSellTier() {
+  const sell = document.getElementById("bb-opt-sell"); if (!sell || sell.parentNode.querySelector("#bb-opt-selltier")) return;
+  const row = document.createElement("div"); row.className = "opt-row"; row.id = "bb-opt-selltier";
+  const draw = () => {
+    const cur = sellTierGet();
+    const opts = [[null, "關閉"], ...Array.from({length: 11}, (_, t) => [t, "T" + t + (t ? "以下" : "")])];
+    row.innerHTML = `<span><b>自動賣出（品階）</b><small>出戰撿到這個品階以下的裝備自動賣出；和上面的品質一起設定時，兩個都符合才賣；傳說裝備不賣</small></span><div class="seg opt-seg">${opts.map(([t, n]) => `<button class="ro-btn small${cur === t ? " active" : ""}" data-bbselltier="${t ?? ""}">${n}</button>`).join("")}</div>`;
+    row.querySelectorAll("[data-bbselltier]").forEach(b => b.onclick = () => { const v = b.dataset.bbselltier; try { v === "" ? localStorage.removeItem(SELL_TIER_KEY) : localStorage.setItem(SELL_TIER_KEY, v); } catch {} draw(); });
+  };
+  draw(); sell.after(row);
+}
+setInterval(() => { try { optSellTier(); } catch {} }, 500);
 
 // ---------- 設定 > 遊戲：遠征掉落物顯示開關 ----------
 const HIDE_KEY = "bb-drop-hide";
@@ -840,3 +863,19 @@ globalThis.bbAddSkills = (affixes, tier, id, job) => {
     return seen.size ? out : affixes;
   } catch { return affixes; }
 };
+
+// ---------- 設定 > 遊戲：特效開啟／關閉 ----------
+const FX_KEY = "bb-fx-off";
+function fxApply() { try { globalThis.bbFxOff = localStorage.getItem(FX_KEY) === "1"; } catch { globalThis.bbFxOff = false; } }
+fxApply();
+function optFx() {
+  const sell = document.getElementById("bb-opt-sell"); if (!sell || sell.parentNode.querySelector("#bb-opt-fx")) return;
+  const row = document.createElement("div"); row.className = "opt-row"; row.id = "bb-opt-fx";
+  const draw = () => {
+    const off = !!globalThis.bbFxOff;
+    row.innerHTML = `<span><b>特效</b><small>關閉後，出戰中技能與命中的特效不顯示</small></span><div class="seg opt-seg"><button class="ro-btn small${off ? "" : " active"}" data-bbfx="0">開啟</button><button class="ro-btn small${off ? " active" : ""}" data-bbfx="1">關閉</button></div>`;
+    row.querySelectorAll("[data-bbfx]").forEach(b => b.onclick = () => { try { localStorage.setItem(FX_KEY, b.dataset.bbfx); } catch {} fxApply(); draw(); });
+  };
+  draw(); sell.before(row);
+}
+setInterval(() => { try { optFx(); } catch {} }, 500);
