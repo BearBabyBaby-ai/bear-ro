@@ -106,7 +106,7 @@ function marks() {
   return markCache = {gear, card};
 }
 const MARK = ["", "boss", "mini", "mvp"], MARK_ZH = ["", "首領", "小王", "MVP"];
-function markOf(itemId, cardId) { const M = marks(); return cardId ? M.card[cardId] || 0 : M.gear[itemId] || 0; }
+function markOf(itemId, cardId) { const M = marks(); return cardId ? M.card[cardId % 1e6] || 0 : M.gear[itemId] || 0; }
 globalThis.bbMark = (itemId, cardId) => { const r = markOf(itemId, cardId); return r ? `<span class="bb-mark ${MARK[r]}">${MARK_ZH[r]}</span>` : ""; };
 const tagOf = (itemId, cardId) => { const r = markOf(itemId, cardId); return r ? `<span class="bb-tag ${MARK[r]}">${MARK_ZH[r]}</span>` : ""; };
 
@@ -477,6 +477,7 @@ globalThis.bbPlazaNpcs = plaza => {
   if (!have.has("bb_jobmaster")) plaza.addNpc("bb_jobmaster", "npc_bishop", "職業大師", "和職業大師交談", -83, 910, 0, () => jobMaster());
   if (!have.has("bb_wh")) plaza.addNpc("bb_wh", "npc_kafra", "倉庫", "和倉庫管理員交談", 45, 910, 0, () => warehouse());
   if (!have.has("bb_gacha")) plaza.addNpc("bb_gacha", "npc_gacha", "轉蛋機", "轉轉蛋", 45, 526, 0, () => gacha());
+  if (!have.has("bb_synth")) plaza.addNpc("bb_synth", "npc_jeweler", "卡片合成師", "和卡片合成師交談", 173, 526, 0, () => globalThis.bbLaps?.cardSynth());
 };
 function curJobId(c) { return c.promotion ?? c.job; }
 function jobReq(c, j, rank) {
@@ -689,3 +690,89 @@ setInterval(() => { try { lootFeed(); } catch {} }, 1000);
   sync();
   globalThis.bbBg = {count: () => bgN, tick};
 })();
+
+// ---------- 周目（一～六周目）：照 HANS 規則，每章打倒最後一關 MVP 才開下一周目 ----------
+const LAP_N = ["一周目", "二周目", "三周目", "四周目", "五周目", "六周目"];
+const LAP_K = {hp: [1, 1.55, 2.4, 4.2, 8, 16], dmg: [1, 1.3, 1.7, 2.4, 3.5, 5.3], exp: [1, 1, 1.25, 1.5, 1.75, 2], loot: [1, 1.5, 1.75, 2, 2, 2], gate: [1, 1.12, 1.27, 1.48, 1.75, 2.04]};
+globalThis.bbLapK = L => { const i = Math.max(1, Math.min(6, L)) - 1; return {hp: LAP_K.hp[i], dmg: LAP_K.dmg[i], exp: LAP_K.exp[i], loot: LAP_K.loot[i]}; };
+function lapPages() { try { return globalThis.bbExpPages ? globalThis.bbExpPages() : []; } catch { return []; } }
+function lapChapter(stageId) { const g = G(); const i = g.We.findIndex(s => s.id === stageId); return lapPages().findIndex(p => p.includes(i)); }
+function lapLastStage(ch) { const p = lapPages()[ch]; return p && p.length ? G().We[p[p.length - 1]] : null; }
+function lapSelKey(c) { return "bb-lap:" + (c?.id || ""); }
+function lapSel(c) { try { return JSON.parse(localStorage.getItem(lapSelKey(c)) || "{}"); } catch { return {}; } }
+function lapCleared(c, ch) { const last = lapLastStage(ch); let n = (c?.bbLaps || {})[ch] || 0; if (!n && last && (c?.stagesCleared || []).includes(last.id)) n = 1; return n; }
+function lapOpen(c, ch) { return Math.min(6, lapCleared(c, ch) + 1); }
+function lapGate(stage, L) { if (!stage || L <= 1) return stage?.gsMin || 0; const g = G(), ch = lapChapter(stage.id), P = lapPages()[ch] || [], k = P.indexOf(g.We.indexOf(stage)), R = lapLastStage(ch); if (k < 0 || !R) return stage.gsMin || 0; const f = ((Math.min(6, L) - 2) * P.length + k + 1) / (P.length * 5); return Math.max(stage.gsMin || 0, Math.ceil((R.gsMin || 0) * Math.pow(4.976, f))); }
+function lapGs(c) { try { return Math.round(globalThis.bbHl(c)); } catch { return 0; } }
+function lapFor(c, stage) {
+  const ch = lapChapter(stage.id); if (ch < 0) return 1;
+  let L = Math.min(lapSel(c)[ch] || 1, lapOpen(c, ch));
+  const gs = lapGs(c); while (L > 1 && gs < lapGate(stage, L)) L--;
+  return L;
+}
+globalThis.bbLapPick = W => {
+  try {
+    if (!W || W.coop || W.isStory || W.endless || W.pvp || W.script?.arena || W.stageId === "endless") { globalThis.bbLastLap = null; return 1; }
+    const g = G(), c = curChar(), stage = g.We.find(s => s.id === W.stageId);
+    if (!c || !stage || stage.season) { globalThis.bbLastLap = null; return 1; }
+    const L = lapFor(c, stage);
+    globalThis.bbLastLap = {stage: stage.id, lap: L, ch: lapChapter(stage.id)};
+    return L;
+  } catch { return 1; }
+};
+globalThis.bbLapRec = (a, e) => {
+  const r = globalThis.bbLastLap; if (!r || r.stage !== e.stage) return;
+  const last = lapLastStage(r.ch); if (!last || last.id !== e.stage) return;
+  const g = G(), bosses = g.pt[e.stage]?.bosses || []; const mvp = bosses[bosses.length - 1]?.id;
+  if (!mvp || !(e.mvps || []).includes(mvp)) return;
+  a.bbLaps = a.bbLaps || {}; a.bbLaps[r.ch] = Math.max(a.bbLaps[r.ch] || 0, r.lap);
+};
+function lapRow() {
+  const win = document.getElementById("stages"), pager = document.getElementById("stg-pages");
+  if (!win || win.classList.contains("hidden") || !pager) return;
+  const g = G(), c = curChar(); if (!g || !c) return;
+  const sel = document.querySelector("#stg-list .stg-card.sel"); if (!sel) return;
+  const stage = g.We[+sel.dataset.i]; if (!stage) return;
+  const ch = lapChapter(stage.id);
+  let row = document.getElementById("bb-laps");
+  if (ch < 0 || stage.season) { if (row) row.remove(); return; }
+  if (!row) { row = document.createElement("div"); row.id = "bb-laps"; pager.after(row); }
+  const open = lapOpen(c, ch), gs = lapGs(c), cur = lapFor(c, stage), S = lapSel(c), want = Math.min(S[ch] || 1, open);
+  const k = globalThis.bbLapK(cur);
+  const btns = LAP_N.map((n, i) => { const L = i + 1, lock = L > open, low = !lock && gs < lapGate(stage, L); return `<button type="button" class="ro-btn${L === want ? " sel" : ""}" data-lap="${L}"${lock ? " disabled" : ""} title="${lock ? `先打倒第 ${ch + 1} 章最後一關的 MVP（${LAP_N[i - 1] || ""}）` : `需要 GS ${fmt(lapGate(stage, L))}`}">${n}${lock ? " 🔒" : low ? `<small>GS ${fmt(lapGate(stage, L))}</small>` : ""}</button>`; }).join("");
+  const info = `<div class="bb-lapinfo">${LAP_N[cur - 1]}${cur > 1 ? `：怪物血量 ×${k.hp}、傷害 ×${k.dmg}、經驗 ×${k.exp}、裝備掉落 ×${k.loot}、卡片掉落為「${globalThis.bbCardLv?.SFX[Math.min(5, cur - 1) - 1] || ""}」、裝備 Tier +${cur - 1}（最高 T4）` : "：原本的關卡"}${want > cur ? `　（GS ${fmt(gs)}，未達 ${LAP_N[want - 1]} 的 GS ${fmt(lapGate(stage, want))}，用 ${LAP_N[cur - 1]} 出發）` : ""}</div>`;
+  const html = `<div class="bb-lapbtns">${btns}</div>${info}`;
+  if (row.dataset.h !== html) { row.dataset.h = html; row.innerHTML = html; row.querySelectorAll("[data-lap]").forEach(b => b.onclick = () => { const s = lapSel(c); s[ch] = +b.dataset.lap; localStorage.setItem(lapSelKey(c), JSON.stringify(s)); lapRow(); }); }
+}
+setInterval(() => { try { lapRow(); } catch (e) { console.warn("周目", e); } }, 300);
+
+// ---------- 卡片合成師（改卡）：照 HANS 規則，同一張卡同一階數張合成高一階 ----------
+const SYN_NEED = {normal: 6, mini: 5, mvp: 3};
+const SYN_FEE = [50000, 100000, 200000, 400000, 600000, 800000, 1000000, 1200000, 1400000, 1500000];
+function synList() { const st = stash(), CL = globalThis.bbCardLv; return Object.entries(st.cards || {}).map(([id, n]) => ({id: +id, n})).filter(x => x.n > 0 && G().Zt[x.id] && CL && CL.lv(x.id) < CL.top(x.id)); }
+function synDo(id) {
+  const st = stash(), CL = globalThis.bbCardLv, cls = CL.cls(CL.base(id)), need = SYN_NEED[cls], L = CL.lv(id) + 1, fee = SYN_FEE[L - 1];
+  if (L > CL.top(id)) return "已經是最高階";
+  if ((st.cards[id] || 0) < need) return `張數不夠（要 ${need} 張）`;
+  if ((st.kafra || 0) < fee) return "卡普拉點數不夠";
+  const to = CL.base(id) + L * 1e6;
+  st.cards[id] -= need; if (st.cards[id] <= 0) delete st.cards[id];
+  st.cards[to] = (st.cards[to] || 0) + 1; st.kafra -= fee; putStash(st);
+  return "合成成功：" + G().jt(to);
+}
+function cardSynth(msg = "") {
+  const g = G(); if (!g || !globalThis.bbCardLv) return;
+  const st = stash(), CL = globalThis.bbCardLv;
+  const body = dlg("卡片合成師（改卡）", "");
+  const rows = synList().sort((a, b) => CL.base(a.id) - CL.base(b.id) || a.id - b.id).map(x => {
+    const cls = CL.cls(CL.base(x.id)), need = SYN_NEED[cls], L = CL.lv(x.id) + 1, fee = SYN_FEE[L - 1], to = CL.base(x.id) + L * 1e6, m = CL.MK[cls][L - 1], m0 = L > 1 ? CL.MK[cls][L - 2] : 1;
+    const ok = x.n >= need && (st.kafra || 0) >= fee;
+    return `<div class="bb-it"><img src="${g.menuCard(x.id)}" alt=""><div class="nm"><b>${esc(g.jt(x.id))}</b><small>有 ${fmt(x.n)} 張 · ${need} 張合成 1 張「${esc(g.jt(to))}」· 效果 ×${m0} → ×${m} · ${fmt(fee)} 點</small></div><button class="bb-btn p" data-syn="${x.id}"${ok ? "" : " disabled"}>合成</button></div>`;
+  });
+  body.innerHTML = `<div class="bb-row"><span class="bb-note">同一種、同一階的卡：一般卡 6 張、小王卡 5 張、MVP 卡 3 張合成 1 張高一階的卡。一般卡與小王卡最高改⁵+3，MVP 卡最高改⁵+5。鑲在裝備上的卡不算。</span><span class="bb-note" style="margin-left:auto">卡普拉點數 <b>${fmt(st.kafra)}</b></span></div>
+    ${msg ? `<div class="bb-note" style="color:#a24f0c;font-weight:700;text-align:center">${esc(msg)}</div>` : ""}
+    <div class="bb-list">${rows.join("") || '<div class="bb-note">卡冊裡沒有可以合成的卡。</div>'}</div>`;
+  body.querySelectorAll("[data-syn]").forEach(b => b.onclick = () => cardSynth(synDo(+b.dataset.syn)));
+}
+globalThis.bbLaps = {lapFor, lapOpen, lapCleared, lapGate, lapChapter, cardSynth, synDo, synList};
+(() => { const st = document.createElement("style"); st.textContent = `#bb-laps{margin:6px 0 4px}#bb-laps .bb-lapbtns{display:flex;flex-wrap:wrap;gap:6px}#bb-laps .ro-btn{min-width:84px}#bb-laps .ro-btn.sel{background:#f3b878;color:#5a2d00;border-color:#d9822b}#bb-laps .ro-btn small{display:block;font-size:11px;color:#a24f0c}#bb-laps .bb-lapinfo{margin-top:4px;font-size:12px;color:#7a4520}`; document.head.appendChild(st); })();
