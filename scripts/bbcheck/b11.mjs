@@ -26,5 +26,6 @@ out('collect', await ev(() => { const W = globalThis.bbG.run(); if (!W) return '
 await page.waitForTimeout(2000);
 out('feed', await ev(() => document.getElementById('bb-feed')?.innerText));
 await shot('run');
+out('bolt', await ev(() => { const g = globalThis.bbG, r = {}; for (const id of ['firebolt', 'coldbolt', 'lightning']) { try { const d = g.we[id]; const w = d.create(1); const o = w.opts || w.o || w.config || w; const b = o.burst; r[id] = typeof b === 'function' ? [1, 2, 3, 5].map(l => b(l)) : Object.keys(w).slice(0, 20); } catch (e) { r[id] = 'ERR ' + e.message; } } return r; }));
 out('logs', logs.slice(0, 15));
 await browser.close().catch(() => {}); process.exit(0);
