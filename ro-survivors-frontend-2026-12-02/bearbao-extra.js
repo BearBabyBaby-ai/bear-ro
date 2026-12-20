@@ -72,7 +72,7 @@ function dlg(title, html) {
   document.body.appendChild(w);
   return w.querySelector(".bb-body");
 }
-function close() { document.getElementById("bb-dlg")?.remove(); hideTip(); }
+function close() { const d = document.getElementById("bb-dlg"); d?.remove(); hideTip(); if (d?.dataset.wh) whReopen(); }
 function toast(msg) {
   const t = document.createElement("div");
   t.textContent = msg; t.style.cssText = "position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:2147483646;background:#fff6ea;color:#7a4520;border:2px solid #f3b878;border-radius:12px;padding:10px 18px;font:15px 'Microsoft JhengHei',sans-serif;box-shadow:0 6px 18px rgba(160,90,20,.2)";
@@ -143,7 +143,15 @@ function whPut(items) {
   }
   return placed;
 }
-function bagCount() { const el = document.getElementById("cp-tab-inv") || document.querySelector("#charpanel .inv-grid")?.parentNode; if (!el || el.classList.contains("hidden") || !G()) return; let b = document.getElementById("bb-bagcount"); if (!b) { b = document.createElement("div"); b.id = "bb-bagcount"; el.prepend(b); } const n = stash().inventory.filter(i => !i.owner).length; const t = `背包 ${fmt(n)} / ${BAG_MAX} 格`; if (b.textContent !== t) b.textContent = t; }
+function bagWhBtn(b) {
+  if (b.querySelector("button")) return;
+  const btn = document.createElement("button"); btn.type = "button"; btn.className = "bb-btn"; btn.textContent = "倉庫"; btn.style.marginLeft = "10px";
+  btn.onclick = () => { whBack = true; document.getElementById("cp-back")?.click(); setTimeout(warehouse, 150); };
+  b.appendChild(btn);
+}
+let whBack = false;
+function whReopen() { if (!whBack) return; whBack = false; setTimeout(() => { document.getElementById("lobby-char")?.click(); setTimeout(() => document.querySelector('#charpanel [data-tab="inv"]')?.click(), 400); }, 100); }
+function bagCount() { const el = document.getElementById("cp-tab-inv") || document.querySelector("#charpanel .inv-grid")?.parentNode; if (!el || el.classList.contains("hidden") || !G()) return; let b = document.getElementById("bb-bagcount"); if (!b) { b = document.createElement("div"); b.id = "bb-bagcount"; el.prepend(b); } const n = stash().inventory.filter(i => !i.owner).length; const t = `背包 ${fmt(n)} / ${BAG_MAX} 格`; let sp = b.querySelector("span"); if (!sp) { b.textContent = ""; sp = document.createElement("span"); b.appendChild(sp); } if (sp.textContent !== t) sp.textContent = t; bagWhBtn(b); }
 
 // ---------- 物品說明（滑過或點一下） ----------
 let tip = null;
@@ -330,7 +338,7 @@ async function auction() {
 let whPage = 1, whF = newF();
 async function warehouse() {
   await ready; if (!G()) return;
-  const body = dlg("倉庫", "");
+  const body = dlg("倉庫", ""); body.closest("#bb-dlg").dataset.wh = "1";
   const draw = (keepFocus) => {
     const s = stash(), page = data.wh.pages[whPage] || [], total = Object.values(data.wh.pages).reduce((a, p) => a + p.length, 0);
     const bag = s.inventory.filter(i => !i.owner);
@@ -450,7 +458,8 @@ globalThis.bbPlazaNpcs = plaza => {
   if (!plaza || typeof plaza.addNpc !== "function") return;
   const have = new Set((plaza.npcs || []).map(n => n.id));
   if (!have.has("bb_auction")) plaza.addNpc("bb_auction", "npc_noble", "拍賣商人", "和拍賣商人交談", -560, 470, 1, () => auction());
-  if (!have.has("bb_jobmaster")) plaza.addNpc("bb_jobmaster", "npc_bishop", "職業大師", "和職業大師交談", -330, 860, 0, () => jobMaster());
+  if (!have.has("bb_jobmaster")) plaza.addNpc("bb_jobmaster", "npc_bishop", "職業大師", "和職業大師交談", -83, 910, 0, () => jobMaster());
+  if (!have.has("bb_wh")) plaza.addNpc("bb_wh", "npc_kafra", "倉庫", "和倉庫管理員交談", -600, 610, 1, () => warehouse());
 };
 function curJobId(c) { return c.promotion ?? c.job; }
 function jobReq(c, j, rank) {
@@ -495,3 +504,27 @@ mo.observe(document.body, {childList: true, subtree: true, attributes: true, att
 buttons();
 setInterval(() => { try { bagOverflow(); if (data.auc) settleMine(); } catch (e) { console.warn("熊寶背包", e); } }, 5000);
 globalThis.bbExtra = {jobMaster, promote, jobReq,cardFx, gsItem, gsCard, jobTree, warehouse, auction, bagOverflow, marks: () => marks(), data, allJobs, skillsOf};
+// 背景執行：分頁切走或視窗縮小時，瀏覽器會停掉畫面更新，改用背景計時讓遊戲照常進行。
+(() => {
+  let bgN = 0;
+  const tick = () => {
+    if (!document.hidden) return;
+    const app = G()?.app?.(); const tk = app?.ticker;
+    if (!tk) return;
+    try { tk.update(performance.now()); bgN++; } catch (e) { console.warn("熊寶背景", e); }
+  };
+  let w = null;
+  try {
+    const src = "let t=0;onmessage=e=>{clearInterval(t);if(e.data)t=setInterval(()=>postMessage(1),40)}";
+    w = new Worker(URL.createObjectURL(new Blob([src], {type: "text/javascript"})));
+    w.onmessage = tick;
+  } catch { w = null; }
+  let iv = 0;
+  const sync = () => {
+    if (w) w.postMessage(document.hidden ? 1 : 0);
+    else { clearInterval(iv); iv = document.hidden ? setInterval(tick, 40) : 0; }
+  };
+  document.addEventListener("visibilitychange", sync);
+  sync();
+  globalThis.bbBg = {count: () => bgN, tick};
+})();

@@ -1,0 +1,22 @@
+{
+  "name": "bearbao-survivors",
+  "productName": "熊寶倖存者",
+  "version": "1.0.0",
+  "description": "熊寶倖存者 Windows 單機版（與網頁版相同）",
+  "main": "main.js",
+  "author": "熊寶",
+  "license": "UNLICENSED",
+  "private": true,
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "ai.bearbaby.bearro",
+    "productName": "熊寶倖存者",
+    "directories": {"output": "dist"},
+    "files": ["main.js", "icon.png", "package.json"],
+    "win": {"target": "nsis", "icon": "icon.png"},
+    "nsis": {"oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "shortcutName": "熊寶倖存者", "artifactName": "BearRO-Setup-${version}.exe"}
+  }
+}
