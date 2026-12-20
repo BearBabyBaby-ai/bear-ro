@@ -424,7 +424,7 @@ function farmGear() {
   const o = globalThis.bbDiffO, D = globalThis.bbDr; if (!o || !D) return;
   const f2 = x => x.toLocaleString("zh-TW", {maximumFractionDigits: 2});
   const set = (k, t) => { const el = document.querySelector(`#npc-text [data-out="${k}"]`); if (el && el.textContent !== t) el.textContent = t; };
-  set("drop", "×" + f2(Math.round(D(o) * 100) / 100));
+  set("drop", "×" + f2(Math.round(D(o) * (1 + .1 * ((o.farm || 1) - 1)) * 100) / 100));
   set("mobgear", "×" + f2(Math.round(D(o) * 2 * (o.farm || 1) * 100) / 100));
   if (globalThis.bbLegRate) set("legend", (Math.round(globalThis.bbLegRate(o) * 1000) / 10).toLocaleString("zh-TW", {maximumFractionDigits: 1}) + "%");
 }
