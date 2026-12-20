@@ -653,7 +653,7 @@ function lootFeed() {
   if (!W || W.state === "over" || !hud || hud.classList.contains("hidden")) { if (box) box.remove(); return; }
   const g = G(), rows = [];
   (W.runLoot || []).forEach(l => { if ((l.quality || 0) >= 4) rows.push(`<div class="bb-fd q"><img src="${g.Ee(l.id)}" alt=""><span style="color:${QC[4]}">${esc(g.kt(l.id))}</span><i>${QN[Math.min(4, l.quality)]}</i></div>`); });
-  (W.runCards || []).forEach(c => { const id = +(c.id ?? c); const r = markOf(0, id); rows.push(`<div class="bb-fd c${r ? " " + MARK[r] : ""}"><img src="${g.menuCard(id)}" alt=""><span>${esc(g.jt(id))}</span>${r ? `<span class="bb-tag ${MARK[r]}">${MARK_ZH[r]}卡</span>` : "<i>卡片</i>"}</div>`); });
+  (W.runCards || []).filter(c => c != null).forEach(c => { const id = +(c.id ?? c); const r = markOf(0, id); rows.push(`<div class="bb-fd c${r ? " " + MARK[r] : ""}"><img src="${g.menuCard(id)}" alt=""><span>${esc(g.jt(id))}</span>${r ? `<span class="bb-tag ${MARK[r]}">${MARK_ZH[r]}卡</span>` : "<i>卡片</i>"}</div>`); });
   if (!rows.length) { if (box) box.remove(); return; }
   if (!box) { box = document.createElement("div"); box.id = "bb-feed"; document.body.appendChild(box); }
   const html = `<div class="bb-fh">本場傳說裝備與卡片（${rows.length}）</div>${rows.slice(-30).reverse().join("")}`;

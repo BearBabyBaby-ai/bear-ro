@@ -58,7 +58,7 @@ await page.waitForTimeout(1500);
 await ev(() => [...document.querySelectorAll('#npc-dialog button')].find(b => /前往野外|出發|Ir al campo/.test(b.innerText))?.click());
 await page.waitForTimeout(12000);
 out('battleSell', await ev(() => ({btn: !!document.querySelector('#battle-controls [data-key="autoSell"], #battle-controls .battle-sell'), autoSell: globalThis.bbG.run()?.autoSell, labels: [...document.querySelectorAll('#battle-controls button')].map(b => b.innerText.trim()).filter(Boolean)})));
-out('inject', await ev(() => { const g = globalThis.bbG, W = g.run(); const gear = Object.keys(g.Ae).map(Number).find(id => g.Ae[id].slot && !g.Ae[id].starter); W.runLoot.push({id: gear, quality: 4, affixes: [], ilvl: 10, tier: 1}); const ids = Object.keys(g.Zt).map(Number); const mvp = ids.find(id => /mvp/.test(globalThis.bbMark(0, id))), boss = ids.find(id => /"bb-mark boss"/.test(globalThis.bbMark(0, id))), norm = ids.find(id => !globalThis.bbMark(0, id)); W.runCards.push(mvp, boss, norm); return {gear, mvp, boss, norm}; }));
+out('inject', await ev(() => { const g = globalThis.bbG, W = g.run(); const gear = Object.keys(g.Ae).map(Number).find(id => g.Ae[id].slot && !g.Ae[id].starter); W.runLoot.push({id: gear, quality: 4, affixes: [], ilvl: 10, tier: 1}); const ids = Object.keys(g.Zt).map(Number); const mvp = ids.find(id => /mvp/.test(globalThis.bbMark(0, id))), boss = ids.find(id => /"bb-mark boss"/.test(globalThis.bbMark(0, id))), norm = ids.find(id => !globalThis.bbMark(0, id)); W.runCards.push(...[mvp, boss, norm].filter(Boolean)); return {gear, mvp, boss, norm}; }));
 await page.waitForTimeout(2000);
 out('feed', await ev(() => document.getElementById('bb-feed')?.innerText));
 await shot('run-feed');
