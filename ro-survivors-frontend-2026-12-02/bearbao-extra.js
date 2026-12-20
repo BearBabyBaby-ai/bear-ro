@@ -460,6 +460,7 @@ globalThis.bbPlazaNpcs = plaza => {
   if (!have.has("bb_auction")) plaza.addNpc("bb_auction", "npc_noble", "拍賣商人", "和拍賣商人交談", -560, 470, 1, () => auction());
   if (!have.has("bb_jobmaster")) plaza.addNpc("bb_jobmaster", "npc_bishop", "職業大師", "和職業大師交談", -83, 910, 0, () => jobMaster());
   if (!have.has("bb_wh")) plaza.addNpc("bb_wh", "npc_kafra", "倉庫", "和倉庫管理員交談", -600, 610, 1, () => warehouse());
+  if (!have.has("bb_gacha")) plaza.addNpc("bb_gacha", "npc_gacha", "轉蛋機", "轉轉蛋", -560, 760, 0, () => gacha());
 };
 function curJobId(c) { return c.promotion ?? c.job; }
 function jobReq(c, j, rank) {
@@ -499,11 +500,102 @@ function jobMaster() {
   };
 }
 let busy = false;
-const mo = new MutationObserver(() => { if (busy) return; busy = true; setTimeout(() => { busy = false; try { buttons(); diffNums(); bagCount(); } catch (e) { console.warn("熊寶功能", e); } }, 250); });
+const mo = new MutationObserver(() => { if (busy) return; busy = true; setTimeout(() => { busy = false; try { buttons(); diffNums(); bagCount(); smithBtn(); } catch (e) { console.warn("熊寶功能", e); } }, 250); });
 mo.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});
 buttons();
 setInterval(() => { try { bagOverflow(); if (data.auc) settleMine(); } catch (e) { console.warn("熊寶背包", e); } }, 5000);
-globalThis.bbExtra = {jobMaster, promote, jobReq,cardFx, gsItem, gsCard, jobTree, warehouse, auction, bagOverflow, marks: () => marks(), data, allJobs, skillsOf};
+globalThis.bbExtra = {upgrade, gacha, gachaSpin, jobMaster, promote, jobReq,cardFx, gsItem, gsCard, jobTree, warehouse, auction, bagOverflow, marks: () => marks(), data, allJobs, skillsOf};
+// ---------- 鐵匠：升星 / 洗鍊 ----------
+const STAR_MAX = 10, STAR_RATE = [100, 90, 80, 70, 60, 50, 40, 35, 30, 25];
+const starCost = n => 2000 * (n + 1);      // 從 n 星升到 n+1 星要的卡普拉點數
+const REROLL_COST = 3000, LEG_COST = 10000;
+let upTab = "star", upSel = null, upMsg = "";
+function gearOf(it) { const d = G().Ae[it.itemId]; return d && d.slot && !d.starter && !it.owner; }
+function charJob() { const c = curChar(); return c ? (c.promotion ?? c.job) : "novice"; }
+function newAffixes(it) { const g = G(); const tier = it.tier || g.En(it) || 1; return g.Sh(it.quality || 0, tier, it.itemId, charJob()); }
+function upgrade() {
+  const g = G(); if (!g) return;
+  const body = dlg("升星 / 洗鍊", "");
+  const draw = () => {
+    const st = stash(), list = st.inventory.filter(gearOf).filter(it => upTab !== "leg" || (it.quality || 0) >= 4).filter(it => upTab !== "aff" || (it.affixes || []).length);
+    if (upSel && !list.some(i => i.uid === upSel)) upSel = null;
+    const it = list.find(i => i.uid === upSel);
+    const tabs = [["star", "升星"], ["leg", "洗鍊（傳說）"], ["aff", "洗鍊詞條"]].map(([k, t]) => `<button class="bb-btn${upTab === k ? " on" : ""}" data-tab="${k}">${t}</button>`).join("");
+    const row = i => { const q = i.quality || 0; return `<div class="bb-it${i.uid === upSel ? " sel" : ""}" data-pick="${i.uid}" style="cursor:pointer${i.uid === upSel ? ";background:#fff1dd" : ""}"><img src="${g.Ee(i.itemId)}" alt=""><div class="nm"><b style="color:${QC[Math.min(4, q)]}">${esc(g.ea(i))}</b><span class="bb-gsb">GS ${fmt(gsItem(i))}</span><small>${QN[Math.min(4, q)]} · Tier ${i.tier || 1}${i.star ? " · ★" + i.star : ""}</small></div></div>`; };
+    let detail = '<div class="bb-note">從左邊選一件裝備。</div>';
+    if (it) {
+      const s = it.star || 0;
+      let info = "", btn = "";
+      if (upTab === "star") {
+        info = s >= STAR_MAX ? `已經 ★${STAR_MAX}（最高）` : `★${s} → ★${s + 1}　成功率 ${STAR_RATE[s]}%　花費 ${fmt(starCost(s))} 卡普拉點數<br>每顆星裝備數值 +5%，失敗只扣點數、星數不變。`;
+        btn = s >= STAR_MAX ? "" : `<button class="bb-btn p" data-go>升星</button>`;
+      } else if (upTab === "leg") {
+        info = `重新抽這件傳說裝備的全部詞條（含傳說效果）　花費 ${fmt(LEG_COST)} 卡普拉點數`;
+        btn = `<button class="bb-btn p" data-go>洗鍊</button>`;
+      } else {
+        info = `重新抽一般詞條，傳說的技能效果保留　花費 ${fmt(REROLL_COST)} 卡普拉點數`;
+        btn = `<button class="bb-btn p" data-go>洗鍊詞條</button>`;
+      }
+      detail = `<div class="tooltip" style="position:static;display:block;max-width:none">${itemTip(it)}</div><div class="bb-note" style="margin:8px 0">${info}</div>${btn}`;
+    }
+    body.innerHTML = `<div class="bb-row">${tabs}<span class="bb-note" style="margin-left:auto">卡普拉點數 <b>${fmt(st.kafra)}</b></span></div>${upMsg ? `<div class="bb-note" style="color:#a24f0c;font-weight:700;margin:6px 0">${esc(upMsg)}</div>` : ""}
+      <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><div class="bb-list" style="flex:1;min-width:300px;max-height:60vh;overflow:auto">${list.map(row).join("") || '<div class="bb-note">沒有可以處理的裝備。</div>'}</div><div style="flex:1;min-width:300px">${detail}</div></div>`;
+    body.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { upTab = b.dataset.tab; upMsg = ""; draw(); });
+    body.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { upSel = b.dataset.pick; upMsg = ""; draw(); });
+    const go = body.querySelector("[data-go]");
+    if (go && it) go.onclick = () => {
+      const st2 = stash(), x = st2.inventory.find(i => i.uid === it.uid); if (!x) return;
+      const s = x.star || 0, cost = upTab === "star" ? starCost(s) : upTab === "leg" ? LEG_COST : REROLL_COST;
+      if ((st2.kafra || 0) < cost) { upMsg = "卡普拉點數不夠"; return draw(); }
+      st2.kafra -= cost;
+      if (upTab === "star") {
+        if (Math.random() * 100 < STAR_RATE[s]) { x.star = s + 1; upMsg = `升星成功：★${x.star}`; } else upMsg = `升星失敗，維持 ★${s}`;
+      } else if (upTab === "leg") {
+        x.affixes = newAffixes(x); upMsg = "洗鍊完成";
+      } else {
+        const keep = (x.affixes || []).filter(a => a.stat === "skill");
+        const fresh = newAffixes(x).filter(a => a.stat !== "skill");
+        x.affixes = [...fresh, ...keep]; upMsg = "洗鍊詞條完成";
+      }
+      putStash(st2); draw();
+    };
+  };
+  draw();
+}
+function smithBtn() {
+  const row = document.querySelector("#smith .btn-row"); if (!row || row.querySelector("#bb-upgrade")) return;
+  const b = document.createElement("button"); b.className = "ro-btn"; b.id = "bb-upgrade"; b.textContent = "升星 / 洗鍊"; b.onclick = upgrade;
+  const sp = row.querySelector(".spacer"); sp ? sp.before(b) : row.appendChild(b);
+}
+
+// ---------- 轉蛋機：每次 10,000 卡普拉點數 ----------
+const GACHA_COST = 10000, GACHA_W = [40, 30, 18, 9, 3]; // 普通 優良 稀有 史詩 傳說
+let gachaLog = [];
+function gachaPool() { const g = G(); return Object.keys(g.Ae).map(Number).filter(id => { const d = g.Ae[id]; return d && d.slot && !d.starter && !d.season && !d.story; }); }
+function gachaTier() { const g = G(), c = curChar(); let t = 1; for (const s of g.We) if (!s.season && (c?.stagesCleared || []).includes(s.id)) t = Math.max(t, s.tier || 1); return t; }
+function gachaSpin() {
+  const g = G(), st = stash();
+  if ((st.kafra || 0) < GACHA_COST) return null;
+  const pool = gachaPool(); if (!pool.length) return null;
+  let r = Math.random() * GACHA_W.reduce((a, b) => a + b, 0), q = 0; for (; q < GACHA_W.length - 1; q++) { r -= GACHA_W[q]; if (r < 0) break; }
+  const id = pool[Math.floor(Math.random() * pool.length)], tier = 1 + Math.floor(Math.random() * gachaTier());
+  const stage = g.We.find(s => !s.season && s.tier === tier);
+  const it = {...g.Lh(id, g.ig(id, q)), quality: q, affixes: g.Sh(q, tier, id, charJob()), ilvl: stage ? g.Ch(stage.id) : 10, tier, isNew: true};
+  st.kafra -= GACHA_COST; st.inventory.push(it); putStash(st);
+  return it;
+}
+function gacha(msg = "") {
+  const g = G(); if (!g) return;
+  const st = stash();
+  const body = dlg("轉蛋機", "");
+  const row = i => { const q = i.quality || 0; return `<div class="bb-it"><img src="${g.Ee(i.itemId)}" alt=""><div class="nm"><b style="color:${QC[q]}">${esc(g.ea(i))}</b><span class="bb-gsb">GS ${fmt(gsItem(i))}</span><small>${QN[q]} · Tier ${i.tier || 1}</small></div></div>`; };
+  body.innerHTML = `<div class="bb-row"><span class="bb-note">每轉 1 次花 ${fmt(GACHA_COST)} 卡普拉點數，抽到的裝備直接放進背包。</span><span class="bb-note" style="margin-left:auto">卡普拉點數 <b>${fmt(st.kafra)}</b></span></div>
+    <div style="text-align:center;margin:14px 0"><button class="bb-btn p" data-spin style="font-size:17px;padding:10px 34px"${(st.kafra || 0) < GACHA_COST ? " disabled" : ""}>轉 1 次<br><small>${fmt(GACHA_COST)} 點</small></button></div>
+    ${msg ? `<div class="bb-note" style="color:#a24f0c;font-weight:700;text-align:center">${esc(msg)}</div>` : ""}
+    <div class="bb-list">${gachaLog.map(row).join("")}</div>`;
+  body.querySelector("[data-spin]").onclick = () => { const it = gachaSpin(); if (!it) return gacha("卡普拉點數不夠"); gachaLog.unshift(it); gachaLog = gachaLog.slice(0, 20); gacha(`抽到：${g.ea(it)}（${QN[it.quality]}）`); };
+}
+
 // 背景執行：分頁切走或視窗縮小時，瀏覽器會停掉畫面更新，改用背景計時讓遊戲照常進行。
 // 每次更新後至少留同樣長的空檔給瀏覽器，不會把電腦拖住。
 (() => {

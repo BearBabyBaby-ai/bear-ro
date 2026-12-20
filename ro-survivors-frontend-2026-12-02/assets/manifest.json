@@ -306,7 +306,8 @@
     "lab_wizard": "sprites/biolab_b1/lab_wizard.json",
     "lab_blacksmith": "sprites/biolab_b1/lab_blacksmith.json",
     "lab_hunter": "sprites/biolab_b1/lab_hunter.json",
-    "npc_lab_director": "sprites/biolab_b1/npc_lab_director.json"
+    "npc_lab_director": "sprites/biolab_b1/npc_lab_director.json",
+    "npc_gacha": "sprites/npc_gacha.json"
   },
   "icons": {
     "job_knight": "icons/job_knight.png",
