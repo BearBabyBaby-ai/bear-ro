@@ -3386,6 +3386,7 @@ function LG(a,e){document.getElementById("cp-pvp-build").onclick=()=>openStandal
     });
   }
   const bl=document.getElementById("cp-only-mine");bl&&(bl.onchange=()=>{M0=bl.checked,J()});const mt=Se("cp-inv-sort");mt.classList.toggle("hidden",jn),jn||(mt.innerHTML=`<span class="inv-sort-label">${d("Ordenar")}</span>`+[...TG, { id: "skill" }].map(xe=>`<button type="button" class="inv-chip${xe.id===zd?" active":""}" data-s="${xe.id}" aria-pressed="${xe.id===zd}">${xe.id==="skill"?inventorySkills.sortLabel:d(xe.name)}</button>`).join("")+`<label class="inv-mine${Z?"":" off"}"><input type="checkbox" id="cp-only-new"${ae?" checked":""}${Z?"":" disabled"}> ${d("Solo lo nuevo")} <small>${Z}</small></label>`);const Pn=Se("cp-inv-tier"),vl=!jn&&le.length>1;if(Pn.classList.toggle("hidden",!vl),vl){let xe=`<span class="inv-sort-label">${d("Tier")}</span><button class="inv-chip${pi?"":" active"}" data-t="0">${d("Todo")}</button>`;for(const At of le){let Ma=0;for(const ri of Ge)pe.get(ri.uid)===At&&Ma++;xe+=`<button class="inv-chip${pi===At?" active":""}" data-t="${At}"${Ma?"":" disabled"}>T${At} <small>${Ma}</small></button>`}Pn.innerHTML=xe,Pn.querySelectorAll("[data-t]").forEach(At=>{At.onclick=()=>{pi=Number(At.dataset.t),J()}})}if(!jn){mt.querySelectorAll("[data-s]").forEach(At=>{At.onclick=()=>{zd=At.dataset.s,J()}});const xe=document.getElementById("cp-only-new");xe.onchange=()=>{t$=xe.checked,J()}}
+  globalThis.bbBagRedraw=J;
   const scope = [S0, headSlot, pi, M0, t$, zd, inventorySkills.scope].join("/");
   if (jn) {
     inventorySkills.hide();
@@ -3396,7 +3397,7 @@ function LG(a,e){document.getElementById("cp-pvp-build").onclick=()=>openStandal
     return;
   }
   inventorySkills.renderBag({
-    items: $t, grouped: zd === "skill", grid: I, pager: inventoryPages, scope,
+    items: globalThis.bbBagQ ? $t.filter(globalThis.bbBagQ) : $t, grouped: zd === "skill", grid: I, pager: inventoryPages, scope: scope + "/" + (globalThis.bbBagQs || ""),
     cell(item, badge) {
       const def = Ae[item.itemId], classes = ["item-cell"];
       if (Jn(t, item.uid)) classes.push("equipped");
@@ -3599,9 +3600,10 @@ function secondSpecializationLabel() {
   const l = () => o.size + [...i.values()].reduce((total, count) => total + count, 0);
   let outsideSelection = 0;
   const c = () => {
+    globalThis.bbShopRedraw=c;
     const v=Pt(),x=Zm();
     Xt("shop-kafra").innerHTML=Xc(v.kafra,fs);
-    const available = v.inventory.filter(item => Ae[item.itemId] && (!e || !item.owner || item.owner === e));
+    const available = v.inventory.filter(item => Ae[item.itemId] && (!e || !item.owner || item.owner === e) && (!globalThis.bbShopQ || globalThis.bbShopQ(item)));
     const stock = shopSkills.refresh(available, t === "cards");
     // Exclusions override earlier picks even on another page, tier or slot.
     for (const item of available) {

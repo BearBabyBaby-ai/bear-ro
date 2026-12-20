@@ -58,6 +58,17 @@ css.textContent = `
 #bb-jobtree-btn{margin-left:8px}
 .diff-row:has(.bb-num){grid-template-columns:1fr 110px 44px 76px}
 .diff-row input.bb-num{grid-column:4!important;grid-row:1!important;width:76px;padding:3px 5px;border:1px solid #e0b98a;border-radius:8px;background:#fffaf2;color:#5a3a1a;font:inherit;font-size:13px;text-align:center}
+#cp-inv-skills,#shop-skills{display:none!important}
+.bb-search-inv{display:block;width:100%;box-sizing:border-box;margin:4px 0 8px;padding:6px 10px;border:1px solid #c9d3ee;border-radius:10px;font:inherit;font-size:14px;background:#fff;color:#2c3a66}
+#bb-feed{position:fixed;left:12px;bottom:150px;z-index:40;width:260px;max-height:42vh;overflow:auto;background:rgba(255,250,243,.93);border:2px solid #f3b878;border-radius:12px;padding:6px 8px;font:13px "Microsoft JhengHei",sans-serif;color:#4a3320;pointer-events:auto}
+#bb-feed .bb-fh{font-weight:700;color:#a24f0c;margin-bottom:4px}
+#bb-feed .bb-fd{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:8px;margin:2px 0}
+#bb-feed .bb-fd img{width:24px;height:24px;object-fit:contain}
+#bb-feed .bb-fd span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bb-feed .bb-fd i{font-style:normal;color:#8a6a4a;font-size:12px}
+#bb-feed .bb-fd.mvp{background:#ffe3e3;border:1px solid #e03131}
+#bb-feed .bb-fd.boss{background:#ece5ff;border:1px solid #7048e8}
+#bb-feed .bb-fd.mini{background:#fff1db;border:1px solid #f08c00}
 #bb-bagcount{margin:4px 0;color:#a24f0c;font-size:13px;font-weight:700}
 `;
 document.head.appendChild(css);
@@ -463,8 +474,8 @@ globalThis.bbPlazaNpcs = plaza => {
   const have = new Set((plaza.npcs || []).map(n => n.id));
   if (!have.has("bb_auction")) plaza.addNpc("bb_auction", "npc_noble", "拍賣商人", "和拍賣商人交談", -560, 470, 1, () => auction());
   if (!have.has("bb_jobmaster")) plaza.addNpc("bb_jobmaster", "npc_bishop", "職業大師", "和職業大師交談", -83, 910, 0, () => jobMaster());
-  if (!have.has("bb_wh")) plaza.addNpc("bb_wh", "npc_kafra", "倉庫", "和倉庫管理員交談", -600, 610, 1, () => warehouse());
-  if (!have.has("bb_gacha")) plaza.addNpc("bb_gacha", "npc_gacha", "轉蛋機", "轉轉蛋", -560, 760, 0, () => gacha());
+  if (!have.has("bb_wh")) plaza.addNpc("bb_wh", "npc_kafra", "倉庫", "和倉庫管理員交談", 45, 910, 0, () => warehouse());
+  if (!have.has("bb_gacha")) plaza.addNpc("bb_gacha", "npc_gacha", "轉蛋機", "轉轉蛋", 173, 910, 0, () => gacha());
 };
 function curJobId(c) { return c.promotion ?? c.job; }
 function jobReq(c, j, rank) {
@@ -504,11 +515,11 @@ function jobMaster() {
   };
 }
 let busy = false;
-const mo = new MutationObserver(() => { if (busy) return; busy = true; setTimeout(() => { busy = false; try { buttons(); diffNums(); bagCount(); smithBtn(); } catch (e) { console.warn("熊寶功能", e); } }, 250); });
+const mo = new MutationObserver(() => { if (busy) return; busy = true; setTimeout(() => { busy = false; try { buttons(); diffNums(); bagCount(); smithBtn(); optSell(); invSearch(); } catch (e) { console.warn("熊寶功能", e); } }, 250); });
 mo.observe(document.body, {childList: true, subtree: true, attributes: true, attributeFilter: ["class"]});
 buttons();
 setInterval(() => { try { bagOverflow(); if (data.auc) settleMine(); } catch (e) { console.warn("熊寶背包", e); } }, 5000);
-globalThis.bbExtra = {upgrade, gacha, gachaSpin, jobMaster, promote, jobReq,cardFx, gsItem, gsCard, jobTree, warehouse, auction, bagOverflow, marks: () => marks(), data, allJobs, skillsOf};
+globalThis.bbExtra = {lootFeed, optSell, upgrade, gacha, gachaSpin, jobMaster, promote, jobReq,cardFx, gsItem, gsCard, jobTree, warehouse, auction, bagOverflow, marks: () => marks(), data, allJobs, skillsOf};
 // ---------- 鐵匠：升星 / 洗鍊 ----------
 const STAR_MAX = 10, STAR_RATE = [100, 90, 80, 70, 60, 50, 40, 35, 30, 25];
 const starCost = n => 2000 * (n + 1);      // 從 n 星升到 n+1 星要的卡普拉點數
@@ -599,6 +610,56 @@ function gacha(msg = "") {
     <div class="bb-list">${gachaLog.map(row).join("")}</div>`;
   body.querySelector("[data-spin]").onclick = () => { const it = gachaSpin(); if (!it) return gacha("卡普拉點數不夠"); gachaLog.unshift(it); gachaLog = gachaLog.slice(0, 20); gacha(`抽到：${g.ea(it)}（${QN[it.quality]}）`); };
 }
+
+// ---------- 設定 > 遊戲：自動賣出（原本在戰鬥右側的「賣出」移到這裡） ----------
+const SELL_KEY = "ro-survivors:battle-auto-sell";
+function sellGet() { try { const v = localStorage.getItem(SELL_KEY); return v == null || v === "" ? null : +v; } catch { return null; } }
+function sellSet(q) { try { q == null ? localStorage.removeItem(SELL_KEY) : localStorage.setItem(SELL_KEY, String(q)); } catch {} const W = G()?.run?.(); if (W) W.autoSell = q; }
+function optSell() {
+  const scaleBtn = document.querySelector("#options [data-scale], .opt-row [data-scale]"); if (!scaleBtn) return;
+  const host = scaleBtn.closest(".opt-row"); if (!host || host.parentNode.querySelector("#bb-opt-sell")) return;
+  const row = document.createElement("div"); row.className = "opt-row"; row.id = "bb-opt-sell";
+  const draw = () => {
+    const cur = sellGet();
+    const opts = [[null, "關閉"], ...QN.map((n, i) => [i, i ? n + "以下" : n])];
+    row.innerHTML = `<span><b>自動賣出</b><small>出戰撿到這個品質以下的裝備，存檔時自動賣給礦石商人；卡片不賣</small></span><div class="seg opt-seg">${opts.map(([q, n]) => `<button class="ro-btn small${cur === q ? " active" : ""}" data-bbsell="${q ?? ""}">${n}</button>`).join("")}</div>`;
+    row.querySelectorAll("[data-bbsell]").forEach(b => b.onclick = () => { sellSet(b.dataset.bbsell === "" ? null : +b.dataset.bbsell); draw(); });
+  };
+  draw(); host.after(row);
+}
+
+// ---------- 背包、礦石商人：拿掉技能篩選，改用搜尋（名稱、詞綴、技能都搜得到） ----------
+const qCache = new Map();
+function itemHay(it) { const k = it.uid + ":" + (it.star || 0) + ":" + JSON.stringify(it.affixes || []).length; if (qCache.has(k)) return qCache.get(k); const d = document.createElement("div"); d.innerHTML = itemTip(it); const t = (itemName(it) + " " + d.textContent).replace(/\s+/g, " ").toLowerCase(); qCache.set(k, t); return t; }
+function makeQ(text) { const w = text.toLowerCase().split(/\s+/).filter(Boolean); return w.length ? it => { const h = itemHay(it); return w.every(x => h.includes(x)); } : null; }
+function searchBox(id, before, key, redraw) {
+  const grid = document.getElementById(before); if (!grid || document.getElementById(id)) return;
+  const q = document.createElement("input"); q.id = id; q.type = "text"; q.className = "bb-search bb-search-inv"; q.placeholder = "搜尋名稱、詞綴、技能…（空白隔開＝都要符合）";
+  q.value = globalThis[key + "s"] || "";
+  q.oninput = () => { clearTimeout(q._t); q._t = setTimeout(() => { globalThis[key + "s"] = q.value; globalThis[key] = makeQ(q.value); try { redraw()?.(); } catch {} }, 250); };
+  for (const ev of ["keydown", "keyup", "keypress"]) q.addEventListener(ev, e => e.stopPropagation(), true);
+  grid.before(q);
+}
+function invSearch() {
+  searchBox("bb-bag-q", "cp-inventory", "bbBagQ", () => globalThis.bbBagRedraw);
+  searchBox("bb-shop-q", "shop-items", "bbShopQ", () => globalThis.bbShopRedraw);
+}
+
+// ---------- 出戰中左下角：傳說裝備與卡片（MVP、首領卡特別標示） ----------
+function lootFeed() {
+  let box = document.getElementById("bb-feed");
+  const W = G()?.run?.();
+  const hud = document.getElementById("hud");
+  if (!W || W.state === "over" || !hud || hud.classList.contains("hidden")) { if (box) box.remove(); return; }
+  const g = G(), rows = [];
+  (W.runLoot || []).forEach(l => { if ((l.quality || 0) >= 4) rows.push(`<div class="bb-fd q"><img src="${g.Ee(l.id)}" alt=""><span style="color:${QC[4]}">${esc(g.kt(l.id))}</span><i>${QN[Math.min(4, l.quality)]}</i></div>`); });
+  (W.runCards || []).filter(c => c != null).forEach(c => { const id = +(c.id ?? c); const r = markOf(0, id); rows.push(`<div class="bb-fd c${r ? " " + MARK[r] : ""}"><img src="${g.menuCard(id)}" alt=""><span>${esc(g.jt(id))}</span>${r ? `<span class="bb-tag ${MARK[r]}">${MARK_ZH[r]}卡</span>` : "<i>卡片</i>"}</div>`); });
+  if (!rows.length) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement("div"); box.id = "bb-feed"; document.body.appendChild(box); }
+  const html = `<div class="bb-fh">本場傳說裝備與卡片（${rows.length}）</div>${rows.slice(-30).reverse().join("")}`;
+  if (box.innerHTML !== html) box.innerHTML = html;
+}
+setInterval(() => { try { lootFeed(); } catch {} }, 1000);
 
 // 背景執行：分頁切走或視窗縮小時，瀏覽器會停掉畫面更新，改用背景計時讓遊戲照常進行。
 // 每次更新後至少留同樣長的空檔給瀏覽器，不會把電腦拖住。
