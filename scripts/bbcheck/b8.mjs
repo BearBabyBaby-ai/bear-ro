@@ -48,5 +48,16 @@ await shot('exp2');
 out('pick', await ev(() => { const g = globalThis.bbG; const W = {stageId: 'prontera'}; return {lap: globalThis.bbLapPick(W), last: globalThis.bbLastLap, gs: globalThis.bbHl(g.cur()), gate2: globalThis.bbLaps.lapGate(g.We[0], 2)}; }));
 // 出發看怪的血量倍率（用 1 周目 vs 2 周目 同關 setDifficulty）
 out('run', await ev(() => { const g = globalThis.bbG, c = g.cur(); const s = JSON.parse(localStorage.getItem('bb-lap:' + c.id) || '{}'); return s; }));
+await ev(() => document.querySelector('#stages .ro-btn:not([disabled])') && [...document.querySelectorAll('#stages button')].find(b => /關閉/.test(b.innerText))?.click());
+await page.waitForTimeout(800);
+await ev(() => { const g = globalThis.bbG; g.openDiff(g.cur(), 'prontera'); });
+await page.waitForTimeout(1500);
+await ev(() => [...document.querySelectorAll('#npc-dialog button')].find(b => /前往野外|出發|Ir al campo/.test(b.innerText))?.click());
+await page.waitForTimeout(12000);
+out('runlap', await ev(() => { const W = globalThis.bbG.run(); if (!W) return 'no run'; return {stage: W.stageId, lap: W.bbLap, mobHp: W.mobHp, mobDmg: W.mobDmg, tier: W.itemTier(), maxSkills: W.player?.maxSkills ?? W.maxSkills, slots: document.querySelectorAll('#skillbar .slot, #skillbar > *').length}; }));
+await ev(() => { const W = globalThis.bbG.run(); W.runCards.push(4033, 4033, 4033 + 1e6, 4001, 4033); });
+await page.waitForTimeout(1500);
+out('feed', await ev(() => document.getElementById('bb-feed')?.innerText));
+await shot('run');
 out('logs', logs.slice(0, 15));
 await browser.close().catch(() => {}); process.exit(0);

@@ -67,6 +67,7 @@ css.textContent = `
 #bb-feed .bb-fd span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bb-feed .bb-fd span.bb-tag{flex:none}
 #bb-feed .bb-fd i{font-style:normal;color:#8a6a4a;font-size:12px}
+#bb-feed .bb-fd b.bb-n{flex:none;color:#a24f0c;font-size:13px}
 #bb-feed .bb-fd.mvp{background:#ffe3e3;border:1px solid #e03131}
 #bb-feed .bb-fd.boss{background:#ece5ff;border:1px solid #7048e8}
 #bb-feed .bb-fd.mini{background:#fff1db;border:1px solid #f08c00}
@@ -653,12 +654,14 @@ function lootFeed() {
   const W = G()?.run?.();
   const hud = document.getElementById("hud");
   if (!W || W.state === "over" || !hud || hud.classList.contains("hidden")) { if (box) box.remove(); return; }
-  const g = G(), rows = [];
-  (W.runLoot || []).forEach(l => { if ((l.quality || 0) >= 4) rows.push(`<div class="bb-fd q"><img src="${g.Ee(l.id)}" alt=""><span style="color:${QC[4]}">${esc(g.kt(l.id))}</span><i>${QN[Math.min(4, l.quality)]}</i></div>`); });
-  (W.runCards || []).filter(c => c != null).forEach(c => { const id = +(c.id ?? c); const r = markOf(0, id); rows.push(`<div class="bb-fd c${r ? " " + MARK[r] : ""}"><img src="${g.menuCard(id)}" alt=""><span>${esc(g.jt(id))}</span>${r ? `<span class="bb-tag ${MARK[r]}">${MARK_ZH[r]}卡</span>` : "<i>卡片</i>"}</div>`); });
-  if (!rows.length) { if (box) box.remove(); return; }
+  const g = G(), grp = new Map(); let total = 0;
+  const add = (k, row) => { total++; const o = grp.get(k); if (o) { o.n++; grp.delete(k); grp.set(k, o); } else grp.set(k, {n: 1, row}); };
+  (W.runLoot || []).forEach(l => { if ((l.quality || 0) >= 4) add("g" + l.id + ":" + l.quality, n => `<div class="bb-fd q"><img src="${g.Ee(l.id)}" alt=""><span style="color:${QC[4]}">${esc(g.kt(l.id))}</span><b class="bb-n">×${n}</b><i>${QN[Math.min(4, l.quality)]}</i></div>`); });
+  (W.runCards || []).filter(c => c != null).forEach(c => { const id = +(c.id ?? c); const r = markOf(0, id); add("c" + id, n => `<div class="bb-fd c${r ? " " + MARK[r] : ""}"><img src="${g.menuCard(id)}" alt=""><span>${esc(g.jt(id))}</span><b class="bb-n">×${n}</b>${r ? `<span class="bb-tag ${MARK[r]}">${MARK_ZH[r]}卡</span>` : "<i>卡片</i>"}</div>`); });
+  if (!grp.size) { if (box) box.remove(); return; }
   if (!box) { box = document.createElement("div"); box.id = "bb-feed"; document.body.appendChild(box); }
-  const html = `<div class="bb-fh">本場傳說裝備與卡片（${rows.length}）</div>${rows.slice(-30).reverse().join("")}`;
+  const rows = [...grp.values()].map(o => o.row(o.n));
+  const html = `<div class="bb-fh">本場傳說裝備與卡片（${total}）</div>${rows.slice(-30).reverse().join("")}`;
   if (box.innerHTML !== html) box.innerHTML = html;
 }
 setInterval(() => { try { lootFeed(); } catch {} }, 1000);
@@ -739,7 +742,7 @@ function lapRow() {
   if (!row) { row = document.createElement("div"); row.id = "bb-laps"; const host = pager.parentElement && pager.parentElement !== win ? pager.parentElement : pager; host.after(row); }
   const open = lapOpen(c, ch), gs = lapGs(c), cur = lapFor(c, stage), S = lapSel(c), want = Math.min(S[ch] || 1, open);
   const k = globalThis.bbLapK(cur);
-  const btns = LAP_N.map((n, i) => { const L = i + 1, lock = L > open, low = !lock && gs < lapGate(stage, L); return `<button type="button" class="ro-btn${L === want ? " sel" : ""}" data-lap="${L}"${lock ? " disabled" : ""} title="${lock ? `先打倒第 ${ch + 1} 章最後一關的 MVP（${LAP_N[i - 1] || ""}）` : `需要 GS ${fmt(lapGate(stage, L))}`}">${n}${lock ? " 🔒" : low ? `<small>GS ${fmt(lapGate(stage, L))}</small>` : ""}</button>`; }).join("");
+  const btns = LAP_N.map((n, i) => { const L = i + 1, lock = L > open, low = !lock && gs < lapGate(stage, L); return `<button type="button" class="ro-btn${L === want ? " sel" : ""}" data-lap="${L}"${lock ? " disabled" : ""} title="${lock ? `先打倒第 ${ch + 1} 章最後一關的 MVP（${LAP_N[i - 1] || ""}）` : `需要 GS ${fmt(lapGate(stage, L))}`}">${n}${lock ? "" : low ? `<small>GS ${fmt(lapGate(stage, L))}</small>` : ""}</button>`; }).join("");
   const info = `<div class="bb-lapinfo">${LAP_N[cur - 1]}${cur > 1 ? `：怪物血量 ×${k.hp}、傷害 ×${k.dmg}、經驗 ×${k.exp}、裝備掉落 ×${k.loot}、卡片掉落為「${globalThis.bbCardLv?.SFX[Math.min(5, cur - 1) - 1] || ""}」、裝備 Tier +${cur - 1}（最高 T4）` : "：原本的關卡"}${want > cur ? `　（GS ${fmt(gs)}，未達 ${LAP_N[want - 1]} 的 GS ${fmt(lapGate(stage, want))}，用 ${LAP_N[cur - 1]} 出發）` : ""}</div>`;
   const html = `<div class="bb-lapbtns">${btns}</div>${info}`;
   if (row.dataset.h !== html) { row.dataset.h = html; row.innerHTML = html; row.querySelectorAll("[data-lap]").forEach(b => b.onclick = () => { const s = lapSel(c); s[ch] = +b.dataset.lap; localStorage.setItem(lapSelKey(c), JSON.stringify(s)); lapRow(); }); }
