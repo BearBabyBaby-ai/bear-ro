@@ -65,6 +65,7 @@ css.textContent = `
 #bb-feed .bb-fd{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:8px;margin:2px 0}
 #bb-feed .bb-fd img{width:24px;height:24px;object-fit:contain}
 #bb-feed .bb-fd span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bb-feed .bb-fd span.bb-tag{flex:none}
 #bb-feed .bb-fd i{font-style:normal;color:#8a6a4a;font-size:12px}
 #bb-feed .bb-fd.mvp{background:#ffe3e3;border:1px solid #e03131}
 #bb-feed .bb-fd.boss{background:#ece5ff;border:1px solid #7048e8}
