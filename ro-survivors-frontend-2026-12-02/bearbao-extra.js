@@ -403,7 +403,7 @@ function jobTree(pick) {
 function farmGear() {
   const o = globalThis.bbDiffO, D = globalThis.bbDr; if (!o || !D) return;
   const out = document.querySelector('#npc-text [data-out="mobgear"]');
-  if (out) out.textContent = "×" + (Math.round(D(o) * 2 * (o.farm || 1) * 100) / 100).toLocaleString("zh-TW", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  if (out) out.textContent = "×" + (Math.round(D(o) * 2 * (o.farm || 1) * 100) / 100).toLocaleString("zh-TW", {maximumFractionDigits: 2});
 }
 function farmRow() {
   const r = document.querySelector("#npc-text .diff-row input[data-farm]");
