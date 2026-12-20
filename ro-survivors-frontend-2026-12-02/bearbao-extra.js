@@ -474,8 +474,8 @@ globalThis.bbPlazaNpcs = plaza => {
   const have = new Set((plaza.npcs || []).map(n => n.id));
   if (!have.has("bb_auction")) plaza.addNpc("bb_auction", "npc_noble", "拍賣商人", "和拍賣商人交談", -560, 470, 1, () => auction());
   if (!have.has("bb_jobmaster")) plaza.addNpc("bb_jobmaster", "npc_bishop", "職業大師", "和職業大師交談", -83, 910, 0, () => jobMaster());
-  if (!have.has("bb_wh")) plaza.addNpc("bb_wh", "npc_kafra", "倉庫", "和倉庫管理員交談", -600, 610, 1, () => warehouse());
-  if (!have.has("bb_gacha")) plaza.addNpc("bb_gacha", "npc_gacha", "轉蛋機", "轉轉蛋", -560, 760, 0, () => gacha());
+  if (!have.has("bb_wh")) plaza.addNpc("bb_wh", "npc_kafra", "倉庫", "和倉庫管理員交談", 45, 910, 0, () => warehouse());
+  if (!have.has("bb_gacha")) plaza.addNpc("bb_gacha", "npc_gacha", "轉蛋機", "轉轉蛋", 173, 910, 0, () => gacha());
 };
 function curJobId(c) { return c.promotion ?? c.job; }
 function jobReq(c, j, rank) {
@@ -649,7 +649,8 @@ function invSearch() {
 function lootFeed() {
   let box = document.getElementById("bb-feed");
   const W = G()?.run?.();
-  if (!W || !inRun()) { if (box) box.remove(); return; }
+  const hud = document.getElementById("hud");
+  if (!W || W.state === "over" || !hud || hud.classList.contains("hidden")) { if (box) box.remove(); return; }
   const g = G(), rows = [];
   (W.runLoot || []).forEach(l => { if ((l.quality || 0) >= 4) rows.push(`<div class="bb-fd q"><img src="${g.Ee(l.id)}" alt=""><span style="color:${QC[4]}">${esc(g.kt(l.id))}</span><i>${QN[Math.min(4, l.quality)]}</i></div>`); });
   (W.runCards || []).forEach(c => { const id = +(c.id ?? c); const r = markOf(0, id); rows.push(`<div class="bb-fd c${r ? " " + MARK[r] : ""}"><img src="${g.menuCard(id)}" alt=""><span>${esc(g.jt(id))}</span>${r ? `<span class="bb-tag ${MARK[r]}">${MARK_ZH[r]}卡</span>` : "<i>卡片</i>"}</div>`); });

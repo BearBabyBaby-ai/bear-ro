@@ -18,6 +18,8 @@ await page.click('#cc-ok').catch(e => out('warn', 'ok ' + e.message)); await pag
 await page.click('#btn-play').catch(e => out('warn', 'start ' + e.message));
 for (let i = 0; i < 30; i++) { await page.waitForTimeout(3000); if (await ev(() => !!(globalThis.bbG && globalThis.bbG.plaza()))) break; }
 await page.waitForTimeout(3000);
+out('npcs', await ev(() => (globalThis.bbG.plaza().npcs || []).filter(n => /librarian|postman|bb_jobmaster|bb_wh|bb_gacha/.test(n.id)).map(n => [n.id, Math.round(n.x), Math.round(n.y)])));
+await ev(() => { const p = globalThis.bbG.plaza(), n = (p.npcs || []).find(x => x.id === 'bb_wh'); if (n && p.player) { p.player.x = n.x; p.player.y = n.y + 110; } }); await page.waitForTimeout(2500); await shot('npcs');
 // 加幾件測試裝備
 await ev(() => { const g = globalThis.bbG, st = g.Pt(); for (let i = 0; i < 12; i++) st.kafra = 500000; g.Yo(st); });
 await ev(() => { const s = globalThis.bbExtra; for (let i = 0; i < 6; i++) s.gachaSpin(); });
