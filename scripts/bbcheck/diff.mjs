@@ -5,7 +5,8 @@ const browser = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swi
 const page = await browser.newPage({viewport: {width: 1366, height: 820}});
 const logs = []; page.on('pageerror', e => logs.push('pageerror ' + String(e.stack || e).slice(0, 500)));
 const shot = async (name, el) => { const b = el ? await page.locator(el).first().screenshot({type: 'jpeg', quality: 70}).catch(() => page.screenshot({type: 'jpeg', quality: 60})) : await page.screenshot({type: 'jpeg', quality: 60}); console.log('@@img ' + name + ' 0 ' + b.toString('base64')); };
-const ev = (f, a) => page.evaluate(f, a).catch(e => 'ERR ' + e.message);
+const ev = (f, a) => Promise.race([page.evaluate(f, a).catch(e => 'ERR ' + e.message), new Promise(r => setTimeout(() => r('TIMEOUT'), 20000))]);
+setTimeout(() => { console.log('@@hardtimeout'); process.exit(0); }, 600000);
 await page.goto('http://127.0.0.1:8080/', {waitUntil: 'load'});
 await page.waitForFunction(() => { const b = document.querySelector('#sp-play'); return b && !b.disabled; }, null, {timeout: 120000}).catch(() => out('warn', 'play not ready'));
 await ev(() => { document.documentElement.classList.add('ro-authenticated'); document.querySelectorAll('[data-sp-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.spPane !== 'guest')); });
@@ -29,6 +30,11 @@ if (box) { await page.mouse.move(box.x + 2, box.y + box.height / 2); await page.
 await page.waitForTimeout(400);
 out('afterDrag', {farm: (await rows())[5], reward: await reward()});
 await shot('dialog-drag', '#npc-dialog');
+const cbox = await page.locator('#npc-text .diff-row input[data-key="count"]').boundingBox();
+if (cbox) { await page.mouse.move(cbox.x + 2, cbox.y + cbox.height / 2); await page.mouse.down(); await page.mouse.move(cbox.x + cbox.width * 0.1, cbox.y + cbox.height / 2, {steps: 6}); await page.mouse.up(); }
+await page.waitForTimeout(600);
+out('afterDragCount', {count: (await rows())[0], reward: await reward()});
+await shot('dialog-count', '#npc-dialog');
 // 第六條輸入框輸入 5000
 await page.locator('#npc-text .bb-farm .bb-num').fill('5000'); await page.keyboard.press('Enter'); await page.waitForTimeout(400);
 out('afterType', {farm: (await rows())[5], reward: await reward()});
@@ -41,8 +47,10 @@ await page.waitForTimeout(15000);
 out('run', await ev(() => { const W = globalThis.bbG.run(); return W ? {state: W.state, time: Math.round(W.time), farm: W.difficulty?.farm, count: W.difficulty?.count, mobLoot: W.mobLoot} : 'no run'; }));
 await page.keyboard.down('ArrowLeft'); await page.waitForTimeout(2000); await page.keyboard.up('ArrowLeft');
 await page.waitForTimeout(20000);
+out('slots', await ev(() => { const W = globalThis.bbG.run(); return W ? {max: W.maxSkills, shown: document.querySelectorAll('#hud .skill-slot, #skills .skill-slot, .skill-slot').length} : 'no run'; }));
 out('run2', await ev(() => { const W = globalThis.bbG.run(); return W ? {state: W.state, time: Math.round(W.time), mobLoot: W.mobLoot, loot: (W.runLoot || []).length} : 'no run'; }));
 await shot('run');
 out('saved', await ev(() => JSON.parse(localStorage.getItem('ro-survivors.difficulty.v1') || 'null')));
 out('logs', logs.slice(0, 20));
-await browser.close();
+await browser.close().catch(() => {});
+process.exit(0);
