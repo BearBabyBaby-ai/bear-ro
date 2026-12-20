@@ -476,7 +476,7 @@ globalThis.bbPlazaNpcs = plaza => {
   if (!have.has("bb_auction")) plaza.addNpc("bb_auction", "npc_noble", "拍賣商人", "和拍賣商人交談", -560, 470, 1, () => auction());
   if (!have.has("bb_jobmaster")) plaza.addNpc("bb_jobmaster", "npc_bishop", "職業大師", "和職業大師交談", -83, 910, 0, () => jobMaster());
   if (!have.has("bb_wh")) plaza.addNpc("bb_wh", "npc_kafra", "倉庫", "和倉庫管理員交談", 45, 910, 0, () => warehouse());
-  if (!have.has("bb_gacha")) plaza.addNpc("bb_gacha", "npc_gacha", "轉蛋機", "轉轉蛋", 173, 910, 0, () => gacha());
+  if (!have.has("bb_gacha")) plaza.addNpc("bb_gacha", "npc_gacha", "轉蛋機", "轉轉蛋", 45, 1230, 0, () => gacha());
 };
 function curJobId(c) { return c.promotion ?? c.job; }
 function jobReq(c, j, rank) {
