@@ -1,0 +1,23 @@
+import {chromium} from 'playwright';
+const out = (k, v) => console.log('@@' + k + ' ' + (typeof v === 'string' ? v : JSON.stringify(v)));
+setTimeout(() => { console.log('@@hardtimeout'); process.exit(0); }, 600000);
+const browser = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']});
+const page = await browser.newPage({viewport: {width: 1366, height: 820}});
+const logs = []; page.on('pageerror', e => logs.push('pageerror ' + String(e.stack || e).slice(0, 500)));
+const ev = (f, a) => Promise.race([page.evaluate(f, a).catch(e => 'ERR ' + e.message), new Promise(r => setTimeout(() => r('TIMEOUT'), 60000))]);
+await page.goto('http://127.0.0.1:8080/', {waitUntil: 'load'});
+await page.waitForFunction(() => { const b = document.querySelector('#sp-play'); return b && !b.disabled; }, null, {timeout: 120000}).catch(() => out('warn', 'play not ready'));
+await ev(() => { document.documentElement.classList.add('ro-authenticated'); document.querySelectorAll('[data-sp-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.spPane !== 'guest')); });
+await page.waitForTimeout(500);
+await page.click('#sp-play').catch(() => {}); await page.waitForTimeout(3000);
+await page.click('#btn-create').catch(() => {}); await page.waitForTimeout(1500);
+await page.fill('#cc-name', 'bbb10').catch(() => {});
+await page.click('#cc-ok').catch(() => {}); await page.waitForTimeout(2500);
+await page.click('#btn-play').catch(() => {});
+for (let i = 0; i < 30; i++) { await page.waitForTimeout(3000); if (await ev(() => !!(globalThis.bbG && globalThis.bbG.plaza()))) break; }
+await page.waitForTimeout(3000);
+out('fill', await ev(() => { const g = globalThis.bbG, s = g.Pt(); for (let i = 0; i < 520; i++) s.inventory.push({...g.Lh(1101 + (i % 3) * 0, 0), itemId: 1202, quality: 0, affixes: [], tier: 1, ilvl: 10}); const leg = {...g.Lh(1202, 1), quality: 4, affixes: [], tier: 7, ilvl: 70, isNew: true, bbMark: 1}; s.inventory.push(leg); g.Yo(s); return {n: s.inventory.length, uid: leg.uid}; }));
+await page.waitForTimeout(9000);
+out('after', await ev(() => { const s = globalThis.bbG.Pt(); return {n: s.inventory.filter(i => !i.owner).length, legInBag: s.inventory.some(i => i.bbMark === 1), lastIsLeg: s.inventory.at(-1)?.bbMark === 1}; }));
+out('logs', logs.slice(0, 10));
+await browser.close().catch(() => {}); process.exit(0);
