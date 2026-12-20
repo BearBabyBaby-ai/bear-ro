@@ -238,7 +238,7 @@ function bindFilters(body, F, redraw) {
 const newF = () => ({q: "", cat: "all", slot: "all", qual: "all", tier: "all", aff: "all", affk: "all", sort: "asc", usable: false, affs: []});
 
 // ---------- 拍賣所 ----------
-const AUC_N = 360;
+const AUC_N = 360, AUC_MAX = 100000;
 const STAT = {STR: "力量", AGI: "敏捷", VIT: "體力", INT: "智力", DEX: "靈巧", LUK: "幸運"};
 function affKind(a) { let t = String(a).replace(/[★☆]/g, "").replace(/[+\-−]?\d+(\.\d+)?%?/g, "").replace(/\s+/g, " ").trim(); t = STAT[t.toUpperCase()] || t; return t.replace(/^[:：、,\s]+|[:：、,\s]+$/g, ""); }
 function kindsOf(entries) { const k = new Set(); entries.forEach(e => e.affs.forEach(a => { const x = affKind(a); if (x) k.add(x); })); const order = Object.values(STAT); return [...k].sort((a, b) => { const ia = order.indexOf(a), ib = order.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib) || a.localeCompare(b, "zh-Hant"); }); }
@@ -262,12 +262,10 @@ function genAuction() {
   for (let i = 0; i < AUC_N; i++) {
     const who = names[Math.floor(r() * names.length)];
     if (r() < 0.75) {
-      const id = gearIds[Math.floor(r() * gearIds.length)], qr = r(), quality = qr < .45 ? 0 : qr < .75 ? 1 : qr < .9 ? 2 : qr < .98 ? 3 : 4, tier = Math.floor(r() * 12);
+      const id = gearIds[Math.floor(r() * gearIds.length)], qr = r(), quality = qr < .45 ? 0 : qr < .75 ? 1 : qr < .9 ? 2 : qr < .98 ? 3 : 4, tier = 1 + Math.floor(r() * 5);
       const job = jobs[Math.floor(r() * jobs.length)];
-      let affixes = []; try { affixes = (g.Sh(quality, tier, id, job) || []).filter(a => a.stat !== "skill"); } catch {}
-      const want = 1 + Math.floor(r() * 3), seen = new Set();
-      for (let k = 0; k < 40 && seen.size < want; k++) { let ex = []; try { ex = g.Sh(4, tier, id, job) || []; } catch {} for (const a of ex) if (a.stat === "skill" && a.skill && !seen.has(a.skill) && seen.size < want) { seen.add(a.skill); affixes.push(a); } }
-      const item = {...g.Lh(id, g.ig(id, quality)), quality, affixes, tier, ilvl: Math.max(1, tier) * 10};
+      let affixes = []; try { affixes = g.Sh(quality, tier, id, job) || []; } catch {}
+      const item = {...g.Lh(id, g.ig(id, quality)), quality, affixes, tier, ilvl: tier * 10};
       let base = 100; try { base = g.Kd(item) || 100; } catch {}
       list.push({id: "a" + day + "-" + slot + "-" + i, ends: 0, kind: "gear", item, price: Math.round(base * (3 + r() * 9)), who});
     } else {
@@ -275,6 +273,7 @@ function genAuction() {
       list.push({id: "a" + day + "-" + slot + "-" + i, ends: 0, kind: "card", card, price: Math.round(base * (3 + r() * 9)), who});
     }
   }
+  if (list.length > AUC_MAX) list.splice(0, list.length - AUC_MAX);
   data.auc.slot = slot; data.auc.day = day; data.auc.list = list; saveAuc();
 }
 function aucEntry(l) {
@@ -829,3 +828,13 @@ function cardSynth(msg = "") {
 }
 globalThis.bbLaps = {cardSellAll, hideApply, lapFor, lapOpen, lapCleared, lapGate, lapChapter, cardSynth, synDo, synList};
 (() => { const st = document.createElement("style"); st.textContent = `#bb-laps{margin:6px 0 4px}#bb-laps{width:100%;box-sizing:border-box}#bb-laps .bb-lapbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#bb-laps .ro-btn{min-width:0;white-space:nowrap}#bb-laps .ro-btn.sel{background:#f3b878;color:#5a2d00;border-color:#d9822b}#bb-laps .ro-btn small{display:block;font-size:11px;color:#a24f0c}#bb-laps .bb-lapinfo{margin-top:4px;font-size:12px;color:#7a4520}`; document.head.appendChild(st); })();
+
+// ---------- 遠征裝備掉落：品階 T0～T11，每件 1～3 種技能詞綴 ----------
+globalThis.bbDropTier = () => Math.floor(Math.random() * 12);
+globalThis.bbAddSkills = (affixes, tier, id, job) => {
+  try {
+    const g = G(), out = (affixes || []).filter(a => a.stat !== "skill"), want = 1 + Math.floor(Math.random() * 3), seen = new Set();
+    for (let k = 0; k < 40 && seen.size < want; k++) { let ex = []; try { ex = g.Sh(4, tier, id, job) || []; } catch {} for (const a of ex) if (a.stat === "skill" && a.skill && !seen.has(a.skill) && seen.size < want) { seen.add(a.skill); out.push(a); } }
+    return seen.size ? out : affixes;
+  } catch { return affixes; }
+};
