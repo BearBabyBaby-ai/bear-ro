@@ -5,7 +5,8 @@ const browser = await chromium.launch({args: ['--use-gl=angle', '--use-angle=swi
 const page = await browser.newPage({viewport: {width: 1366, height: 820}});
 const logs = []; page.on('pageerror', e => logs.push('pageerror ' + String(e.stack || e).slice(0, 500)));
 const shot = async name => { const b = await page.screenshot({type: 'jpeg', quality: 60}); console.log('@@img ' + name + ' 0 ' + b.toString('base64')); };
-const ev = (f, a) => page.evaluate(f, a).catch(e => 'ERR ' + e.message);
+const ev = (f, a) => Promise.race([page.evaluate(f, a).catch(e => 'ERR ' + e.message), new Promise(r => setTimeout(() => r('TIMEOUT'), 20000))]);
+setTimeout(() => { console.log('@@hardtimeout'); process.exit(0); }, 900000);
 await page.goto('http://127.0.0.1:8080/', {waitUntil: 'load'});
 await page.waitForFunction(() => { const b = document.querySelector('#sp-play'); return b && !b.disabled; }, null, {timeout: 120000}).catch(() => out('warn', 'play not ready'));
 await ev(() => { document.documentElement.classList.add('ro-authenticated'); document.querySelectorAll('[data-sp-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.spPane !== 'guest')); });
@@ -38,8 +39,8 @@ await ev(() => document.querySelector('#bb-dlg [data-x]')?.click()); await page.
 out('reopen', await ev(() => ({panel: !!document.getElementById('charpanel')?.offsetParent, inv: !document.getElementById('cp-tab-inv')?.classList.contains('hidden')})));
 await ev(() => document.getElementById('cp-back')?.click()); await page.waitForTimeout(800);
 // 倉庫 NPC 對話
-out('npcTalk', await ev(() => { const n = (globalThis.bbG.plaza().npcs || []).find(x => x.id === 'bb_wh'); if (!n) return 'no npc'; const f = n.onTalk || n.talk || n.action || n.cb || n.l || Object.values(n).find(v => typeof v === 'function'); try { f && f(); } catch (e) { return 'ERR ' + e.message; } return document.querySelector('#bb-dlg .bb-head span')?.innerText || 'no dlg'; }));
-await ev(() => document.querySelector('#bb-dlg [data-x]')?.click()); await page.waitForTimeout(500);
+out('npcTalk', await ev(() => { const n = (globalThis.bbG.plaza().npcs || []).find(x => x.id === 'bb_wh'); if (!n) return 'no npc'; return Object.keys(n).join(','); return document.querySelector('#bb-dlg .bb-head span')?.innerText || 'no dlg'; }));
+await ev(() => globalThis.bbExtra.warehouse()); await page.waitForTimeout(1500); out('npcDlg', await ev(() => document.querySelector('#bb-dlg .bb-head span')?.innerText)); await ev(() => document.querySelector('#bb-dlg [data-x]')?.click()); await page.waitForTimeout(500);
 // 出戰後模擬切到背景
 await ev(() => { const g = globalThis.bbG; const id = Object.keys(g.pt).find(k => !g.pt[k].story && !g.pt[k].arena && !g.pt[k].season); g.openDiff(g.cur(), id); });
 await page.waitForTimeout(1500);
