@@ -139,14 +139,16 @@ function bagOverflow() {
   const s = stash(); const bag = s.inventory.filter(i => !i.owner);
   if (bag.length <= BAG_MAX) return;
   let over = bag.length - BAG_MAX; const move = [];
-  for (let i = s.inventory.length - 1; i >= 0 && over > 0; i--) {
-    const it = s.inventory[i]; if (it.owner || anyEquipped(it.uid) || it.safe) continue;
+  // 從最舊的開始放進倉庫，剛撿到的（新的）留在背包
+  for (const pass of [0, 1]) for (let i = 0; i < s.inventory.length && over > 0; i++) {
+    const it = s.inventory[i]; if (it.owner || anyEquipped(it.uid) || it.safe || move.includes(it)) continue;
+    if (pass === 0 && (it.isNew || (it.quality || 0) >= 4)) continue;
     move.push(it); over--;
   }
   const placed = whPut(move); if (!placed.length) return;
   const ids = new Set(placed.map(i => i.uid));
   s.inventory = s.inventory.filter(i => !ids.has(i.uid)); putStash(s); saveWh();
-  toast(`背包超過 ${BAG_MAX} 格，${placed.length} 件已自動放進倉庫`);
+  toast(`背包超過 ${BAG_MAX} 格，最舊的 ${placed.length} 件已自動放進倉庫`);
 }
 function whPut(items) {
   const placed = [];
