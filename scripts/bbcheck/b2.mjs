@@ -56,6 +56,13 @@ await ev(() => document.querySelector('#bb-dlg [data-pick]')?.click()); await pa
 await ev(() => document.querySelector('#bb-dlg [data-go]')?.click()); await page.waitForTimeout(400);
 out('leg', await ev(() => document.querySelector('#bb-dlg .bb-body')?.innerText.slice(0, 160)));
 await shot('leg');
-out('logs', logs.slice(0, 20));
+await ev(() => document.querySelector('#bb-dlg [data-x]')?.click());
+await ev(() => { const g = globalThis.bbG; const id = Object.keys(g.pt).find(k => !g.pt[k].story && !g.pt[k].arena && !g.pt[k].season); g.openDiff(g.cur(), id); });
+await page.waitForTimeout(1500);
+await ev(() => [...document.querySelectorAll('#npc-dialog button')].find(b => /前往野外|出發|Ir al campo/.test(b.innerText))?.click());
+await page.waitForTimeout(20000);
+out('run', await ev(() => { const W = globalThis.bbG.run(); return W ? {time: Math.round(W.time), state: W.state} : 'no run'; }));
+await shot('run');
+out('logs', logs.filter(l => !/preload|ServiceWorker|startup assets/.test(l)).slice(0, 20));
 await browser.close().catch(() => {});
 process.exit(0);
