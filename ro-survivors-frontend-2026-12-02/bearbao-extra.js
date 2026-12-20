@@ -473,3 +473,27 @@ mo.observe(document.body, {childList: true, subtree: true, attributes: true, att
 buttons();
 setInterval(() => { try { bagOverflow(); if (data.auc) settleMine(); } catch (e) { console.warn("熊寶背包", e); } }, 5000);
 globalThis.bbExtra = {jobMaster, promote, jobReq,cardFx, gsItem, gsCard, jobTree, warehouse, auction, bagOverflow, marks: () => marks(), data, allJobs, skillsOf};
+// 背景執行：分頁切走或視窗縮小時，瀏覽器會停掉畫面更新，改用背景計時讓遊戲照常進行。
+(() => {
+  let bgN = 0;
+  const tick = () => {
+    if (!document.hidden) return;
+    const app = G()?.app?.(); const tk = app?.ticker;
+    if (!tk) return;
+    try { tk.update(performance.now()); bgN++; } catch (e) { console.warn("熊寶背景", e); }
+  };
+  let w = null;
+  try {
+    const src = "let t=0;onmessage=e=>{clearInterval(t);if(e.data)t=setInterval(()=>postMessage(1),40)}";
+    w = new Worker(URL.createObjectURL(new Blob([src], {type: "text/javascript"})));
+    w.onmessage = tick;
+  } catch { w = null; }
+  let iv = 0;
+  const sync = () => {
+    if (w) w.postMessage(document.hidden ? 1 : 0);
+    else { clearInterval(iv); iv = document.hidden ? setInterval(tick, 40) : 0; }
+  };
+  document.addEventListener("visibilitychange", sync);
+  sync();
+  globalThis.bbBg = {count: () => bgN, tick};
+})();
