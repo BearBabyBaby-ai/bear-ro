@@ -410,9 +410,13 @@ function jobTree(pick) {
 // 第六條 刷關等級：Lv 1～10000，拖曳或輸入；底下「一般怪裝備」跟著變
 function farmGear() {
   const o = globalThis.bbDiffO, D = globalThis.bbDr; if (!o || !D) return;
-  const out = document.querySelector('#npc-text [data-out="mobgear"]');
-  if (out) out.textContent = "×" + (Math.round(D(o) * 2 * (o.farm || 1) * 100) / 100).toLocaleString("zh-TW", {maximumFractionDigits: 2});
+  const f2 = x => x.toLocaleString("zh-TW", {maximumFractionDigits: 2});
+  const set = (k, t) => { const el = document.querySelector(`#npc-text [data-out="${k}"]`); if (el && el.textContent !== t) el.textContent = t; };
+  set("drop", "×" + f2(Math.round(D(o) * 100) / 100));
+  set("mobgear", "×" + f2(Math.round(D(o) * 2 * (o.farm || 1) * 100) / 100));
+  if (globalThis.bbLegRate) set("legend", (Math.round(globalThis.bbLegRate(o) * 1000) / 10).toLocaleString("zh-TW", {maximumFractionDigits: 1}) + "%");
 }
+setInterval(() => { try { if (document.querySelector('#npc-text [data-out="mobgear"]')) farmGear(); } catch {} }, 250);
 function farmRow() {
   const r = document.querySelector("#npc-text .diff-row input[data-farm]");
   if (!r || r.dataset.bbNum) return; r.dataset.bbNum = "1";
