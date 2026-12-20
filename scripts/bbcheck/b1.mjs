@@ -23,6 +23,7 @@ out('npcs', await ev(() => (globalThis.bbG.plaza().npcs || []).filter(n => /libr
 // 走到圖書館員附近拍照
 await ev(() => { const p = globalThis.bbG.plaza(), l = (p.npcs || []).find(n => n.id === 'librarian'); const pl = p.player; if (l && pl) { const x = l.x ?? l.sprite?.x, y = l.y ?? l.sprite?.y; if (x != null) { pl.x = x + 60; pl.y = y + 90; } } });
 await page.waitForTimeout(2500); await shot('plaza-librarian');
+await ev(() => { const g = globalThis.bbG, st = g.Pt(); for (let i = 0; i < 3; i++) { const it = JSON.parse(JSON.stringify(st.inventory[0])); it.uid = 'bbtest' + i; delete it.owner; st.inventory.push(it); } g.Yo(st); });
 // 背包分頁的倉庫按鈕
 await ev(() => document.getElementById('lobby-char')?.click()); await page.waitForTimeout(1200);
 await ev(() => document.querySelector('#charpanel [data-tab="inv"]')?.click()); await page.waitForTimeout(1500);
@@ -37,7 +38,7 @@ await shot('warehouse');
 await ev(() => document.querySelector('#bb-dlg [data-out]')?.click()); await page.waitForTimeout(800);
 out('takeOut', await ev(() => globalThis.bbG.Pt().inventory.length));
 await ev(() => document.querySelector('#bb-dlg [data-x]')?.click()); await page.waitForTimeout(2000);
-out('reopen', await ev(() => ({panel: !!document.getElementById('charpanel')?.offsetParent, inv: !document.getElementById('cp-tab-inv')?.classList.contains('hidden')})));
+out('reopen', await ev(() => ({panel: (() => { const p = document.getElementById('charpanel'); return !!p && getComputedStyle(p).display !== 'none' && !p.classList.contains('hidden'); })(), inv: !document.getElementById('cp-tab-inv')?.classList.contains('hidden')})));
 await ev(() => document.getElementById('cp-back')?.click()); await page.waitForTimeout(800);
 // 倉庫 NPC 對話
 out('npcTalk', await ev(() => { const n = (globalThis.bbG.plaza().npcs || []).find(x => x.id === 'bb_wh'); if (!n) return 'no npc'; return Object.keys(n).join(','); return document.querySelector('#bb-dlg .bb-head span')?.innerText || 'no dlg'; }));
