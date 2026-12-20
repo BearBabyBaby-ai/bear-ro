@@ -399,8 +399,30 @@ function jobTree(pick) {
 }
 
 // ---------- 難度六條：拖曳之外加輸入框 ----------
+// 第六條 刷關等級：Lv 1～10000，拖曳或輸入；底下「一般怪裝備」跟著變
+function farmGear() {
+  const o = globalThis.bbDiffO, D = globalThis.bbDr; if (!o || !D) return;
+  const out = document.querySelector('#npc-text [data-out="mobgear"]');
+  if (out) out.textContent = "×" + (Math.round(D(o) * 2 * (o.farm || 1) * 100) / 100).toLocaleString("zh-TW", {maximumFractionDigits: 2});
+}
+function farmRow() {
+  const r = document.querySelector("#npc-text .diff-row input[data-farm]");
+  if (!r || r.dataset.bbNum) return; r.dataset.bbNum = "1";
+  const o = globalThis.bbDiffO, b = r.parentNode.querySelector('b[data-out="farm"]');
+  const n = document.createElement("input"); n.type = "number"; n.className = "bb-num"; n.min = 1; n.max = 10000; n.step = 1;
+  const set = v => { v = Math.min(10000, Math.max(1, Math.round(Number(v) || 1))); if (o) o.farm = v; r.value = v; n.value = v; if (b) b.textContent = "Lv " + v; farmGear(); };
+  set(r.value);
+  r.addEventListener("input", () => set(r.value)); r.addEventListener("change", () => set(r.value));
+  n.addEventListener("change", () => set(n.value));
+  n.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter") { set(n.value); n.blur(); } }, true);
+  for (const ev of ["keyup", "keypress", "click", "mousedown", "pointerdown"]) n.addEventListener(ev, e => e.stopPropagation(), true);
+  (b || r).after(n);
+  const box = document.querySelector("#npc-text .diff");
+  if (box && !box.dataset.bbFarm) { box.dataset.bbFarm = "1"; for (const ev of ["input", "change", "click"]) box.addEventListener(ev, () => setTimeout(farmGear, 0)); }
+}
 function diffNums() {
-  document.querySelectorAll(".diff-row input[type=range]").forEach(r => {
+  farmRow();
+  document.querySelectorAll(".diff-row input[type=range]:not([data-farm])").forEach(r => {
     if (r.dataset.bbNum) return; r.dataset.bbNum = "1";
     const n = document.createElement("input"); n.type = "number"; n.className = "bb-num"; n.min = Math.round(r.min * 100); n.max = Math.round(r.max * 100); n.step = 5;
     const sync = () => { n.value = Math.round(r.value * 100); }; sync(); r.addEventListener("input", sync); r.addEventListener("change", sync);
