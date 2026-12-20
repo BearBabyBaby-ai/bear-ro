@@ -65,6 +65,7 @@ css.textContent = `
 #bb-feed .bb-fd{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:8px;margin:2px 0}
 #bb-feed .bb-fd img{width:24px;height:24px;object-fit:contain}
 #bb-feed .bb-fd span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bb-feed .bb-fd span.bb-tag{flex:none}
 #bb-feed .bb-fd i{font-style:normal;color:#8a6a4a;font-size:12px}
 #bb-feed .bb-fd.mvp{background:#ffe3e3;border:1px solid #e03131}
 #bb-feed .bb-fd.boss{background:#ece5ff;border:1px solid #7048e8}
@@ -475,7 +476,7 @@ globalThis.bbPlazaNpcs = plaza => {
   if (!have.has("bb_auction")) plaza.addNpc("bb_auction", "npc_noble", "拍賣商人", "和拍賣商人交談", -560, 470, 1, () => auction());
   if (!have.has("bb_jobmaster")) plaza.addNpc("bb_jobmaster", "npc_bishop", "職業大師", "和職業大師交談", -83, 910, 0, () => jobMaster());
   if (!have.has("bb_wh")) plaza.addNpc("bb_wh", "npc_kafra", "倉庫", "和倉庫管理員交談", 45, 910, 0, () => warehouse());
-  if (!have.has("bb_gacha")) plaza.addNpc("bb_gacha", "npc_gacha", "轉蛋機", "轉轉蛋", 173, 910, 0, () => gacha());
+  if (!have.has("bb_gacha")) plaza.addNpc("bb_gacha", "npc_gacha", "轉蛋機", "轉轉蛋", 45, 1230, 0, () => gacha());
 };
 function curJobId(c) { return c.promotion ?? c.job; }
 function jobReq(c, j, rank) {
