@@ -255,24 +255,27 @@ function sortEntries(list, F) {
 function today() { const d = new Date(Date.now() + 8 * 3600e3); return d.toISOString().slice(0, 10); }
 function rng(seed) { let h = 2166136261; for (const ch of seed) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
 function genAuction() {
-  const g = G(), day = today(); if (data.auc.day === day && data.auc.list.length) return;
-  const r = rng("bearbao-auc-" + day), gearIds = Object.values(g.Ae).filter(d => !d.starter).map(d => d.id), cardIds = Object.keys(g.Zt).map(Number);
+  const g = G(), slot = Math.floor((Date.now() + 8 * 3600e3) / (3 * 3600e3)), day = today() + "-" + (slot % 8); if (data.auc.slot === slot && data.auc.list.length) return;
+  const r = rng("bearbao-auc-" + slot), gearIds = Object.values(g.Ae).filter(d => !d.starter).map(d => d.id), cardIds = Object.keys(g.Zt).map(Number);
   const jobs = ["swordsman", "mage", "archer", "acolyte", "thief", "merchant"], names = ["阿光", "小美", "波利獵人", "金苔蘚", "米勒", "凱特", "露娜", "雷歐", "小熊", "阿呆", "風之子", "夜貓"];
-  const list = (data.auc.list || []).filter(l => !l.bought && endOf(l) > Date.now());
+  const list = (data.auc.list || []).filter(l => !l.bought);
   for (let i = 0; i < AUC_N; i++) {
     const who = names[Math.floor(r() * names.length)];
     if (r() < 0.75) {
-      const id = gearIds[Math.floor(r() * gearIds.length)], qr = r(), quality = qr < .45 ? 0 : qr < .75 ? 1 : qr < .9 ? 2 : qr < .98 ? 3 : 4, tier = 1 + Math.floor(r() * 5);
-      let affixes = []; try { affixes = g.Sh(quality, tier, id, jobs[Math.floor(r() * jobs.length)]) || []; } catch {}
-      const item = {...g.Lh(id, g.ig(id, quality)), quality, affixes, tier, ilvl: tier * 10};
+      const id = gearIds[Math.floor(r() * gearIds.length)], qr = r(), quality = qr < .45 ? 0 : qr < .75 ? 1 : qr < .9 ? 2 : qr < .98 ? 3 : 4, tier = Math.floor(r() * 12);
+      const job = jobs[Math.floor(r() * jobs.length)];
+      let affixes = []; try { affixes = (g.Sh(quality, tier, id, job) || []).filter(a => a.stat !== "skill"); } catch {}
+      const want = 1 + Math.floor(r() * 3), seen = new Set();
+      for (let k = 0; k < 40 && seen.size < want; k++) { let ex = []; try { ex = g.Sh(4, tier, id, job) || []; } catch {} for (const a of ex) if (a.stat === "skill" && a.skill && !seen.has(a.skill) && seen.size < want) { seen.add(a.skill); affixes.push(a); } }
+      const item = {...g.Lh(id, g.ig(id, quality)), quality, affixes, tier, ilvl: Math.max(1, tier) * 10};
       let base = 100; try { base = g.Kd(item) || 100; } catch {}
-      list.push({id: "a" + day + i, kind: "gear", item, price: Math.round(base * (3 + r() * 9)), who});
+      list.push({id: "a" + day + "-" + slot + "-" + i, ends: 0, kind: "gear", item, price: Math.round(base * (3 + r() * 9)), who});
     } else {
       const card = cardIds[Math.floor(r() * cardIds.length)]; let base = 200; try { base = g.Vd(card) || 200; } catch {}
-      list.push({id: "a" + day + i, kind: "card", card, price: Math.round(base * (3 + r() * 9)), who});
+      list.push({id: "a" + day + "-" + slot + "-" + i, ends: 0, kind: "card", card, price: Math.round(base * (3 + r() * 9)), who});
     }
   }
-  data.auc.day = day; data.auc.list = list; saveAuc();
+  data.auc.slot = slot; data.auc.day = day; data.auc.list = list; saveAuc();
 }
 function aucEntry(l) {
   if (l.kind === "card") { const n = G().jt(l.card); return {...l, name: n, affs: [], extra: cardFx(l.card), icon: G().menuCard(l.card)}; }
@@ -291,7 +294,7 @@ async function auction() {
   const draw = (keepFocus) => {
     const s = stash();
     let entries;
-    if (aucTab === "browse") entries = data.auc.list.filter(l => !l.bought && endOf(l) > Date.now()).map(aucEntry);
+    if (aucTab === "browse") entries = data.auc.list.filter(l => !l.bought).map(aucEntry);
     else if (aucTab === "sell") entries = s.inventory.filter(i => !i.owner && !anyEquipped(i.uid)).map(it => { let base = 100; try { base = G().Kd(it) || 100; } catch {} return {id: it.uid, kind: "gear", item: it, price: base * 5, name: itemName(it), affs: affList(it), icon: G().Ee(it.itemId)}; })
       .concat(Object.entries(s.cards || {}).filter(([, n]) => n > 0).map(([id, n]) => { let base = 200; try { base = G().Vd(+id) || 200; } catch {} return {id: "c" + id, kind: "card", card: +id, qty: n, price: base * 5, name: G().jt(+id), affs: [], icon: G().menuCard(+id)}; }));
     else entries = data.auc.mine.map(m => m.kind === "card" ? {...m, name: G().jt(m.card), affs: [], icon: G().menuCard(m.card)} : {...m, name: itemName(m.item), affs: affList(m.item), icon: G().Ee(m.item.itemId)});
@@ -311,7 +314,7 @@ async function auction() {
       if (aucTab === "browse") act = `<button class="bb-btn p" data-buy="${e.id}"${(s.kafra || 0) < e.price ? " disabled" : ""}>買</button>`;
       else if (aucTab === "sell") act = `<input type="number" min="1" value="${Math.round(e.price)}" data-price="${e.id}" style="width:96px"><button class="bb-btn p" data-sell="${e.id}">上架</button>`;
       else act = e.sold ? `<b style="color:#2f9e44">已售出</b>` : `<button class="bb-btn" data-cancel="${e.id}">下架</button>`;
-      return `<div class="bb-it"><img src="${e.icon}" alt="" data-tip="${tipKey}"><div class="nm" data-tip="${tipKey}"><b style="color:${color}">${esc(e.name)}</b><span class="bb-gsb">GS ${fmt(gs)}</span>${tagOf(e.kind === "gear" ? e.item.itemId : 0, e.kind === "card" ? e.card : 0)}${fx}<small>${sub}${aucTab === "browse" ? " · 賣家 " + esc(e.who) + " · " + leftText(endOf(e)) : aucTab === "mine" && !e.sold ? " · " + leftText(endOf(e)) : ""}</small></div><div class="pr">${aucTab === "sell" ? "" : fmt(e.price) + " 點<br>"}${act}</div></div>`;
+      return `<div class="bb-it"><img src="${e.icon}" alt="" data-tip="${tipKey}"><div class="nm" data-tip="${tipKey}"><b style="color:${color}">${esc(e.name)}</b><span class="bb-gsb">GS ${fmt(gs)}</span>${tagOf(e.kind === "gear" ? e.item.itemId : 0, e.kind === "card" ? e.card : 0)}${fx}<small>${sub}${aucTab === "browse" ? " · 賣家 " + esc(e.who) : aucTab === "mine" && !e.sold ? " · " + leftText(endOf(e)) : ""}</small></div><div class="pr">${aucTab === "sell" ? "" : fmt(e.price) + " 點<br>"}${act}</div></div>`;
     };
     const pager = pages > 1 ? `<div class="bb-row"><button class="bb-btn" data-pg="-1"${aucPage ? "" : " disabled"}>上一頁</button><span class="bb-note">第 ${aucPage + 1} / ${pages} 頁</span><button class="bb-btn" data-pg="1"${aucPage < pages - 1 ? "" : " disabled"}>下一頁</button></div>` : "";
     body.innerHTML = `<div class="bb-kafra">卡普拉點數 <b>${fmt(s.kafra)}</b></div><div class="bb-row">${tabs}</div>${filterBar(aucF)}
@@ -609,9 +612,10 @@ function gacha(msg = "") {
   const body = dlg("轉蛋機", "");
   const row = i => { const q = i.quality || 0; return `<div class="bb-it"><img src="${g.Ee(i.itemId)}" alt=""><div class="nm"><b style="color:${QC[q]}">${esc(g.ea(i))}</b><span class="bb-gsb">GS ${fmt(gsItem(i))}</span><small>${QN[q]} · Tier ${i.tier || 1}</small></div></div>`; };
   body.innerHTML = `<div class="bb-row"><span class="bb-note">每轉 1 次花 ${fmt(GACHA_COST)} 卡普拉點數，抽到的裝備直接放進背包。</span><span class="bb-note" style="margin-left:auto">卡普拉點數 <b>${fmt(st.kafra)}</b></span></div>
-    <div style="text-align:center;margin:14px 0"><button class="bb-btn p" data-spin style="font-size:17px;padding:10px 34px"${(st.kafra || 0) < GACHA_COST ? " disabled" : ""}>轉 1 次<br><small>${fmt(GACHA_COST)} 點</small></button></div>
+    <div style="text-align:center;margin:14px 0"><button class="bb-btn p" data-spin style="font-size:17px;padding:10px 34px"${(st.kafra || 0) < GACHA_COST ? " disabled" : ""}>轉 1 次<br><small>${fmt(GACHA_COST)} 點</small></button> <button class="bb-btn p" data-spin100 style="font-size:17px;padding:10px 34px"${(st.kafra || 0) < GACHA_COST ? " disabled" : ""}>轉 100 次<br><small>${fmt(GACHA_COST * 100)} 點</small></button></div>
     ${msg ? `<div class="bb-note" style="color:#a24f0c;font-weight:700;text-align:center">${esc(msg)}</div>` : ""}
     <div class="bb-list">${gachaLog.map(row).join("")}</div>`;
+  body.querySelector("[data-spin100]").onclick = () => { const got = []; for (let k = 0; k < 100; k++) { const it = gachaSpin(); if (!it) break; got.push(it); } if (!got.length) return gacha("卡普拉點數不夠"); gachaLog = got.slice().reverse().concat(gachaLog).slice(0, 100); const cnt = QN.map((n, q) => [n, got.filter(i => (i.quality || 0) === q).length]).filter(x => x[1]).map(x => x[0] + " " + x[1]).join("、"); gacha(`轉了 ${got.length} 次：${cnt}${got.length < 100 ? "（點數用完）" : ""}`); };
   body.querySelector("[data-spin]").onclick = () => { const it = gachaSpin(); if (!it) return gacha("卡普拉點數不夠"); gachaLog.unshift(it); gachaLog = gachaLog.slice(0, 20); gacha(`抽到：${g.ea(it)}（${QN[it.quality]}）`); };
 }
 
