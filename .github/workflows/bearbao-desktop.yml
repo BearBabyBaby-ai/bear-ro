@@ -2,7 +2,7 @@ name: 熊寶 Windows 單機版
 on:
   push:
     branches: [main]
-    paths: ['desktop/**', '.github/workflows/bearbao-desktop.yml']
+    paths: ['desktop/**', 'scripts/bearbao-desktop.mjs', '.github/workflows/bearbao-desktop.yml']
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,12 +19,7 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-node@v6
         with: {node-version: '24'}
-      - run: cd desktop && npm install --no-audit --no-fund
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2t64 >/dev/null
-      - run: cd desktop && BEARRO_SHOT="$GITHUB_WORKSPACE/desktop-shot.jpg" xvfb-run -a -s "-screen 0 1366x820x24" npx electron . --no-sandbox
-      - name: 截圖印在紀錄裡
-        if: always()
-        run: f=desktop-shot.jpg; [ -f "$f" ] && echo "@@img desktop 0 $(base64 -w0 $f)" || echo "@@desktop 沒有截圖"
+      - run: node scripts/bearbao-desktop.mjs test
   build:
     needs: test
     runs-on: windows-latest
@@ -34,18 +29,5 @@ jobs:
         with: {persist-credentials: false}
       - uses: actions/setup-node@v6
         with: {node-version: '24'}
-      - name: 打包安裝檔
-        shell: bash
-        run: |
-          cd desktop
-          npm install --no-audit --no-fund
-          npm version --no-git-tag-version "1.1.${{ github.run_number }}"
-          npx electron-builder --win nsis --publish never
-          ls -la dist
-      - name: 放到 GitHub 下載頁
-        if: github.ref == 'refs/heads/main'
-        shell: bash
+      - run: node scripts/bearbao-desktop.mjs build
         env: {GH_TOKEN: '${{ github.token }}'}
-        run: |
-          f=$(ls desktop/dist/*.exe | head -1)
-          gh release create "desktop-v1.1.${{ github.run_number }}" "$f" -R "${{ github.repository }}" --title "熊寶倖存者 Windows 單機版 1.1.${{ github.run_number }}" --notes "與網頁版相同：開啟就是熊寶RO網頁版最新版本，同一套帳號與存檔。" --latest
