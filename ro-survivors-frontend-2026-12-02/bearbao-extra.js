@@ -584,6 +584,7 @@ function smithBtn() {
   const row = document.querySelector("#smith .btn-row"); if (!row || row.querySelector("#bb-upgrade")) return;
   const b = document.createElement("button"); b.className = "ro-btn"; b.id = "bb-upgrade"; b.textContent = "升星 / 洗鍊"; b.onclick = upgrade;
   const sp = row.querySelector(".spacer"); sp ? sp.before(b) : row.appendChild(b);
+  if (!row.querySelector("#bb-cardsell")) { const c = document.createElement("button"); c.className = "ro-btn"; c.id = "bb-cardsell"; c.textContent = "批次販售卡片"; c.onclick = () => cardSellAll(); b.after(c); }
 }
 
 // ---------- 轉蛋機：每次 10,000 卡普拉點數 ----------
@@ -629,6 +630,51 @@ function optSell() {
     row.querySelectorAll("[data-bbsell]").forEach(b => b.onclick = () => { sellSet(b.dataset.bbsell === "" ? null : +b.dataset.bbsell); draw(); });
   };
   draw(); host.after(row);
+}
+
+// ---------- 設定 > 遊戲：遠征掉落物顯示開關 ----------
+const HIDE_KEY = "bb-drop-hide";
+const HIDE_OPTS = [["zeny", "金幣"], ["chest", "寶箱"], ["q0", "白"], ["q1", "綠"], ["q2", "藍"], ["q3", "紫"], ["q4", "傳說"]];
+function hideGet() { try { return JSON.parse(localStorage.getItem(HIDE_KEY) || "{}") || {}; } catch { return {}; } }
+let hideCache = hideGet();
+function hideApply() { hideCache = hideGet(); const any = Object.values(hideCache).some(Boolean); globalThis.bbDropHide = any ? p => { if (p.kind === "zeny") return !!hideCache.zeny; if (p.kind === "chest") return !!hideCache.chest; if (p.kind === "loot" || (p.kind === "drop" && !p.value)) return !!hideCache["q" + Math.max(0, Math.min(4, p.quality || 0))]; return false; } : (p => false); }
+hideApply();
+function optHide() {
+  const sell = document.getElementById("bb-opt-sell"); if (!sell || sell.parentNode.querySelector("#bb-opt-hide")) return;
+  const row = document.createElement("div"); row.className = "opt-row"; row.id = "bb-opt-hide";
+  const draw = () => {
+    const H = hideGet();
+    row.innerHTML = `<span><b>遠征掉落物顯示</b><small>關掉的種類在遠征地上不顯示，照樣撿得到</small></span><div class="seg opt-seg">${HIDE_OPTS.map(([k, n]) => `<button class="ro-btn small${H[k] ? "" : " active"}" data-bbhide="${k}">${n}</button>`).join("")}</div>`;
+    row.querySelectorAll("[data-bbhide]").forEach(b => b.onclick = () => { const H2 = hideGet(); H2[b.dataset.bbhide] = !H2[b.dataset.bbhide]; localStorage.setItem(HIDE_KEY, JSON.stringify(H2)); hideApply(); draw(); });
+  };
+  draw(); sell.after(row);
+}
+setInterval(() => { try { optHide(); } catch {} }, 500);
+
+// ---------- 鐵匠：批次販售卡片 ----------
+function cardSellAll(msg = "") {
+  const g = G(); if (!g) return;
+  const st = stash(), pick = cardSellAll.pick || (cardSellAll.pick = new Map());
+  const list = Object.entries(st.cards || {}).map(([id, n]) => ({id: +id, n})).filter(x => x.n > 0 && g.Zt[x.id]).sort((a, b) => a.id % 1e6 - b.id % 1e6 || a.id - b.id);
+  for (const [id, k] of [...pick]) { const have = st.cards[id] || 0; if (!have) pick.delete(id); else if (k > have) pick.set(id, have); }
+  const price = id => { try { return g.Vd(id) || 0; } catch { return 0; } };
+  const total = [...pick].reduce((t, [id, k]) => t + price(id) * k, 0), cnt = [...pick.values()].reduce((a, b) => a + b, 0);
+  const body = dlg("鐵匠：批次販售卡片", "");
+  body.innerHTML = `<div class="bb-row"><span class="bb-note">勾選要賣的卡片和張數，賣得的卡普拉點數直接入帳。鑲在裝備上的卡不會列出。</span><span class="bb-note" style="margin-left:auto">卡普拉點數 <b>${fmt(st.kafra)}</b></span></div>
+    <div class="bb-row"><button class="bb-btn" data-all>全部選取</button><button class="bb-btn" data-none>全部取消</button><span class="bb-note" style="margin-left:auto">已選 <b>${fmt(cnt)}</b> 張，共 <b>${fmt(total)}</b> 點</span><button class="bb-btn p" data-sell${cnt ? "" : " disabled"}>賣出</button></div>
+    ${msg ? `<div class="bb-note" style="color:#a24f0c;font-weight:700;text-align:center">${esc(msg)}</div>` : ""}
+    <div class="bb-list">${list.map(x => { const r = markOf(0, x.id), k = pick.get(x.id) || 0; return `<div class="bb-it"><input type="checkbox" data-ck="${x.id}"${k ? " checked" : ""}><img src="${g.menuCard(x.id)}" alt=""><div class="nm"><b>${esc(g.jt(x.id))}</b>${r ? `<span class="bb-tag ${MARK[r]}">${MARK_ZH[r]}卡</span>` : ""}<small>有 ${fmt(x.n)} 張 · 每張 ${fmt(price(x.id))} 點</small></div><input type="number" class="bb-num" min="0" max="${x.n}" value="${k}" data-k="${x.id}" style="width:64px"></div>`; }).join("") || '<div class="bb-note">沒有可以賣的卡片。</div>'}</div>`;
+  const redraw = () => cardSellAll();
+  body.querySelector("[data-all]").onclick = () => { list.forEach(x => pick.set(x.id, x.n)); redraw(); };
+  body.querySelector("[data-none]").onclick = () => { pick.clear(); redraw(); };
+  body.querySelectorAll("[data-ck]").forEach(c => c.onchange = () => { const id = +c.dataset.ck, x = list.find(y => y.id === id); c.checked ? pick.set(id, x.n) : pick.delete(id); redraw(); });
+  body.querySelectorAll("[data-k]").forEach(c => c.onchange = () => { const id = +c.dataset.k, x = list.find(y => y.id === id), v = Math.max(0, Math.min(x.n, Math.floor(+c.value || 0))); v ? pick.set(id, v) : pick.delete(id); redraw(); });
+  body.querySelector("[data-sell]").onclick = () => {
+    const s2 = stash(); let got = 0, n = 0;
+    for (const [id, k] of pick) { const have = s2.cards[id] || 0, q = Math.min(have, k); if (!q) continue; s2.cards[id] = have - q; if (s2.cards[id] <= 0) delete s2.cards[id]; got += price(id) * q; n += q; }
+    s2.kafra = (s2.kafra || 0) + got; putStash(s2); pick.clear();
+    cardSellAll(`賣出 ${fmt(n)} 張卡片，得到 ${fmt(got)} 卡普拉點數`);
+  };
 }
 
 // ---------- 背包、礦石商人：拿掉技能篩選，改用搜尋（名稱、詞綴、技能都搜得到） ----------
@@ -777,5 +823,5 @@ function cardSynth(msg = "") {
     <div class="bb-list">${rows.join("") || '<div class="bb-note">卡冊裡沒有可以合成的卡。</div>'}</div>`;
   body.querySelectorAll("[data-syn]").forEach(b => b.onclick = () => cardSynth(synDo(+b.dataset.syn)));
 }
-globalThis.bbLaps = {lapFor, lapOpen, lapCleared, lapGate, lapChapter, cardSynth, synDo, synList};
+globalThis.bbLaps = {cardSellAll, hideApply, lapFor, lapOpen, lapCleared, lapGate, lapChapter, cardSynth, synDo, synList};
 (() => { const st = document.createElement("style"); st.textContent = `#bb-laps{margin:6px 0 4px}#bb-laps{width:100%;box-sizing:border-box}#bb-laps .bb-lapbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#bb-laps .ro-btn{min-width:0;white-space:nowrap}#bb-laps .ro-btn.sel{background:#f3b878;color:#5a2d00;border-color:#d9822b}#bb-laps .ro-btn small{display:block;font-size:11px;color:#a24f0c}#bb-laps .bb-lapinfo{margin-top:4px;font-size:12px;color:#7a4520}`; document.head.appendChild(st); })();
