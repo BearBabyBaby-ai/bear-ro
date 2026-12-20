@@ -16,7 +16,7 @@ if (cmd === 'test') {
   const n = process.env.GITHUB_RUN_NUMBER || '0';
   run('npm install --no-audit --no-fund', {cwd: desk});
   run(`npm version --no-git-tag-version 1.1.${n}`, {cwd: desk});
-  run('npx electron-builder --win nsis --publish never', {cwd: desk});
+  { const env = {...process.env}; delete env.GH_TOKEN; delete env.GITHUB_TOKEN; run('npx electron-builder --win nsis --publish never', {cwd: desk, env}); }
   if (process.env.GITHUB_REF_NAME !== 'main') { console.log('不是 main，不放下載頁'); process.exit(0); }
   const f = readdirSync(join(desk, 'dist')).find(x => x.endsWith('.exe'));
   run(`gh release create "desktop-v1.1.${n}" "dist/${f}" -R "${process.env.GITHUB_REPOSITORY}" --title "熊寶倖存者 Windows 單機版 1.1.${n}" --notes "與網頁版相同：開啟就是熊寶RO網頁版最新版本，同一套帳號與存檔。" --latest`, {cwd: desk});
