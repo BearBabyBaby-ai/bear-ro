@@ -18,6 +18,7 @@ await page.click('#cc-ok').catch(e => out('warn', 'ok ' + e.message)); await pag
 await page.click('#btn-play').catch(e => out('warn', 'start ' + e.message));
 for (let i = 0; i < 30; i++) { await page.waitForTimeout(3000); if (await ev(() => !!(globalThis.bbG && globalThis.bbG.plaza()))) break; }
 await page.waitForTimeout(4000);
+out('selfName', await ev(() => { const l = document.querySelector('.lobby-name.self'); return l ? {text: l.textContent, guest: l.classList.contains('guest'), after: getComputedStyle(l, '::after').content} : 'none'; }));
 out('npcs', await ev(() => (globalThis.bbG.plaza().npcs || []).filter(n => /librarian|bb_jobmaster|bb_wh|bb_auction/.test(n.id)).map(n => ({id: n.id, x: Math.round(n.x ?? n.sprite?.x ?? n.c?.x ?? 0), y: Math.round(n.y ?? n.sprite?.y ?? n.c?.y ?? 0), keys: Object.keys(n).slice(0, 12)}))));
 // 走到圖書館員附近拍照
 await ev(() => { const p = globalThis.bbG.plaza(), l = (p.npcs || []).find(n => n.id === 'librarian'); const pl = p.player; if (l && pl) { const x = l.x ?? l.sprite?.x, y = l.y ?? l.sprite?.y; if (x != null) { pl.x = x + 60; pl.y = y + 90; } } });
