@@ -34,9 +34,12 @@ await ev(() => document.querySelector('#bb-dlg [data-x]')?.click());
 // 周目列：打開遠征
 await ev(() => globalThis.bbOpenExp(globalThis.bbG.cur().id)); await page.waitForTimeout(1500);
 out('laps0', await ev(() => document.getElementById('bb-laps')?.innerText));
+out('mvpcls', await ev(() => [globalThis.bbCardLv.cls(4147), globalThis.bbCardLv.cls(4121), globalThis.bbG.jt(4147 + 10e6)]));
 await shot('exp1');
 // 假裝第一章打完一周目，再看
-await ev(() => { const g = globalThis.bbG, c = g.cur(); c.bbLaps = {0: 1}; c.stagesCleared = g.We.map(s => s.id); globalThis.bbHl = () => 99999; });
+out('keys', await ev(() => Object.keys(localStorage)));
+await ev(() => { const g = globalThis.bbG, id = g.cur().id; for (const k of Object.keys(localStorage)) { if (!/characters/.test(k)) continue; try { const a = JSON.parse(localStorage.getItem(k)); if (!Array.isArray(a)) continue; for (const c of a) if (c.id === id) { c.bbLaps = {0: 1}; c.stagesCleared = g.We.map(s => s.id); } localStorage.setItem(k, JSON.stringify(a)); } catch {} } globalThis.bbHl = () => 99999; });
+out('cur', await ev(() => ({laps: globalThis.bbG.cur().bbLaps, open: globalThis.bbLaps.lapOpen(globalThis.bbG.cur(), 0)})));
 await page.waitForTimeout(800);
 out('laps1', await ev(() => document.getElementById('bb-laps')?.innerText));
 await ev(() => document.querySelector('#bb-laps [data-lap="2"]')?.click()); await page.waitForTimeout(600);

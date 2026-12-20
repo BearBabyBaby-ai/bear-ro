@@ -736,7 +736,7 @@ function lapRow() {
   const ch = lapChapter(stage.id);
   let row = document.getElementById("bb-laps");
   if (ch < 0 || stage.season) { if (row) row.remove(); return; }
-  if (!row) { row = document.createElement("div"); row.id = "bb-laps"; pager.after(row); }
+  if (!row) { row = document.createElement("div"); row.id = "bb-laps"; const host = pager.parentElement && pager.parentElement !== win ? pager.parentElement : pager; host.after(row); }
   const open = lapOpen(c, ch), gs = lapGs(c), cur = lapFor(c, stage), S = lapSel(c), want = Math.min(S[ch] || 1, open);
   const k = globalThis.bbLapK(cur);
   const btns = LAP_N.map((n, i) => { const L = i + 1, lock = L > open, low = !lock && gs < lapGate(stage, L); return `<button type="button" class="ro-btn${L === want ? " sel" : ""}" data-lap="${L}"${lock ? " disabled" : ""} title="${lock ? `先打倒第 ${ch + 1} 章最後一關的 MVP（${LAP_N[i - 1] || ""}）` : `需要 GS ${fmt(lapGate(stage, L))}`}">${n}${lock ? " 🔒" : low ? `<small>GS ${fmt(lapGate(stage, L))}</small>` : ""}</button>`; }).join("");
@@ -775,4 +775,4 @@ function cardSynth(msg = "") {
   body.querySelectorAll("[data-syn]").forEach(b => b.onclick = () => cardSynth(synDo(+b.dataset.syn)));
 }
 globalThis.bbLaps = {lapFor, lapOpen, lapCleared, lapGate, lapChapter, cardSynth, synDo, synList};
-(() => { const st = document.createElement("style"); st.textContent = `#bb-laps{margin:6px 0 4px}#bb-laps .bb-lapbtns{display:flex;flex-wrap:wrap;gap:6px}#bb-laps .ro-btn{min-width:84px}#bb-laps .ro-btn.sel{background:#f3b878;color:#5a2d00;border-color:#d9822b}#bb-laps .ro-btn small{display:block;font-size:11px;color:#a24f0c}#bb-laps .bb-lapinfo{margin-top:4px;font-size:12px;color:#7a4520}`; document.head.appendChild(st); })();
+(() => { const st = document.createElement("style"); st.textContent = `#bb-laps{margin:6px 0 4px}#bb-laps{width:100%;box-sizing:border-box}#bb-laps .bb-lapbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#bb-laps .ro-btn{min-width:0;white-space:nowrap}#bb-laps .ro-btn.sel{background:#f3b878;color:#5a2d00;border-color:#d9822b}#bb-laps .ro-btn small{display:block;font-size:11px;color:#a24f0c}#bb-laps .bb-lapinfo{margin-top:4px;font-size:12px;color:#7a4520}`; document.head.appendChild(st); })();
