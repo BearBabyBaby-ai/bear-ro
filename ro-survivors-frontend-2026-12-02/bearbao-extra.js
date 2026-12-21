@@ -2,7 +2,8 @@
 // 全部在玩家自己的瀏覽器裡計算，不連任何外部伺服器
 import { glastAdvancement } from "./standalone-glast-heim-story.js";
 import { advancedSkillsFor } from "./standalone-advanced-skills.js";
-import { BB_ENCHANT, BB_STONES, BB_CARDS, BB_STONE_DROP, setOf, setCount, setText, stageSets } from "./bearbao-chapters.js";
+import { BB_ENCHANT, BB_STONES, BB_STONE_DROP, setOf, setCount, setText, stageSets } from "./bearbao-chapters.js";
+import { BB_CARDS } from "./bearbao-cards.js";
 
 const G = () => globalThis.bbG;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
@@ -844,9 +845,9 @@ function cardSynth(msg = "") {
   const rows = synList().sort((a, b) => CL.base(a.id) - CL.base(b.id) || a.id - b.id).map(x => {
     const cls = CL.cls(CL.base(x.id)), need = SYN_NEED[cls], L = CL.lv(x.id) + 1, fee = SYN_FEE[L - 1], to = CL.base(x.id) + L * 1e6, m = CL.MK[cls][L - 1], m0 = L > 1 ? CL.MK[cls][L - 2] : 1;
     const ok = x.n >= need && (st.kafra || 0) >= fee;
-    return `<div class="bb-it"><img src="${g.menuCard(x.id)}" alt=""><div class="nm"><b>${esc(g.jt(x.id))}</b><small>有 ${fmt(x.n)} 張 · ${need} 張合成 1 張「${esc(g.jt(to))}」· 效果 ×${m0} → ×${m} · ${fmt(fee)} 點</small></div><button class="bb-btn p" data-syn="${x.id}"${ok ? "" : " disabled"}>合成</button></div>`;
+    return `<div class="bb-it"><img src="${g.menuCard(x.id)}" alt=""><div class="nm"><b>${esc(g.jt(x.id))}</b><small>有 ${fmt(x.n)} 張 · ${need} 張合成 1 張「${esc(g.jt(to))}」· ${CL.bear(x.id) ? `Lv${L} → Lv${L + 1}` : `效果 ×${m0} → ×${m}`} · ${fmt(fee)} 點</small></div><button class="bb-btn p" data-syn="${x.id}"${ok ? "" : " disabled"}>合成</button></div>`;
   });
-  body.innerHTML = `<div class="bb-row"><span class="bb-note">同一種、同一階的卡：一般卡 6 張、小王卡 5 張、MVP 卡 3 張合成 1 張高一階的卡。一般卡與小王卡最高改⁵+3，MVP 卡最高改⁵+5。鑲在裝備上的卡不算。</span><span class="bb-note" style="margin-left:auto">卡普拉點數 <b>${fmt(st.kafra)}</b></span></div>
+  body.innerHTML = `<div class="bb-row"><span class="bb-note">同一種、同一階的卡：一般卡 6 張、小王卡 5 張、MVP 卡 3 張合成 1 張高一階的卡。一般卡與小王卡最高改⁵+3，MVP 卡最高改⁵+5；熊寶系列卡最高改⁴（Lv5），熊寶卡沒有等級、不用合成。鑲在裝備上的卡不算。</span><span class="bb-note" style="margin-left:auto">卡普拉點數 <b>${fmt(st.kafra)}</b></span></div>
     ${msg ? `<div class="bb-note" style="color:#a24f0c;font-weight:700;text-align:center">${esc(msg)}</div>` : ""}
     <div class="bb-list">${rows.join("") || '<div class="bb-note">卡冊裡沒有可以合成的卡。</div>'}</div>`;
   body.querySelectorAll("[data-syn]").forEach(b => b.onclick = () => cardSynth(synDo(+b.dataset.syn)));

@@ -182,18 +182,7 @@ export function chGearTable(table) {
 export const CH_BOSS_STAGE = Object.fromEntries(LIST.flatMap(s => [...s.pool, ...s.bosses].map(id => [id, s.id])));
 export const stageSets = stageId => { const s = LIST.find(x => x.id === stageId); if (!s) return []; const ids = new Set([...s.pool, ...s.bosses].flatMap(m => (CH_GEAR[m] ?? []).map(r => r.id))); return CH_SETS.filter(t => t.pieces.some(p => p.some(id => ids.has(id)))).map(t => ({...t, here: t.pieces.map(p => p.some(id => ids.has(id)))})); };
 
-// ---------- 熊寶卡、咖啡貓卡、咖啡杯、魔法石 ----------
-export const BB_BEAR = 990001, BB_CAT = 990002, BB_CARDS = [BB_BEAR, BB_CAT];
+// ---------- 咖啡杯、魔法石（卡片在 bearbao-cards.js） ----------
 export const BB_COFFEE = 990101, BB_STONE = 990102, BB_STONES = [BB_COFFEE, BB_STONE];
 export const BB_ENCHANT = {[BB_COFFEE]: {key: "coffee", name: "咖啡杯", rate: 10, desc: "附魔用：成功率 10%，成功後每秒恢復 100 HP。每個部位限成功一次，可與魔法石並存。"}, [BB_STONE]: {key: "skill", name: "魔法石", rate: 15, desc: "附魔用：成功率 15%，成功時隨機獲得 1 個職業技能。每個部位限成功一次，可與咖啡杯並存。"}};
 export const BB_STONE_DROP = .05;
-// 全身同一種卡只算一張（不疊加），階級不同時取最高的一張
-const once = (key, value, text) => ({apply: (s, n) => { s.ext[key] = Math.max(s.ext[key] ?? 0, value * n); }, text: n => text(value * n)});
-const bearBonus = () => once("bbPickup", 300, v => `自動撿取範圍 ${Math.round(v)} 內的物品`);
-const catBonus = uses => once("bbCatRevive", uses, () => `受到致命傷害時直接攔截並恢復至滿血，每場遠征 ${uses} 次`);
-export function registerBearCards(define, cards) {
-  define(BB_BEAR, null, "any", [bearBonus()]); define(BB_CAT, null, "any", [catBonus(1)]);
-  cards[BB_BEAR].uniquePerCharacter = cards[BB_CAT].uniquePerCharacter = true;
-}
-// 改卡每升 1 級，咖啡貓卡多 1 次（不是乘倍率）
-export function levelCatCards(cards) { for (let L = 1; cards[BB_CAT + L * 1e6]; L++) cards[BB_CAT + L * 1e6].bonuses = [catBonus(1 + L)]; }
