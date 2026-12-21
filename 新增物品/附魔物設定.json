@@ -1,0 +1,57 @@
+{
+  "equipmentSlots": "all",
+  "slotIds": [
+    "head_top",
+    "head_mid",
+    "head_low",
+    "armor",
+    "weapon",
+    "shield",
+    "garment",
+    "shoes",
+    "acc1",
+    "acc2"
+  ],
+  "rules": {
+    "maxSuccessesPerSlotPerItem": 1,
+    "allowDifferentEnchantmentsOnSameSlot": true,
+    "description": "全部裝備部位適用，左、右飾品分開計算。同一部位的咖啡杯與魔法石各可成功附魔一次，兩種效果可並存。失敗不計入成功次數。"
+  },
+  "items": [
+    {
+      "id": "coffee_cup",
+      "name": "咖啡杯",
+      "type": "enchantment",
+      "icon": "咖啡杯.png",
+      "art": "原圖/咖啡杯.png",
+      "successChancePercent": 10,
+      "description": "附魔成功率 10%。成功後每秒恢復 100 HP。每個部位限成功一次，可與魔法石並存。所有遠征皆有 5% 機率掉落。",
+      "effect": {
+        "type": "hpRegeneration",
+        "hpPerSecond": 100
+      },
+      "drop": {
+        "scope": "allExpeditions",
+        "chancePercent": 5
+      }
+    },
+    {
+      "id": "magic_stone",
+      "name": "魔法石",
+      "type": "enchantment",
+      "icon": "魔法石.png",
+      "art": "原圖/魔法石.png",
+      "successChancePercent": 15,
+      "description": "附魔成功率 15%。成功時隨機獲得 1 個職業技能。每個部位限成功一次，可與咖啡杯並存。所有遠征皆有 5% 機率掉落。",
+      "effect": {
+        "type": "grantRandomJobSkill",
+        "skillCount": 1,
+        "rollOn": "enchantmentSuccess"
+      },
+      "drop": {
+        "scope": "allExpeditions",
+        "chancePercent": 5
+      }
+    }
+  ]
+}
