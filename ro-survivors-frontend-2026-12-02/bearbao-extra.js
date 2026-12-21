@@ -2,6 +2,7 @@
 // 全部在玩家自己的瀏覽器裡計算，不連任何外部伺服器
 import { glastAdvancement } from "./standalone-glast-heim-story.js";
 import { advancedSkillsFor } from "./standalone-advanced-skills.js";
+import { BB_ENCHANT, BB_STONES, BB_CARDS, BB_STONE_DROP, setOf, setCount, setText, stageSets } from "./bearbao-chapters.js";
 
 const G = () => globalThis.bbG;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"})[c]);
@@ -206,7 +207,7 @@ function filterBar(F) {
   <div class="bb-row">${chips(CATS, "cat")}</div>
   ${F.cat === "gear" || F.cat === "all" ? `<div class="bb-row">${chips(SLOTS, "slot")}</div><div class="bb-row">${chips(q, "qual")}</div>` : ""}
   <div class="bb-row">
-    <select data-sel="tier"><option value="all">全部 Tier</option>${[1, 2, 3, 4, 5].map(t => `<option value="${t}"${F.tier == t ? " selected" : ""}>Tier ${t}</option>`).join("")}</select>
+    <select data-sel="tier"><option value="all">全部 Tier</option>${Array.from({length: 201}, (_, t) => t).map(t => `<option value="${t}"${String(F.tier) === String(t) ? " selected" : ""}>Tier ${t}</option>`).join("")}</select>
     <select data-sel="aff"><option value="all">全部詞綴</option>${(F.affs || []).map(a => `<option value="${esc(a)}"${F.aff === a ? " selected" : ""}>${esc(a)}</option>`).join("")}</select>
     <select data-sel="affk"><option value="all">全部詞綴種類</option><optgroup label="一般詞綴有">${(F.kinds || []).map(a => `<option value="${esc(a)}"${F.affk === a ? " selected" : ""}>${esc(a)}</option>`).join("")}</optgroup><optgroup label="其他"><option value="無詞綴"${F.affk === "無詞綴" ? " selected" : ""}>沒有詞綴</option></optgroup></select>
     <select data-sel="sort">${[["asc", "價格低→高"], ["desc", "價格高→低"], ["gs", "戰力高→低"], ["up", "比身上強最多"], ["new", "最新上架"], ["end", "快結束"]].map(([v, n]) => `<option value="${v}"${F.sort === v ? " selected" : ""}>${n}</option>`).join("")}</select>
@@ -222,7 +223,7 @@ function matches(F, e) {
     const d = G().Ae[e.item.itemId] || {};
     if (F.slot !== "all" && slotGroup(d.slot) !== F.slot) return false;
     if (F.qual !== "all" && String(e.item.quality || 0) !== F.qual) return false;
-    if (F.tier !== "all" && String(e.item.tier || 1) !== String(F.tier)) return false;
+    if (F.tier !== "all" && String(e.item.tier ?? 1) !== String(F.tier)) return false;
     if (F.affk === "無詞綴" && (e.item.affixes || []).length) return false;
     if (F.affk !== "all" && F.affk !== "無詞綴" && !e.affs.some(a => affKind(a) === F.affk)) return false;
     if (F.aff !== "all" && !e.affs.includes(F.aff)) return false;
@@ -258,7 +259,7 @@ function today() { const d = new Date(Date.now() + 8 * 3600e3); return d.toISOSt
 function rng(seed) { let h = 2166136261; for (const ch of seed) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
 function genAuction() {
   const g = G(), slot = Math.floor((Date.now() + 8 * 3600e3) / (3 * 3600e3)), day = today() + "-" + (slot % 8); if (data.auc.slot === slot && data.auc.list.length) return;
-  const r = rng("bearbao-auc-" + slot), gearIds = Object.values(g.Ae).filter(d => !d.starter).map(d => d.id), cardIds = Object.keys(g.Zt).map(Number);
+  const r = rng("bearbao-auc-" + slot), gearIds = Object.values(g.Ae).filter(d => !d.starter).map(d => d.id), cardIds = Object.keys(g.Zt).map(Number).filter(id => !BB_CARDS.includes(id % 1e6));
   const jobs = ["swordsman", "mage", "archer", "acolyte", "thief", "merchant"], names = ["阿光", "小美", "波利獵人", "金苔蘚", "米勒", "凱特", "露娜", "雷歐", "小熊", "阿呆", "風之子", "夜貓"];
   const list = (data.auc.list || []).filter(l => !l.bought);
   for (let i = 0; i < AUC_N; i++) {
@@ -308,7 +309,7 @@ async function auction() {
     const row = e => {
       const q = e.kind === "gear" ? e.item.quality || 0 : 0, color = e.kind === "gear" ? QC[q] : "#7a4520";
       const gs = e.kind === "gear" ? gsItem(e.item) : gsCard(e.card);
-    const sub = e.kind === "gear" ? `${QN[q]} · Tier ${e.item.tier || 1}${e.affs.length ? " · " + esc(e.affs.slice(0, 2).join("、")) : ""}` : `卡片${e.qty ? " × " + e.qty : ""}`;
+    const sub = e.kind === "gear" ? `${QN[q]} · Tier ${e.item.tier ?? 1}${e.affs.length ? " · " + esc(e.affs.slice(0, 2).join("、")) : ""}` : `卡片${e.qty ? " × " + e.qty : ""}`;
     const fx = e.kind === "card" ? `<span class="fx">${esc(cardFx(e.card))}</span>` : "";
       const tipKey = e.kind === "card" ? "c" + e.card : "i" + e.id;
       let act = "";
@@ -364,7 +365,7 @@ async function warehouse() {
     const allAffs = new Set(); pe.concat(be).forEach(e => e.affs.forEach(a => allAffs.add(a))); whF.affs = [...allAffs].sort(); whF.kinds = kindsOf(pe.concat(be));
     const ps = sortEntries(pe.filter(e => matches(whF, e)), whF), bs = sortEntries(be.filter(e => matches(whF, e)), whF);
     const opts = Array.from({length: WH_PAGES}, (_, i) => i + 1).map(p => `<option value="${p}"${p === whPage ? " selected" : ""}>第 ${p} 頁（${(data.wh.pages[p] || []).length} / ${WH_PAGE}）</option>`).join("");
-    const row = (e, act) => { const q = e.item.quality || 0; return `<div class="bb-it"><img src="${e.icon}" alt="" data-tip="${e.id}"><div class="nm" data-tip="${e.id}"><b style="color:${QC[q]}">${esc(e.name)}</b><span class="bb-gsb">GS ${fmt(gsItem(e.item))}</span>${tagOf(e.item.itemId, 0)}<small>${QN[q]} · Tier ${e.item.tier || 1}${e.affs.length ? " · " + esc(e.affs.slice(0, 2).join("、")) : ""}</small></div><div class="pr">${act}</div></div>`; };
+    const row = (e, act) => { const q = e.item.quality || 0; return `<div class="bb-it"><img src="${e.icon}" alt="" data-tip="${e.id}"><div class="nm" data-tip="${e.id}"><b style="color:${QC[q]}">${esc(e.name)}</b><span class="bb-gsb">GS ${fmt(gsItem(e.item))}</span>${tagOf(e.item.itemId, 0)}<small>${QN[q]} · Tier ${e.item.tier ?? 1}${e.affs.length ? " · " + esc(e.affs.slice(0, 2).join("、")) : ""}</small></div><div class="pr">${act}</div></div>`; };
     body.innerHTML = `<div class="bb-row"><select data-page>${opts}</select><span class="bb-note">倉庫共 ${fmt(total)} / ${fmt(WH_PAGES * WH_PAGE)} 格　背包 ${fmt(bag.length)} / ${BAG_MAX} 格</span>
       <button class="bb-btn" data-all-out>這頁全部拿出來</button><button class="bb-btn" data-all-in>符合的全部放進這頁</button></div>${filterBar({...whF, cat: whF.cat})}
       <h4 style="margin:10px 0 4px">倉庫第 ${whPage} 頁（符合 ${ps.length} / ${pe.length}）</h4><div class="bb-list">${ps.map(e => row(e, `<button class="bb-btn p" data-out="${e.id}">拿出</button>`)).join("") || '<div class="bb-note">這頁沒有符合的東西。</div>'}</div>
@@ -510,16 +511,11 @@ function jobMaster() {
     for (const j of next) { const req = jobReq(c, j, nr), ok = req.every(r => r.ok);
       html += `<div class="bb-it" style="display:block"><b>${esc(jobName(j, gender))}</b>　${TIER[nr]}<ul style="margin:4px 0 6px 18px;padding:0">${req.map(r => `<li style="color:${r.ok ? "#2f9e44" : "#d9480f"}">${r.ok ? "✔" : "✘"} ${r.text}</li>`).join("")}</ul><button class="bb-btn p" data-promo="${j.id}"${ok ? "" : " disabled"}>轉職成 ${esc(jobName(j, gender))}</button></div>`; }
   } else html += `<p class="bb-note">${rank >= 4 ? "你已經是四轉職業了，繼續精進吧！" : rank < 2 ? "先完成二轉，再回來找我。" : "這個職業沒有下一轉。"}</p>`;
-  html += `<p class="bb-note" style="margin-top:10px">換專精會退回這個職業天賦樹的所有點數，再到天賦頁重新選一條專精，費用照遊戲原本的規則（卡普拉點數）。</p>
-<div class="bb-row" style="justify-content:flex-end;margin-top:8px"><button class="bb-btn" data-tree>看職業樹</button><button class="bb-btn" data-spec>換專精</button></div>`;
+  html += `<p class="bb-note" style="margin-top:10px">二轉以上三種專精全部開放，到天賦頁直接加點，不用選擇。</p>
+<div class="bb-row" style="justify-content:flex-end;margin-top:8px"><button class="bb-btn" data-tree>看職業樹</button></div>`;
   const body = dlg("職業大師", html);
   body.querySelectorAll("[data-promo]").forEach(b => b.onclick = () => { const j = next.find(x => x.id === b.dataset.promo); if (!j) return; if (b.dataset.sure) return promote(c.id, j, nr); b.dataset.sure = "1"; b.textContent = `確定轉職成 ${jobName(j, gender)}？再按一次`; });
   body.querySelector("[data-tree]").onclick = () => jobTree();
-  body.querySelector("[data-spec]").onclick = () => {
-    close(); document.getElementById("lobby-char")?.click();
-    setTimeout(() => { document.querySelector('#charpanel [data-tab="talents"]')?.click();
-      setTimeout(() => { const b = document.getElementById("cp-spec-reset"); if (!b || b.disabled || b.offsetParent === null) toast("還沒有選專精，到天賦頁按「專精於…」就能選"); else b.click(); }, 300); }, 300);
-  };
 }
 let busy = false;
 const mo = new MutationObserver(() => { if (busy) return; busy = true; setTimeout(() => { busy = false; try { buttons(); diffNums(); bagCount(); smithBtn(); optSell(); invSearch(); } catch (e) { console.warn("熊寶功能", e); } }, 250); });
@@ -534,16 +530,16 @@ const REROLL_COST = 3000, LEG_COST = 10000;
 let upTab = "star", upSel = null, upMsg = "";
 function gearOf(it) { const d = G().Ae[it.itemId]; return d && d.slot && !d.starter && !it.owner; }
 function charJob() { const c = curChar(); return c ? (c.promotion ?? c.job) : "novice"; }
-function newAffixes(it) { const g = G(); const tier = it.tier || g.En(it) || 1; return g.Sh(it.quality || 0, tier, it.itemId, charJob()); }
+function newAffixes(it) { const g = G(); const tier = it.tier ?? g.En(it) ?? 1; return g.Sh(it.quality || 0, tier, it.itemId, charJob()); }
 function upgrade() {
   const g = G(); if (!g) return;
-  const body = dlg("升星 / 洗鍊", "");
+  const body = dlg("升星 / 洗鍊 / 附魔", "");
   const draw = () => {
     const st = stash(), list = st.inventory.filter(gearOf).filter(it => upTab !== "leg" || (it.quality || 0) >= 4).filter(it => upTab !== "aff" || (it.affixes || []).length);
     if (upSel && !list.some(i => i.uid === upSel)) upSel = null;
     const it = list.find(i => i.uid === upSel);
-    const tabs = [["star", "升星"], ["leg", "洗鍊（傳說）"], ["aff", "洗鍊詞條"]].map(([k, t]) => `<button class="bb-btn${upTab === k ? " on" : ""}" data-tab="${k}">${t}</button>`).join("");
-    const row = i => { const q = i.quality || 0; return `<div class="bb-it${i.uid === upSel ? " sel" : ""}" data-pick="${i.uid}" style="cursor:pointer${i.uid === upSel ? ";background:#fff1dd" : ""}"><img src="${g.Ee(i.itemId)}" alt=""><div class="nm"><b style="color:${QC[Math.min(4, q)]}">${esc(g.ea(i))}</b><span class="bb-gsb">GS ${fmt(gsItem(i))}</span><small>${QN[Math.min(4, q)]} · Tier ${i.tier || 1}${i.star ? " · ★" + i.star : ""}</small></div></div>`; };
+    const tabs = [["star", "升星"], ["leg", "洗鍊（傳說）"], ["aff", "洗鍊詞條"], ["ench", "附魔"]].map(([k, t]) => `<button class="bb-btn${upTab === k ? " on" : ""}" data-tab="${k}">${t}</button>`).join("");
+    const row = i => { const q = i.quality || 0; return `<div class="bb-it${i.uid === upSel ? " sel" : ""}" data-pick="${i.uid}" style="cursor:pointer${i.uid === upSel ? ";background:#fff1dd" : ""}"><img src="${g.Ee(i.itemId)}" alt=""><div class="nm"><b style="color:${QC[Math.min(4, q)]}">${esc(g.ea(i))}</b><span class="bb-gsb">GS ${fmt(gsItem(i))}</span><small>${QN[Math.min(4, q)]} · Tier ${i.tier ?? 1}${i.star ? " · ★" + i.star : ""}</small></div></div>`; };
     let detail = '<div class="bb-note">從左邊選一件裝備。</div>';
     if (it) {
       const s = it.star || 0;
@@ -554,6 +550,8 @@ function upgrade() {
       } else if (upTab === "leg") {
         info = `重新抽這件傳說裝備的全部詞條（含傳說效果）　花費 ${fmt(LEG_COST)} 卡普拉點數`;
         btn = `<button class="bb-btn p" data-go>洗鍊</button>`;
+      } else if (upTab === "ench") {
+        info = "咖啡杯與魔法石各可成功一次，兩種效果可以並存；失敗只消耗附魔物，不算次數。"; btn = enchantHtml(it, st);
       } else {
         info = `重新抽一般詞條，傳說的技能效果保留　花費 ${fmt(REROLL_COST)} 卡普拉點數`;
         btn = `<button class="bb-btn p" data-go>洗鍊詞條</button>`;
@@ -564,6 +562,7 @@ function upgrade() {
       <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><div class="bb-list" style="flex:1;min-width:300px;max-height:60vh;overflow:auto">${list.map(row).join("") || '<div class="bb-note">沒有可以處理的裝備。</div>'}</div><div style="flex:1;min-width:300px">${detail}</div></div>`;
     body.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { upTab = b.dataset.tab; upMsg = ""; draw(); });
     body.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => { upSel = b.dataset.pick; upMsg = ""; draw(); });
+    body.querySelectorAll("[data-ench]").forEach(b => b.onclick = () => { upMsg = enchantDo(it.uid, +b.dataset.ench); draw(); });
     const go = body.querySelector("[data-go]");
     if (go && it) go.onclick = () => {
       const st2 = stash(), x = st2.inventory.find(i => i.uid === it.uid); if (!x) return;
@@ -586,7 +585,7 @@ function upgrade() {
 }
 function smithBtn() {
   const row = document.querySelector("#smith .btn-row"); if (!row || row.querySelector("#bb-upgrade")) return;
-  const b = document.createElement("button"); b.className = "ro-btn"; b.id = "bb-upgrade"; b.textContent = "升星 / 洗鍊"; b.onclick = upgrade;
+  const b = document.createElement("button"); b.className = "ro-btn"; b.id = "bb-upgrade"; b.textContent = "升星 / 洗鍊 / 附魔"; b.onclick = upgrade;
   const sp = row.querySelector(".spacer"); sp ? sp.before(b) : row.appendChild(b);
   if (!row.querySelector("#bb-cardsell")) { const c = document.createElement("button"); c.className = "ro-btn"; c.id = "bb-cardsell"; c.textContent = "批次販售卡片"; c.onclick = () => cardSellAll(); b.after(c); }
 }
@@ -611,7 +610,7 @@ function gacha(msg = "") {
   const g = G(); if (!g) return;
   const st = stash();
   const body = dlg("轉蛋機", "");
-  const row = i => { const q = i.quality || 0; return `<div class="bb-it"><img src="${g.Ee(i.itemId)}" alt=""><div class="nm"><b style="color:${QC[q]}">${esc(g.ea(i))}</b><span class="bb-gsb">GS ${fmt(gsItem(i))}</span><small>${QN[q]} · Tier ${i.tier || 1}</small></div></div>`; };
+  const row = i => { const q = i.quality || 0; return `<div class="bb-it"><img src="${g.Ee(i.itemId)}" alt=""><div class="nm"><b style="color:${QC[q]}">${esc(g.ea(i))}</b><span class="bb-gsb">GS ${fmt(gsItem(i))}</span><small>${QN[q]} · Tier ${i.tier ?? 1}</small></div></div>`; };
   body.innerHTML = `<div class="bb-row"><span class="bb-note">每轉 1 次花 ${fmt(GACHA_COST)} 卡普拉點數，抽到的裝備直接放進背包。</span><span class="bb-note" style="margin-left:auto">卡普拉點數 <b>${fmt(st.kafra)}</b></span></div>
     <div style="text-align:center;margin:14px 0"><button class="bb-btn p" data-spin style="font-size:17px;padding:10px 34px"${(st.kafra || 0) < GACHA_COST ? " disabled" : ""}>轉 1 次<br><small>${fmt(GACHA_COST)} 點</small></button> <button class="bb-btn p" data-spin100 style="font-size:17px;padding:10px 34px"${(st.kafra || 0) < GACHA_COST ? " disabled" : ""}>轉 100 次<br><small>${fmt(GACHA_COST * 100)} 點</small></button></div>
     ${msg ? `<div class="bb-note" style="color:#a24f0c;font-weight:700;text-align:center">${esc(msg)}</div>` : ""}
@@ -637,7 +636,7 @@ function optSell() {
   draw(); host.after(row);
 }
 
-// ---------- 自動賣出：品階 T0～T10；傳說裝備一律不賣 ----------
+// ---------- 自動賣出：品階 T0～T200；傳說裝備一律不賣 ----------
 const SELL_TIER_KEY = "bb-sell-tier";
 function sellTierGet() { try { const v = localStorage.getItem(SELL_TIER_KEY); return v == null || v === "" ? null : +v; } catch { return null; } }
 globalThis.bbWantSell = (game, quality, tier) => {
@@ -652,9 +651,10 @@ function optSellTier() {
   const row = document.createElement("div"); row.className = "opt-row"; row.id = "bb-opt-selltier";
   const draw = () => {
     const cur = sellTierGet();
-    const opts = [[null, "關閉"], ...Array.from({length: 11}, (_, t) => [t, "T" + t + (t ? "以下" : "")])];
-    row.innerHTML = `<span><b>自動賣出（品階）</b><small>出戰撿到這個品階以下的裝備自動賣出；和上面的品質一起設定時，兩個都符合才賣；傳說裝備不賣</small></span><div class="seg opt-seg">${opts.map(([t, n]) => `<button class="ro-btn small${cur === t ? " active" : ""}" data-bbselltier="${t ?? ""}">${n}</button>`).join("")}</div>`;
-    row.querySelectorAll("[data-bbselltier]").forEach(b => b.onclick = () => { const v = b.dataset.bbselltier; try { v === "" ? localStorage.removeItem(SELL_TIER_KEY) : localStorage.setItem(SELL_TIER_KEY, v); } catch {} draw(); });
+    row.innerHTML = `<span><b>自動賣出（品階）</b><small>出戰撿到這個品階以下的裝備自動賣出（T0～T200）；和上面的品質一起設定時，兩個都符合才賣；傳說裝備不賣</small></span><div class="seg opt-seg"><button class="ro-btn small${cur == null ? " active" : ""}" data-bbselloff>關閉</button><label>T <input type="number" min="0" max="200" step="1" placeholder="輸入" value="${cur ?? ""}"> 以下</label></div>`;
+    const save = v => { try { v == null ? localStorage.removeItem(SELL_TIER_KEY) : localStorage.setItem(SELL_TIER_KEY, String(v)); } catch {} draw(); };
+    row.querySelector("[data-bbselloff]").onclick = () => save(null);
+    const box = row.querySelector("input"); box.onkeydown = e => e.stopPropagation(); box.onchange = () => save(box.value === "" ? null : Math.max(0, Math.min(200, Math.round(+box.value) || 0)));
   };
   draw(); sell.after(row);
 }
@@ -817,7 +817,7 @@ function lapRow() {
   const open = lapOpen(c, ch), gs = lapGs(c), cur = lapFor(c, stage), S = lapSel(c), want = Math.min(S[ch] || 1, open);
   const k = globalThis.bbLapK(cur);
   const btns = LAP_N.map((n, i) => { const L = i + 1, lock = L > open, low = !lock && gs < lapGate(stage, L); return `<button type="button" class="ro-btn${L === want ? " sel" : ""}" data-lap="${L}"${lock ? " disabled" : ""} title="${lock ? `先打倒第 ${ch + 1} 章最後一關的 MVP（${LAP_N[i - 1] || ""}）` : `需要 GS ${fmt(lapGate(stage, L))}`}">${n}${lock ? "" : low ? `<small>GS ${fmt(lapGate(stage, L))}</small>` : ""}</button>`; }).join("");
-  const info = `<div class="bb-lapinfo">${LAP_N[cur - 1]}${cur > 1 ? `：怪物血量 ×${k.hp}、傷害 ×${k.dmg}、經驗 ×${k.exp}、裝備掉落 ×${k.loot}、卡片掉落為「${globalThis.bbCardLv?.SFX[Math.min(5, cur - 1) - 1] || ""}」、裝備 Tier +${cur - 1}（最高 T4）` : "：原本的關卡"}${want > cur ? `　（GS ${fmt(gs)}，未達 ${LAP_N[want - 1]} 的 GS ${fmt(lapGate(stage, want))}，用 ${LAP_N[cur - 1]} 出發）` : ""}</div>`;
+  const info = `<div class="bb-lapinfo">${LAP_N[cur - 1]}${cur > 1 ? `：怪物血量 ×${k.hp}、傷害 ×${k.dmg}、經驗 ×${k.exp}、裝備掉落 ×${k.loot}、卡片掉落為「${globalThis.bbCardLv?.SFX[Math.min(5, cur - 1) - 1] || ""}」` : "：原本的關卡"}${want > cur ? `　（GS ${fmt(gs)}，未達 ${LAP_N[want - 1]} 的 GS ${fmt(lapGate(stage, want))}，用 ${LAP_N[cur - 1]} 出發）` : ""}</div>`;
   const html = `<div class="bb-lapbtns">${btns}</div>${info}`;
   if (row.dataset.h !== html) { row.dataset.h = html; row.innerHTML = html; row.querySelectorAll("[data-lap]").forEach(b => b.onclick = () => { const s = lapSel(c); s[ch] = +b.dataset.lap; localStorage.setItem(lapSelKey(c), JSON.stringify(s)); lapRow(); }); }
 }
@@ -854,15 +854,68 @@ function cardSynth(msg = "") {
 globalThis.bbLaps = {cardSellAll, hideApply, lapFor, lapOpen, lapCleared, lapGate, lapChapter, cardSynth, synDo, synList};
 (() => { const st = document.createElement("style"); st.textContent = `#bb-laps{margin:6px 0 4px}#bb-laps{width:100%;box-sizing:border-box}#bb-laps .bb-lapbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#bb-laps .ro-btn{min-width:0;white-space:nowrap}#bb-laps .ro-btn.sel{background:#f3b878;color:#5a2d00;border-color:#d9822b}#bb-laps .ro-btn small{display:block;font-size:11px;color:#a24f0c}#bb-laps .bb-lapinfo{margin-top:4px;font-size:12px;color:#7a4520}`; document.head.appendChild(st); })();
 
-// ---------- 遠征裝備掉落：品階 T0～T11，每件 1～3 種技能詞綴 ----------
-globalThis.bbDropTier = () => Math.floor(Math.random() * 12);
+// ---------- 遠征裝備掉落：品階 T0～T200，每件 1～5 種技能詞綴（可不同職業） ----------
+globalThis.bbDropTier = () => Math.floor(Math.random() * 201);
+let skillJobs = null;
+function jobIds() { return skillJobs ??= Object.keys(G().Rc).filter(j => j !== "novice"); }
 globalThis.bbAddSkills = (affixes, tier, id, job) => {
   try {
-    const g = G(), out = (affixes || []).filter(a => a.stat !== "skill"), want = 1 + Math.floor(Math.random() * 3), seen = new Set();
-    for (let k = 0; k < 40 && seen.size < want; k++) { let ex = []; try { ex = g.Sh(4, tier, id, job) || []; } catch {} for (const a of ex) if (a.stat === "skill" && a.skill && !seen.has(a.skill) && seen.size < want) { seen.add(a.skill); out.push(a); } }
+    const g = G(), jobs = jobIds(), out = (affixes || []).filter(a => a.stat !== "skill"), want = 1 + Math.floor(Math.random() * 5), seen = new Set();
+    for (let k = 0; k < 120 && seen.size < want; k++) { const a = (g.Sh(4, Math.max(4, tier), 0, k ? jobs[Math.floor(Math.random() * jobs.length)] : job) || []).find(a => a.stat === "skill" && a.skill && !seen.has(a.skill)); if (a) { seen.add(a.skill); out.push(a); } }
     return seen.size ? out : affixes;
   } catch { return affixes; }
 };
+
+// ---------- 咖啡杯、魔法石：每場遠征各 5% 機率掉落 1 個，附魔在鐵匠 ----------
+globalThis.bbStoneDrop = (W, e) => {
+  if (!W.bbStones) W.bbStones = BB_STONES.filter(() => Math.random() < BB_STONE_DROP).map(id => ({id, at: 20 + Math.random() * 160}));
+  for (const s of W.bbStones) if (!s.got && (W.time >= s.at || e.def.boss === "mvp")) {
+    s.got = 1; const st = stash(); st.materials[s.id] = (st.materials[s.id] || 0) + 1; putStash(st);
+    try { W.events.onAnnounce(`獲得附魔物「${BB_ENCHANT[s.id].name}」！已放進背包的材料`); } catch {}
+  }
+};
+let enchSkills = null;
+function enchPool() {
+  if (enchSkills) return enchSkills;
+  const g = G(), ids = new Set();
+  for (const j of Object.keys(g.Rc)) if (j !== "novice") for (const id of g.Rc[j] || []) ids.add(id);
+  for (const t of Object.values(g.It || {})) if (t.learn) ids.add(t.learn);
+  return enchSkills = [...ids].filter(id => g.we[id]?.create && g.we[id].name && !id.startsWith("atk_"));
+}
+function enchantDo(uid, id) {
+  const st = stash(), it = st.inventory.find(i => i.uid === uid), E = BB_ENCHANT[id]; if (!it || !E) return "";
+  if (it.bbEnch?.[E.key]) return `這件已經有${E.name}附魔了`;
+  if ((st.materials[id] || 0) < 1) return `${E.name}不夠`;
+  st.materials[id]--; if (st.materials[id] <= 0) delete st.materials[id];
+  let msg = `附魔失敗，消耗 1 個${E.name}（裝備不會損壞）`;
+  if (Math.random() * 100 < E.rate) {
+    let v = 1;
+    if (E.key === "skill") { const c = curChar(); let own = new Set(); try { own = new Set(G().VE(c.promotion ?? c.job, G().yg(c).learned).map(x => x.id)); } catch {} const P = enchPool(), Q = P.filter(s => !own.has(s)), L = Q.length ? Q : P; v = L[Math.floor(Math.random() * L.length)]; }
+    it.bbEnch = {...it.bbEnch, [E.key]: v};
+    msg = E.key === "skill" ? `附魔成功！獲得技能「${G().we[v].name}」` : "附魔成功！每秒恢復 100 HP";
+  }
+  putStash(st); return msg;
+}
+function enchantHtml(it, st) {
+  const g = G();
+  return BB_STONES.map(id => { const E = BB_ENCHANT[id], n = st.materials?.[id] || 0, has = it.bbEnch?.[E.key];
+    return `<div class="bb-it"><img src="${g.Ee(id)}" alt=""><div class="nm"><b>${E.name}</b><small>${has ? `已附魔：${E.key === "skill" ? `技能「${esc(g.we[has]?.name ?? has)}」` : "每秒恢復 100 HP"}` : `${E.key === "skill" ? "隨機獲得 1 個職業技能" : "每秒恢復 100 HP"} · 成功率 ${E.rate}% · 持有 ${n} 個`}</small></div><button class="bb-btn p" data-ench="${id}"${has || !n ? " disabled" : ""}>${has ? "已完成" : "附魔"}</button></div>`; }).join("");
+}
+
+// ---------- 裝備套裝：裝備說明與遠征關卡顯示 ----------
+const ownedIds = () => { const s = new Set(); try { stash().inventory.forEach(i => s.add(i.itemId)); Object.values(data.wh?.pages || {}).forEach(p => p.forEach(i => s.add(i.itemId))); } catch {} return s; };
+globalThis.bbSetTip = (itemId, character) => {
+  const s = setOf(itemId); if (!s) return ""; const c = character || curChar(); let n = 0;
+  try { const inv = stash().inventory; n = setCount(s, new Set(Object.values(c?.equipped || {}).map(u => inv.find(i => i.uid === u)?.itemId))); } catch {}
+  return `<div class="bb-settip"><b>${s.name}（穿戴 ${n}／${s.pieces.length}）</b>${s.bonus.map(([k, b]) => `<div class="${n >= k ? "on" : ""}">${k} 件：${setText(b)}</div>`).join("")}</div>`;
+};
+globalThis.bbStageSets = stageId => {
+  const L = stageSets(stageId); if (!L.length) return ""; const g = G(), own = ownedIds();
+  return `<div class="stg-sec bb-sets"><div class="box-title">套裝部件（這一關掉得到 ${L.length} 套）</div>${L.map(s => `<div class="bb-set"><div class="bb-seth"><b>${s.name}</b><span>帳號已有 ${setCount(s, own)}／${s.pieces.length}</span></div><div class="bb-setp">${s.pieces.map((p, i) => `<span class="${s.here[i] ? "here" : ""}${p.some(id => own.has(id)) ? " own" : ""}"><img src="${g.Ee(p[0])}" alt="">${p.map(id => esc(g.kt(id))).join("／")}</span>`).join("")}</div><div class="bb-setb">${s.bonus.map(([k, b]) => `<span>${k} 件：${setText(b)}</span>`).join("")}</div></div>`).join("")}<div class="bb-note">綠框是這一關會掉的部件，打勾是帳號已經有的。</div></div>`;
+};
+(() => { const st = document.createElement("style"); st.textContent = `.bb-settip{margin-top:6px;padding-top:5px;border-top:1px dashed #9ccc9c;font-size:12px;color:#8a8f98}.bb-settip b{color:#2f8f46}.bb-settip .on{color:#2f8f46;font-weight:700}
+.bb-sets{background:#f1fbf3!important;border:1.5px solid #3aa356!important}.bb-set{padding:6px 0;border-top:1px dashed #b9dfc2}.bb-seth{display:flex;justify-content:space-between;color:#1f6b35}.bb-setp{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0}.bb-setp span{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border:1px solid #cfd6df;border-radius:999px;background:#fff;color:#7b8594;font-size:13px}.bb-setp img{width:20px;height:20px}.bb-setp .here{border-color:#2f9e4d;color:#1f5130}.bb-setp .own::before{content:"✓";color:#2f9e4d}.bb-setb{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:12px;color:#3f5a48}.bb-sets .bb-note{font-size:12px;color:#5f7a67}
+#shop-tiers{max-height:74px;overflow:auto}.bb-tiersel{padding:3px 8px;border:1px solid #cfd8e6;border-radius:8px;background:#fff;color:#33507a;font:inherit}#bb-opt-selltier input{width:80px;padding:4px 6px;text-align:center;border:1px solid #cfd8e6;border-radius:8px;background:#fff;color:#33507a;font:inherit}`; document.head.appendChild(st); })();
 
 // ---------- 設定 > 遊戲：特效開啟／關閉 ----------
 const FX_KEY = "bb-fx-off";

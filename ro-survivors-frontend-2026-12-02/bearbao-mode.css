@@ -36,3 +36,9 @@ html:not(.ro-authenticated) #splash [data-sp-pane="guest"]{display:none!importan
 #save-code-actions,#save-copy-code,#save-paste-code,#save-export,#save-import,#save-history{display:none!important}
 /* 角色選擇頁拿掉礦石商人按鈕（廣場的礦石商人照舊） */
 #btn-vendor{display:none!important}
+
+/* 遠征視窗：五個章節按鈕自成一行均分，裝備分數在上面一行，不擠到右側 */
+#stages .stg-toolbar { flex-wrap: wrap; }
+#stages #stg-gs { flex: 1 0 100%; white-space: nowrap; }
+#stages #stg-pages:not([hidden]) { flex: 1 1 100%; min-width: 0; }
+#stages #stg-pages .ro-btn { flex: 1 1 0; min-width: 0; padding-inline: 2px; }

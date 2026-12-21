@@ -307,7 +307,95 @@
     "lab_blacksmith": "sprites/biolab_b1/lab_blacksmith.json",
     "lab_hunter": "sprites/biolab_b1/lab_hunter.json",
     "npc_lab_director": "sprites/biolab_b1/npc_lab_director.json",
-    "npc_gacha": "sprites/npc_gacha.json"
+    "npc_gacha": "sprites/npc_gacha.json",
+    "bb_miyabi": "sprites/bb/miyabi_doll.json",
+    "bb_kasa": "sprites/bb/kasa.json",
+    "bb_shinobi": "sprites/bb/shinobi.json",
+    "bb_toad": "sprites/bb/poison_toad.json",
+    "bb_karakasa": "sprites/bb/karakasa.json",
+    "bb_fakeangel": "sprites/bb/false_angel.json",
+    "bb_incubus": "sprites/bb/incubus.json",
+    "bb_succubus": "sprites/bb/succubus.json",
+    "bb_violy": "sprites/bb/violy.json",
+    "bb_deleter": "sprites/bb/deleter.json",
+    "bb_salamander": "sprites/bb/salamander.json",
+    "bb_kaho": "sprites/bb/kaho.json",
+    "bb_magmaring": "sprites/bb/magmaring.json",
+    "bb_lavagolem": "sprites/bb/lava_golem.json",
+    "bb_explosion": "sprites/bb/explosion.json",
+    "bb_darkframe": "sprites/bb/dark_frame.json",
+    "bb_plasma": "sprites/bb/plasma.json",
+    "bb_solace": "sprites/bb/lady_solace.json",
+    "bb_shelter": "sprites/bb/mistress_of_shelter.json",
+    "bb_retribution": "sprites/bb/baroness_of_retribution.json",
+    "bb_dimik": "sprites/bb/dimik.json",
+    "bb_venatu": "sprites/bb/venatu.json",
+    "bb_archdam": "sprites/bb/archdam.json",
+    "bb_photon": "sprites/bb/photon_cannon.json",
+    "bb_aliot": "sprites/bb/aliot.json",
+    "bb_alicel": "sprites/bb/alicel.json",
+    "bb_aliza": "sprites/bb/aliza.json",
+    "bb_constant": "sprites/bb/constant.json",
+    "bb_egnigem": "sprites/bb/egnigem_cenia.json",
+    "bb_armeyer": "sprites/bb/armeyer_dinze.json",
+    "bb_errende": "sprites/bb/errende_ebecee.json",
+    "bb_wickebine": "sprites/bb/wickebine_tres.json",
+    "bb_kavach": "sprites/bb/kavach_icarus.json",
+    "bb_laurell": "sprites/bb/laurell_weinder.json",
+    "bb_sandman": "sprites/bb/sandman.json",
+    "bb_hode": "sprites/bb/hode.json",
+    "bb_scorpion": "sprites/bb/scorpion.json",
+    "bb_frilldora": "sprites/bb/frilldora.json",
+    "bb_desertwolf": "sprites/bb/desert_wolf.json",
+    "bb_andre": "sprites/bb/andre.json",
+    "bb_deniro": "sprites/bb/deniro.json",
+    "bb_vitata": "sprites/bb/vitata.json",
+    "bb_giearth": "sprites/bb/giearth.json",
+    "bb_requiem": "sprites/bb/requiem.json",
+    "bb_marduk": "sprites/bb/marduk.json",
+    "bb_pasana": "sprites/bb/pasana.json",
+    "bb_mimic": "sprites/bb/mimic.json",
+    "bb_verit": "sprites/bb/c5_verit.json",
+    "bb_nightterror": "sprites/bb/nightmare_terror.json",
+    "bb_minidemon": "sprites/bb/mini_demon.json",
+    "bb_seeker": "sprites/bb/seeker.json",
+    "bb_wraith": "sprites/bb/wraith.json",
+    "bb_tengu": "sprites/bb/tengu.json",
+    "bb_nymph": "sprites/bb/evil_nymph.json",
+    "bb_samurai": "sprites/bb/samurai_specter.json",
+    "bb_incubus_lord": "sprites/bb/incubus_duke.json",
+    "bb_succubus_lady": "sprites/bb/succubus_duchess.json",
+    "bb_randgris": "sprites/bb/valkyrie_randgris.json",
+    "bb_lavaking": "sprites/bb/lava_golem_king.json",
+    "bb_fireimp": "sprites/bb/fire_imp.json",
+    "bb_ifrit": "sprites/bb/ifrit.json",
+    "bb_odium": "sprites/bb/odium_of_thanatos.json",
+    "bb_despero": "sprites/bb/despero_of_thanatos.json",
+    "bb_thanatos": "sprites/bb/memory_of_thanatos.json",
+    "bb_monemus": "sprites/bb/monemus.json",
+    "bb_apocalipse": "sprites/bb/apocalipse.json",
+    "bb_vesper": "sprites/bb/vesper.json",
+    "bb_rsx": "sprites/bb/rsx_0806.json",
+    "bb_gemini": "sprites/bb/gemini_s58.json",
+    "bb_kiel": "sprites/bb/kiel_d01.json",
+    "bb_howard": "sprites/bb/whitesmith_howard.json",
+    "bb_eremes": "sprites/bb/assassin_cross_eremes.json",
+    "bb_seyren": "sprites/bb/lord_knight_seyren.json",
+    "bb_margaretha": "sprites/bb/high_priest_margaretha.json",
+    "bb_cecil": "sprites/bb/sniper_cecil.json",
+    "bb_kathryne": "sprites/bb/high_wizard_kathryne.json",
+    "bb_colossus": "sprites/bb/sandman_colossus.json",
+    "bb_wolfalpha": "sprites/bb/desert_wolf_alpha.json",
+    "bb_phreeoni": "sprites/bb/phreeoni.json",
+    "bb_antcaptain": "sprites/bb/soldier_ant_captain.json",
+    "bb_purplemaya": "sprites/bb/maya_purple.json",
+    "bb_maya": "sprites/bb/maya.json",
+    "bb_anubis": "sprites/bb/anubis.json",
+    "bb_amonra": "sprites/bb/amon_ra.json",
+    "bb_pharaoh": "sprites/bb/pharaoh.json",
+    "bb_incarnation": "sprites/bb/morocc_incarnation_1.json",
+    "bb_trueincarnation": "sprites/bb/morocc_incarnation_true.json",
+    "bb_morocc": "sprites/bb/wounded_morocc.json"
   },
   "icons": {
     "job_knight": "icons/job_knight.png",
@@ -2362,7 +2450,19 @@
     "geffen_dungeon": "bgm/geffen_dungeon.mp3",
     "ant_hell": "bgm/ant_hell.mp3",
     "clock_tower": "bgm/clock_tower.mp3",
-    "biolab_b1": "bgm/biolab_b1.mp3"
+    "biolab_b1": "bgm/biolab_b1.mp3",
+    "bb_amatsu": "bgm/bb_amatsu.mp3",
+    "bb_gefenia": "bgm/bb_gefenia.mp3",
+    "bb_thor": "bgm/bb_thor.mp3",
+    "bb_thanatos_tower": "bgm/bb_thanatos_tower.mp3",
+    "bb_juperos": "bgm/bb_juperos.mp3",
+    "bb_kielfactory": "bgm/bb_kielfactory.mp3",
+    "bb_biolab3": "bgm/bb_biolab3.mp3",
+    "bb_biolab4": "bgm/bb_biolab4.mp3",
+    "bb_sograt": "bgm/bb_sograt.mp3",
+    "bb_anthell": "bgm/bb_anthell.mp3",
+    "bb_sphinx": "bgm/bb_sphinx.mp3",
+    "bb_rift": "bgm/bb_rift.mp3"
   },
   "maps": {
     "prt_fild08": "maps/prt_fild08/map.json",
@@ -2392,7 +2492,17 @@
     "anthell02": "maps/anthell02/map.json",
     "c_tower2": "maps/c_tower2/map.json",
     "lhz_dun01": "maps/lhz_dun01/map.json",
-    "lhz_dun01_arena": "maps/lhz_dun01/arena/map.json"
+    "lhz_dun01_arena": "maps/lhz_dun01/arena/map.json",
+    "amatsu": "maps/amatsu/map.json",
+    "gefenia01": "maps/gefenia01/map.json",
+    "in_sphinx5": "maps/in_sphinx5/map.json",
+    "juperos_02": "maps/juperos_02/map.json",
+    "kh_dun02": "maps/kh_dun02/map.json",
+    "lhz_dun03": "maps/lhz_dun03/map.json",
+    "moc_fild17": "maps/moc_fild17/map.json",
+    "moc_fild22": "maps/moc_fild22/map.json",
+    "tha_t07": "maps/tha_t07/map.json",
+    "thor_v03": "maps/thor_v03/map.json"
   },
   "characters": {
     "bodies": {
@@ -12806,6 +12916,265 @@
         "Requirement:",
         "Base Level 20"
       ]
+    },
+    "5142": {
+      "name": "上弦月頭具",
+      "slots": 0,
+      "icon": "items/5142.png",
+      "description": [],
+      "art": "items/5142_art.png"
+    },
+    "2327": {
+      "name": "天衣 月舞",
+      "slots": 0,
+      "icon": "items/2327.png",
+      "description": [],
+      "art": "items/2327_art.png"
+    },
+    "2645": {
+      "name": "月光戒指",
+      "slots": 0,
+      "icon": "items/2645.png",
+      "description": [],
+      "art": "items/2645_art.png"
+    },
+    "2747": {
+      "name": "黑貓墜子",
+      "slots": 0,
+      "icon": "items/2747.png",
+      "description": [],
+      "art": "items/2747_art.png"
+    },
+    "5072": {
+      "name": "惡魔侍者的角",
+      "slots": 0,
+      "icon": "items/5072.png",
+      "description": [],
+      "art": "items/5072_art.png"
+    },
+    "5066": {
+      "name": "惡魔女僕的角",
+      "slots": 0,
+      "icon": "items/5066.png",
+      "description": [],
+      "art": "items/5066_art.png"
+    },
+    "5068": {
+      "name": "惡魔翅膀耳飾",
+      "slots": 0,
+      "icon": "items/5068.png",
+      "description": [],
+      "art": "items/5068_art.png"
+    },
+    "2536": {
+      "name": "魔王的表皮披肩",
+      "slots": 0,
+      "icon": "items/2536.png",
+      "description": [],
+      "art": "items/2536_art.png"
+    },
+    "2647": {
+      "name": "尼羅玫瑰",
+      "slots": 0,
+      "icon": "items/2647.png",
+      "description": [],
+      "art": "items/2647_art.png"
+    },
+    "2432": {
+      "name": "抗魔鞋",
+      "slots": 0,
+      "icon": "items/2432.png",
+      "description": [],
+      "art": "items/2432_art.png"
+    },
+    "5420": {
+      "name": "伊夫利特面具",
+      "slots": 0,
+      "icon": "items/5420.png",
+      "description": [],
+      "art": "items/5420_art.png"
+    },
+    "5421": {
+      "name": "伊夫利特之耳",
+      "slots": 0,
+      "icon": "items/5421.png",
+      "description": [],
+      "art": "items/5421_art.png"
+    },
+    "2344": {
+      "name": "火鱗鎧甲",
+      "slots": 0,
+      "icon": "items/2344.png",
+      "description": [],
+      "art": "items/2344_art.png"
+    },
+    "2554": {
+      "name": "代行刑者皮膚披肩",
+      "slots": 0,
+      "icon": "items/2554.png",
+      "description": [],
+      "art": "items/2554_art.png"
+    },
+    "2683": {
+      "name": "火的戒指",
+      "slots": 0,
+      "icon": "items/2683.png",
+      "description": [],
+      "art": "items/2683_art.png"
+    },
+    "5502": {
+      "name": "降靈師的頭巾",
+      "slots": 0,
+      "icon": "items/5502.png",
+      "description": [],
+      "art": "items/5502_art.png"
+    },
+    "5371": {
+      "name": "判官帽",
+      "slots": 0,
+      "icon": "items/5371.png",
+      "description": [],
+      "art": "items/5371_art.png"
+    },
+    "5482": {
+      "name": "黑暗騎士面具",
+      "slots": 0,
+      "icon": "items/5482.png",
+      "description": [],
+      "art": "items/5482_art.png"
+    },
+    "2290": {
+      "name": "葬禮帽",
+      "slots": 0,
+      "icon": "items/2290.png",
+      "description": [],
+      "art": "items/2290_art.png"
+    },
+    "15000": {
+      "name": "骷髏鎧甲",
+      "slots": 0,
+      "icon": "items/15000.png",
+      "description": [],
+      "art": "items/15000_art.png"
+    },
+    "2425": {
+      "name": "黑色皮革長靴",
+      "slots": 0,
+      "icon": "items/2425.png",
+      "description": [],
+      "art": "items/2425_art.png"
+    },
+    "2732": {
+      "name": "死亡之扣環",
+      "slots": 0,
+      "icon": "items/2732.png",
+      "description": [],
+      "art": "items/2732_art.png"
+    },
+    "2728": {
+      "name": "巫蠱之手",
+      "slots": 0,
+      "icon": "items/2728.png",
+      "description": [],
+      "art": "items/2728_art.png"
+    },
+    "2638": {
+      "name": "辟邪香包",
+      "slots": 0,
+      "icon": "items/2638.png",
+      "description": [],
+      "art": "items/2638_art.png"
+    },
+    "18505": {
+      "name": "汶巴拉之魂",
+      "slots": 0,
+      "icon": "items/18505.png",
+      "description": [],
+      "art": "items/18505_art.png"
+    },
+    "5162": {
+      "name": "骨頭頭盔",
+      "slots": 0,
+      "icon": "items/5162.png",
+      "description": [],
+      "art": "items/5162_art.png"
+    },
+    "2319": {
+      "name": "秘衣 惡德",
+      "slots": 0,
+      "icon": "items/2319.png",
+      "description": [],
+      "art": "items/2319_art.png"
+    },
+    "2315": {
+      "name": "鋼鐵鎖子甲",
+      "slots": 0,
+      "icon": "items/2315.png",
+      "description": [],
+      "art": "items/2315_art.png"
+    },
+    "2266": {
+      "name": "金屬口罩",
+      "slots": 0,
+      "icon": "items/2266.png",
+      "description": [],
+      "art": "items/2266_art.png"
+    },
+    "2408": {
+      "name": "腳鍊",
+      "slots": 0,
+      "icon": "items/2408.png",
+      "description": [],
+      "art": "items/2408_art.png"
+    },
+    "5166": {
+      "name": "人面獅身帽",
+      "slots": 0,
+      "icon": "items/5166.png",
+      "description": [],
+      "art": "items/5166_art.png"
+    },
+    "2388": {
+      "name": "中東衣",
+      "slots": 0,
+      "icon": "items/2388.png",
+      "description": [],
+      "art": "items/2388_art.png"
+    },
+    "2577": {
+      "name": "沙巴赫披風",
+      "slots": 0,
+      "icon": "items/2577.png",
+      "description": [],
+      "art": "items/2577_art.png"
+    },
+    "2459": {
+      "name": "強化長靴",
+      "slots": 0,
+      "icon": "items/2459.png",
+      "description": [],
+      "art": "items/2459_art.png"
+    },
+    "2675": {
+      "name": "國王戒指",
+      "slots": 0,
+      "icon": "items/2675.png",
+      "description": [],
+      "art": "items/2675_art.png"
+    },
+    "990101": {
+      "name": "咖啡杯",
+      "slots": 0,
+      "icon": "items/990101.png",
+      "art": "items/990101_art.png",
+      "description": []
+    },
+    "990102": {
+      "name": "魔法石",
+      "slots": 0,
+      "icon": "items/990102.png",
+      "art": "items/990102_art.png",
+      "description": []
     }
   },
   "cards": {
@@ -14569,6 +14938,20 @@
         "Type: Card",
         "Compound on: Weapon",
         "Weight: 1"
+      ]
+    },
+    "990001": {
+      "name": "熊寶卡",
+      "image": "cards/990001.png",
+      "description": [
+        "自動撿取範圍 300 內的物品。"
+      ]
+    },
+    "990002": {
+      "name": "咖啡貓卡",
+      "image": "cards/990002.png",
+      "description": [
+        "瀕死時自動恢復至滿血。卡片 1 級時每場遠征可觸發 1 次，每升 1 級增加 1 次。新遠征開始時重置次數。"
       ]
     }
   },
