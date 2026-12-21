@@ -1,0 +1,32 @@
+{
+  "cards": [
+    {
+      "name": "熊寶卡",
+      "image": "熊寶卡.png",
+      "equipmentSlots": "all",
+      "maps": "all",
+      "description": "自動撿取範圍 300 內的物品。",
+      "effect": {
+        "type": "autoPickup",
+        "radius": 300
+      }
+    },
+    {
+      "name": "咖啡貓卡",
+      "image": "咖啡貓卡.png",
+      "equipmentSlots": "all",
+      "maps": "all",
+      "description": "瀕死時自動恢復至滿血。卡片 1 級時每場遠征可觸發 1 次，每升 1 級增加 1 次。新遠征開始時重置次數。",
+      "effect": {
+        "type": "restoreFullHp",
+        "trigger": "nearDeath",
+        "restoreToMaxHpPercent": 100,
+        "usesPerExpedition": {
+          "atLevel1": 1,
+          "perAdditionalLevel": 1,
+          "reset": "expeditionStart"
+        }
+      }
+    }
+  ]
+}
