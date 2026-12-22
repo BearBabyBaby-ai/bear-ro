@@ -31,7 +31,7 @@ def main():
     missing = []
     for n, card in enumerate(cards):
         cid = 990001 + n if n < 52 else 991000 + n - 1  # 51 號起避開咖啡杯、魔法石的卡號
-        card["name"] = re.sub(r"^[^\u4e00-\u9fff]+", "", card["name"]).strip()  # 去掉名稱前的表情符號
+        card["name"] = re.sub(r"^[^A-Za-z0-9\u4e00-\u9fff]+", "", card["name"]).strip()  # 去掉名稱前的表情符號
         src = os.path.join(SRC, card["name"] + ".png")
         if os.path.exists(src):
             im = Image.open(src).convert("RGBA").resize((300, 400), Image.LANCZOS)
