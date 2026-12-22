@@ -801,11 +801,26 @@ globalThis.bbLapPick = W => {
 };
 globalThis.bbLapRec = (a, e) => {
   const r = globalThis.bbLastLap; if (!r || r.stage !== e.stage) return;
-  const last = lapLastStage(r.ch); if (!last || last.id !== e.stage) return;
   const g = G(), bosses = g.pt[e.stage]?.bosses || []; const mvp = bosses[bosses.length - 1]?.id;
   if (!mvp || !(e.mvps || []).includes(mvp)) return;
+  // 二周目起每一周目各自記錄打過的關卡（一周目沿用原本的過關紀錄）
+  if (r.lap > 1) { a.bbLapClear = a.bbLapClear || {}; const list = a.bbLapClear[r.lap] = a.bbLapClear[r.lap] || []; if (!list.includes(e.stage)) list.push(e.stage); }
+  const last = lapLastStage(r.ch); if (!last || last.id !== e.stage) return;
   a.bbLaps = a.bbLaps || {}; a.bbLaps[r.ch] = Math.max(a.bbLaps[r.ch] || 0, r.lap);
 };
+// 關卡清單：選二周目以上時，「已通關」只看該周目有沒有打過
+function lapMarks(c, ch, L) {
+  const P = lapPages()[ch] || [], done = (c?.bbLapClear || {})[L] || [], g = G();
+  for (const card of document.querySelectorAll("#stg-list .stg-card")) {
+    const i = +card.dataset.i; if (!P.includes(i)) continue;
+    const st = card.querySelector(".stg-state"); if (!st) continue;
+    if (card.dataset.bbOrig == null) card.dataset.bbOrig = card.classList.contains("cleared") ? "1" : card.classList.contains("open") ? "0" : "x";
+    const orig = card.dataset.bbOrig; if (orig === "x") continue;
+    const cleared = L > 1 ? done.includes(g.We[i]?.id) : orig === "1", text = cleared ? "✓ 已通關" : "可挑戰";
+    card.classList.toggle("cleared", cleared); card.classList.toggle("open", !cleared);
+    if (st.textContent !== text) st.textContent = text;
+  }
+}
 function lapRow() {
   const win = document.getElementById("stages"), pager = document.getElementById("stg-pages");
   if (!win || win.classList.contains("hidden") || !pager) return;
@@ -818,8 +833,9 @@ function lapRow() {
   if (!row) { row = document.createElement("div"); row.id = "bb-laps"; const host = pager.parentElement && pager.parentElement !== win ? pager.parentElement : pager; host.after(row); }
   const open = lapOpen(c, ch), gs = lapGs(c), cur = lapFor(c, stage), S = lapSel(c), want = Math.min(S[ch] || 1, open);
   const k = globalThis.bbLapK(cur);
+  lapMarks(c, ch, want);
   const btns = LAP_N.map((n, i) => { const L = i + 1, lock = L > open, low = !lock && gs < lapGate(stage, L); return `<button type="button" class="ro-btn${L === want ? " sel" : ""}" data-lap="${L}"${lock ? " disabled" : ""} title="${lock ? `先打倒第 ${ch + 1} 章最後一關的 MVP（${LAP_N[i - 1] || ""}）` : `需要 GS ${fmt(lapGate(stage, L))}`}">${n}${lock ? "" : low ? `<small>GS ${fmt(lapGate(stage, L))}</small>` : ""}</button>`; }).join("");
-  const info = `<div class="bb-lapinfo">${LAP_N[cur - 1]}${cur > 1 ? `：怪物血量 ×${k.hp}、傷害 ×${k.dmg}、經驗 ×${k.exp}、裝備掉落 ×${k.loot}、卡片掉落為「${globalThis.bbCardLv?.SFX[Math.min(5, cur - 1) - 1] || ""}」` : "：原本的關卡"}${want > cur ? `　（GS ${fmt(gs)}，未達 ${LAP_N[want - 1]} 的 GS ${fmt(lapGate(stage, want))}，用 ${LAP_N[cur - 1]} 出發）` : ""}</div>`;
+  const info = `<div class="bb-lapinfo">${LAP_N[cur - 1]}${cur > 1 ? `：怪物血量 ×${k.hp}、傷害 ×${k.dmg}、經驗 ×${k.exp}、裝備掉落 ×${k.loot}、裝備與卡片掉落為「${globalThis.bbCardLv?.SFX[Math.min(5, cur - 1) - 1] || ""}」` : "：原本的關卡"}${want > cur ? `　（GS ${fmt(gs)}，未達 ${LAP_N[want - 1]} 的 GS ${fmt(lapGate(stage, want))}，用 ${LAP_N[cur - 1]} 出發）` : ""}</div>`;
   const html = `<div class="bb-lapbtns">${btns}</div>${info}`;
   if (row.dataset.h !== html) { row.dataset.h = html; row.innerHTML = html; row.querySelectorAll("[data-lap]").forEach(b => b.onclick = () => { const s = lapSel(c); s[ch] = +b.dataset.lap; localStorage.setItem(lapSelKey(c), JSON.stringify(s)); lapRow(); }); }
 }
