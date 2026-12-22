@@ -1,11 +1,11 @@
 {
-  "version": "1.0",
+  "version": "2.0",
   "rules": {
     "equip_slot": "all",
     "max_per_character": 1,
     "spawn_maps": "all"
   },
-  "total_cards": 52,
+  "total_cards": 152,
   "cards": [
     {
       "id": "bear_baby_card",
@@ -895,6 +895,1706 @@
         "3": "+13% / 390",
         "4": "+18% / 540",
         "5": "+24% / 720"
+      }
+    },
+    {
+      "id": "card_051",
+      "name": "⚔️ 破甲熊卡",
+      "emoji": "⚔️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "物理穿透",
+      "note": "無視目標部分物理防禦",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_052",
+      "name": "🪄 魔穿鼠卡",
+      "emoji": "🪄",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "魔法穿透",
+      "note": "無視目標部分魔法防禦",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_053",
+      "name": "🩸 吸血蛙卡",
+      "emoji": "🩸",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "普攻吸血比例",
+      "note": "僅對可吸血目標生效",
+      "levels": {
+        "1": "1.5%",
+        "2": "2.5%",
+        "3": "3.5%",
+        "4": "5%",
+        "5": "7%"
+      }
+    },
+    {
+      "id": "card_054",
+      "name": "💧 吸魔虎卡",
+      "emoji": "💧",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "擊殺回 SP",
+      "note": "擊殺機率 35% 觸發",
+      "levels": {
+        "1": "+8",
+        "2": "+15",
+        "3": "+24",
+        "4": "+35",
+        "5": "+50"
+      }
+    },
+    {
+      "id": "card_055",
+      "name": "🛡️ 格擋刺蝟卡",
+      "emoji": "🛡️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "盾牌格擋率",
+      "note": "減免 30% 受到傷害",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+13%",
+        "4": "+18%",
+        "5": "+24%"
+      }
+    },
+    {
+      "id": "card_056",
+      "name": "💥 重擊穿山甲卡",
+      "emoji": "💥",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "技能暴擊率",
+      "note": "包含物理與魔法技能",
+      "levels": {
+        "1": "+3%",
+        "2": "+6%",
+        "3": "+9%",
+        "4": "+13%",
+        "5": "+18%"
+      }
+    },
+    {
+      "id": "card_057",
+      "name": "🎯 精準龍蝦卡",
+      "emoji": "🎯",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "命中率提升",
+      "note": "對高閃避目標特別有效",
+      "levels": {
+        "1": "+8",
+        "2": "+15",
+        "3": "+23",
+        "4": "+32",
+        "5": "+44"
+      }
+    },
+    {
+      "id": "card_058",
+      "name": "🌀 閃避強化金魚卡",
+      "emoji": "🌀",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "完全閃避機率",
+      "note": "可閃避部分範圍技",
+      "levels": {
+        "1": "+2%",
+        "2": "+3.5%",
+        "3": "+5%",
+        "4": "+7%",
+        "5": "+9.5%"
+      }
+    },
+    {
+      "id": "card_059",
+      "name": "🔥 灼燒犬卡",
+      "emoji": "🔥",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "持續火傷",
+      "note": "機率 18%，持續 4 秒",
+      "levels": {
+        "1": "20",
+        "2": "38",
+        "3": "62",
+        "4": "95",
+        "5": "140"
+      }
+    },
+    {
+      "id": "card_060",
+      "name": "❄️ 凍傷鴨卡",
+      "emoji": "❄️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "冰屬性增傷",
+      "note": "對冰凍/緩速目標生效",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+14%",
+        "4": "+20%",
+        "5": "+27%"
+      }
+    },
+    {
+      "id": "card_061",
+      "name": "⚡ 感電獅卡",
+      "emoji": "⚡",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "受擊麻痺機率",
+      "note": "持續 1 秒，冷卻 8 秒",
+      "levels": {
+        "1": "5%",
+        "2": "8%",
+        "3": "11%",
+        "4": "15%",
+        "5": "20%"
+      }
+    },
+    {
+      "id": "card_062",
+      "name": "🌿 再生水獺卡",
+      "emoji": "🌿",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "脫戰回血",
+      "note": "脫戰 4 秒後每秒生效",
+      "levels": {
+        "1": "+1.5%",
+        "2": "+2.5%",
+        "3": "+3.5%",
+        "4": "+5%",
+        "5": "+7%"
+      }
+    },
+    {
+      "id": "card_063",
+      "name": "🔋 充能變色龍卡",
+      "emoji": "🔋",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "技能回能效率",
+      "note": "持續生效",
+      "levels": {
+        "1": "+6%",
+        "2": "+11%",
+        "3": "+17%",
+        "4": "+24%",
+        "5": "+32%"
+      }
+    },
+    {
+      "id": "card_064",
+      "name": "🧱 鐵壁水母卡",
+      "emoji": "🧱",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "減傷護盾",
+      "note": "每 20 秒刷新一次",
+      "levels": {
+        "1": "+120",
+        "2": "+220",
+        "3": "+350",
+        "4": "+520",
+        "5": "+740"
+      }
+    },
+    {
+      "id": "card_065",
+      "name": "🧭 尋路白兔卡",
+      "emoji": "🧭",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "遠征移速",
+      "note": "僅在遠征地圖生效",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+10%",
+        "4": "+14%",
+        "5": "+19%"
+      }
+    },
+    {
+      "id": "card_066",
+      "name": "📦 搬運鹿卡",
+      "emoji": "📦",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "道具疊加數量",
+      "note": "同格堆疊上限提升",
+      "levels": {
+        "1": "+10",
+        "2": "+20",
+        "3": "+35",
+        "4": "+55",
+        "5": "+80"
+      }
+    },
+    {
+      "id": "card_067",
+      "name": "🪙 聚寶鵝卡",
+      "emoji": "🪙",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "金幣加成",
+      "note": "與其他金幣卡加法疊加",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+14%",
+        "4": "+20%",
+        "5": "+27%"
+      }
+    },
+    {
+      "id": "card_068",
+      "name": "✨ 聚星豹卡",
+      "emoji": "✨",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "經驗加成",
+      "note": "遠征結算與擊殺皆生效",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_069",
+      "name": "🎭 幻象企鵝卡",
+      "emoji": "🎭",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "分身嘲諷時長",
+      "note": "閃避後機率 15% 觸發",
+      "levels": {
+        "1": "1.5s",
+        "2": "2.0s",
+        "3": "2.5s",
+        "4": "3.0s",
+        "5": "3.8s"
+      }
+    },
+    {
+      "id": "card_070",
+      "name": "🧲 吸怪貓頭鷹卡",
+      "emoji": "🧲",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "嘲諷半徑",
+      "note": "冷卻 12 秒",
+      "levels": {
+        "1": "150",
+        "2": "200",
+        "3": "260",
+        "4": "330",
+        "5": "420"
+      }
+    },
+    {
+      "id": "card_071",
+      "name": "⚔️ 破甲水母卡",
+      "emoji": "⚔️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "物理穿透",
+      "note": "無視目標部分物理防禦",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_072",
+      "name": "🪄 魔穿白兔卡",
+      "emoji": "🪄",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "魔法穿透",
+      "note": "無視目標部分魔法防禦",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_073",
+      "name": "🩸 吸血鹿卡",
+      "emoji": "🩸",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "普攻吸血比例",
+      "note": "僅對可吸血目標生效",
+      "levels": {
+        "1": "1.5%",
+        "2": "2.5%",
+        "3": "3.5%",
+        "4": "5%",
+        "5": "7%"
+      }
+    },
+    {
+      "id": "card_074",
+      "name": "💧 吸魔鵝卡",
+      "emoji": "💧",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "擊殺回 SP",
+      "note": "擊殺機率 35% 觸發",
+      "levels": {
+        "1": "+8",
+        "2": "+15",
+        "3": "+24",
+        "4": "+35",
+        "5": "+50"
+      }
+    },
+    {
+      "id": "card_075",
+      "name": "🛡️ 格擋豹卡",
+      "emoji": "🛡️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "盾牌格擋率",
+      "note": "減免 30% 受到傷害",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+13%",
+        "4": "+18%",
+        "5": "+24%"
+      }
+    },
+    {
+      "id": "card_076",
+      "name": "💥 重擊企鵝卡",
+      "emoji": "💥",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "技能暴擊率",
+      "note": "包含物理與魔法技能",
+      "levels": {
+        "1": "+3%",
+        "2": "+6%",
+        "3": "+9%",
+        "4": "+13%",
+        "5": "+18%"
+      }
+    },
+    {
+      "id": "card_077",
+      "name": "🎯 精準貓頭鷹卡",
+      "emoji": "🎯",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "命中率提升",
+      "note": "對高閃避目標特別有效",
+      "levels": {
+        "1": "+8",
+        "2": "+15",
+        "3": "+23",
+        "4": "+32",
+        "5": "+44"
+      }
+    },
+    {
+      "id": "card_078",
+      "name": "🌀 閃避強化章魚卡",
+      "emoji": "🌀",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "完全閃避機率",
+      "note": "可閃避部分範圍技",
+      "levels": {
+        "1": "+2%",
+        "2": "+3.5%",
+        "3": "+5%",
+        "4": "+7%",
+        "5": "+9.5%"
+      }
+    },
+    {
+      "id": "card_079",
+      "name": "🔥 灼燒黑貓卡",
+      "emoji": "🔥",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "持續火傷",
+      "note": "機率 18%，持續 4 秒",
+      "levels": {
+        "1": "20",
+        "2": "38",
+        "3": "62",
+        "4": "95",
+        "5": "140"
+      }
+    },
+    {
+      "id": "card_080",
+      "name": "❄️ 凍傷狼卡",
+      "emoji": "❄️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "冰屬性增傷",
+      "note": "對冰凍/緩速目標生效",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+14%",
+        "4": "+20%",
+        "5": "+27%"
+      }
+    },
+    {
+      "id": "card_081",
+      "name": "⚡ 感電雀卡",
+      "emoji": "⚡",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "受擊麻痺機率",
+      "note": "持續 1 秒，冷卻 8 秒",
+      "levels": {
+        "1": "5%",
+        "2": "8%",
+        "3": "11%",
+        "4": "15%",
+        "5": "20%"
+      }
+    },
+    {
+      "id": "card_082",
+      "name": "🌿 再生鯊卡",
+      "emoji": "🌿",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "脫戰回血",
+      "note": "脫戰 4 秒後每秒生效",
+      "levels": {
+        "1": "+1.5%",
+        "2": "+2.5%",
+        "3": "+3.5%",
+        "4": "+5%",
+        "5": "+7%"
+      }
+    },
+    {
+      "id": "card_083",
+      "name": "🔋 充能猴卡",
+      "emoji": "🔋",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "技能回能效率",
+      "note": "持續生效",
+      "levels": {
+        "1": "+6%",
+        "2": "+11%",
+        "3": "+17%",
+        "4": "+24%",
+        "5": "+32%"
+      }
+    },
+    {
+      "id": "card_084",
+      "name": "🧱 鐵壁蝙蝠卡",
+      "emoji": "🧱",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "減傷護盾",
+      "note": "每 20 秒刷新一次",
+      "levels": {
+        "1": "+120",
+        "2": "+220",
+        "3": "+350",
+        "4": "+520",
+        "5": "+740"
+      }
+    },
+    {
+      "id": "card_085",
+      "name": "🧭 尋路海豚卡",
+      "emoji": "🧭",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "遠征移速",
+      "note": "僅在遠征地圖生效",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+10%",
+        "4": "+14%",
+        "5": "+19%"
+      }
+    },
+    {
+      "id": "card_086",
+      "name": "📦 搬運雪豹卡",
+      "emoji": "📦",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "道具疊加數量",
+      "note": "同格堆疊上限提升",
+      "levels": {
+        "1": "+10",
+        "2": "+20",
+        "3": "+35",
+        "4": "+55",
+        "5": "+80"
+      }
+    },
+    {
+      "id": "card_087",
+      "name": "🪙 聚寶兔卡",
+      "emoji": "🪙",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "金幣加成",
+      "note": "與其他金幣卡加法疊加",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+14%",
+        "4": "+20%",
+        "5": "+27%"
+      }
+    },
+    {
+      "id": "card_088",
+      "name": "✨ 聚星鴉卡",
+      "emoji": "✨",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "經驗加成",
+      "note": "遠征結算與擊殺皆生效",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_089",
+      "name": "🎭 幻象鯨卡",
+      "emoji": "🎭",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "分身嘲諷時長",
+      "note": "閃避後機率 15% 觸發",
+      "levels": {
+        "1": "1.5s",
+        "2": "2.0s",
+        "3": "2.5s",
+        "4": "3.0s",
+        "5": "3.8s"
+      }
+    },
+    {
+      "id": "card_090",
+      "name": "🧲 吸怪豬卡",
+      "emoji": "🧲",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "嘲諷半徑",
+      "note": "冷卻 12 秒",
+      "levels": {
+        "1": "150",
+        "2": "200",
+        "3": "260",
+        "4": "330",
+        "5": "420"
+      }
+    },
+    {
+      "id": "card_091",
+      "name": "⚔️ 破甲蝙蝠卡",
+      "emoji": "⚔️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "物理穿透",
+      "note": "無視目標部分物理防禦",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_092",
+      "name": "🪄 魔穿海豚卡",
+      "emoji": "🪄",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "魔法穿透",
+      "note": "無視目標部分魔法防禦",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_093",
+      "name": "🩸 吸血雪豹卡",
+      "emoji": "🩸",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "普攻吸血比例",
+      "note": "僅對可吸血目標生效",
+      "levels": {
+        "1": "1.5%",
+        "2": "2.5%",
+        "3": "3.5%",
+        "4": "5%",
+        "5": "7%"
+      }
+    },
+    {
+      "id": "card_094",
+      "name": "💧 吸魔兔卡",
+      "emoji": "💧",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "擊殺回 SP",
+      "note": "擊殺機率 35% 觸發",
+      "levels": {
+        "1": "+8",
+        "2": "+15",
+        "3": "+24",
+        "4": "+35",
+        "5": "+50"
+      }
+    },
+    {
+      "id": "card_095",
+      "name": "🛡️ 格擋鴉卡",
+      "emoji": "🛡️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "盾牌格擋率",
+      "note": "減免 30% 受到傷害",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+13%",
+        "4": "+18%",
+        "5": "+24%"
+      }
+    },
+    {
+      "id": "card_096",
+      "name": "💥 重擊鯨卡",
+      "emoji": "💥",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "技能暴擊率",
+      "note": "包含物理與魔法技能",
+      "levels": {
+        "1": "+3%",
+        "2": "+6%",
+        "3": "+9%",
+        "4": "+13%",
+        "5": "+18%"
+      }
+    },
+    {
+      "id": "card_097",
+      "name": "🎯 精準豬卡",
+      "emoji": "🎯",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "命中率提升",
+      "note": "對高閃避目標特別有效",
+      "levels": {
+        "1": "+8",
+        "2": "+15",
+        "3": "+23",
+        "4": "+32",
+        "5": "+44"
+      }
+    },
+    {
+      "id": "card_098",
+      "name": "🌀 閃避強化松鼠卡",
+      "emoji": "🌀",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "完全閃避機率",
+      "note": "可閃避部分範圍技",
+      "levels": {
+        "1": "+2%",
+        "2": "+3.5%",
+        "3": "+5%",
+        "4": "+7%",
+        "5": "+9.5%"
+      }
+    },
+    {
+      "id": "card_099",
+      "name": "🔥 灼燒駱駝卡",
+      "emoji": "🔥",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "持續火傷",
+      "note": "機率 18%，持續 4 秒",
+      "levels": {
+        "1": "20",
+        "2": "38",
+        "3": "62",
+        "4": "95",
+        "5": "140"
+      }
+    },
+    {
+      "id": "card_100",
+      "name": "❄️ 凍傷火烈鳥卡",
+      "emoji": "❄️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "冰屬性增傷",
+      "note": "對冰凍/緩速目標生效",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+14%",
+        "4": "+20%",
+        "5": "+27%"
+      }
+    },
+    {
+      "id": "card_101",
+      "name": "⚡ 感電狐卡",
+      "emoji": "⚡",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "受擊麻痺機率",
+      "note": "持續 1 秒，冷卻 8 秒",
+      "levels": {
+        "1": "5%",
+        "2": "8%",
+        "3": "11%",
+        "4": "15%",
+        "5": "20%"
+      }
+    },
+    {
+      "id": "card_102",
+      "name": "🌿 再生鷹卡",
+      "emoji": "🌿",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "脫戰回血",
+      "note": "脫戰 4 秒後每秒生效",
+      "levels": {
+        "1": "+1.5%",
+        "2": "+2.5%",
+        "3": "+3.5%",
+        "4": "+5%",
+        "5": "+7%"
+      }
+    },
+    {
+      "id": "card_103",
+      "name": "🔋 充能蟹卡",
+      "emoji": "🔋",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "技能回能效率",
+      "note": "持續生效",
+      "levels": {
+        "1": "+6%",
+        "2": "+11%",
+        "3": "+17%",
+        "4": "+24%",
+        "5": "+32%"
+      }
+    },
+    {
+      "id": "card_104",
+      "name": "🧱 鐵壁羊卡",
+      "emoji": "🧱",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "減傷護盾",
+      "note": "每 20 秒刷新一次",
+      "levels": {
+        "1": "+120",
+        "2": "+220",
+        "3": "+350",
+        "4": "+520",
+        "5": "+740"
+      }
+    },
+    {
+      "id": "card_105",
+      "name": "🧭 尋路浣熊卡",
+      "emoji": "🧭",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "遠征移速",
+      "note": "僅在遠征地圖生效",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+10%",
+        "4": "+14%",
+        "5": "+19%"
+      }
+    },
+    {
+      "id": "card_106",
+      "name": "📦 搬運無尾熊卡",
+      "emoji": "📦",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "道具疊加數量",
+      "note": "同格堆疊上限提升",
+      "levels": {
+        "1": "+10",
+        "2": "+20",
+        "3": "+35",
+        "4": "+55",
+        "5": "+80"
+      }
+    },
+    {
+      "id": "card_107",
+      "name": "🪙 聚寶鵜鶘卡",
+      "emoji": "🪙",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "金幣加成",
+      "note": "與其他金幣卡加法疊加",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+14%",
+        "4": "+20%",
+        "5": "+27%"
+      }
+    },
+    {
+      "id": "card_108",
+      "name": "✨ 聚星貓卡",
+      "emoji": "✨",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "經驗加成",
+      "note": "遠征結算與擊殺皆生效",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_109",
+      "name": "🎭 幻象狸卡",
+      "emoji": "🎭",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "分身嘲諷時長",
+      "note": "閃避後機率 15% 觸發",
+      "levels": {
+        "1": "1.5s",
+        "2": "2.0s",
+        "3": "2.5s",
+        "4": "3.0s",
+        "5": "3.8s"
+      }
+    },
+    {
+      "id": "card_110",
+      "name": "🧲 吸怪龜卡",
+      "emoji": "🧲",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "嘲諷半徑",
+      "note": "冷卻 12 秒",
+      "levels": {
+        "1": "150",
+        "2": "200",
+        "3": "260",
+        "4": "330",
+        "5": "420"
+      }
+    },
+    {
+      "id": "card_111",
+      "name": "⚔️ 破甲羊卡",
+      "emoji": "⚔️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "物理穿透",
+      "note": "無視目標部分物理防禦",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_112",
+      "name": "🪄 魔穿浣熊卡",
+      "emoji": "🪄",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "魔法穿透",
+      "note": "無視目標部分魔法防禦",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_113",
+      "name": "🩸 吸血無尾熊卡",
+      "emoji": "🩸",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "普攻吸血比例",
+      "note": "僅對可吸血目標生效",
+      "levels": {
+        "1": "1.5%",
+        "2": "2.5%",
+        "3": "3.5%",
+        "4": "5%",
+        "5": "7%"
+      }
+    },
+    {
+      "id": "card_114",
+      "name": "💧 吸魔鵜鶘卡",
+      "emoji": "💧",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "擊殺回 SP",
+      "note": "擊殺機率 35% 觸發",
+      "levels": {
+        "1": "+8",
+        "2": "+15",
+        "3": "+24",
+        "4": "+35",
+        "5": "+50"
+      }
+    },
+    {
+      "id": "card_115",
+      "name": "🛡️ 格擋貓卡",
+      "emoji": "🛡️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "盾牌格擋率",
+      "note": "減免 30% 受到傷害",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+13%",
+        "4": "+18%",
+        "5": "+24%"
+      }
+    },
+    {
+      "id": "card_116",
+      "name": "💥 重擊狸卡",
+      "emoji": "💥",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "技能暴擊率",
+      "note": "包含物理與魔法技能",
+      "levels": {
+        "1": "+3%",
+        "2": "+6%",
+        "3": "+9%",
+        "4": "+13%",
+        "5": "+18%"
+      }
+    },
+    {
+      "id": "card_117",
+      "name": "🎯 精準龜卡",
+      "emoji": "🎯",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "命中率提升",
+      "note": "對高閃避目標特別有效",
+      "levels": {
+        "1": "+8",
+        "2": "+15",
+        "3": "+23",
+        "4": "+32",
+        "5": "+44"
+      }
+    },
+    {
+      "id": "card_118",
+      "name": "🌀 閃避強化象卡",
+      "emoji": "🌀",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "完全閃避機率",
+      "note": "可閃避部分範圍技",
+      "levels": {
+        "1": "+2%",
+        "2": "+3.5%",
+        "3": "+5%",
+        "4": "+7%",
+        "5": "+9.5%"
+      }
+    },
+    {
+      "id": "card_119",
+      "name": "🔥 灼燒樹懶卡",
+      "emoji": "🔥",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "持續火傷",
+      "note": "機率 18%，持續 4 秒",
+      "levels": {
+        "1": "20",
+        "2": "38",
+        "3": "62",
+        "4": "95",
+        "5": "140"
+      }
+    },
+    {
+      "id": "card_120",
+      "name": "❄️ 凍傷袋鼠卡",
+      "emoji": "❄️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "冰屬性增傷",
+      "note": "對冰凍/緩速目標生效",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+14%",
+        "4": "+20%",
+        "5": "+27%"
+      }
+    },
+    {
+      "id": "card_121",
+      "name": "⚡ 感電孔雀卡",
+      "emoji": "⚡",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "受擊麻痺機率",
+      "note": "持續 1 秒，冷卻 8 秒",
+      "levels": {
+        "1": "5%",
+        "2": "8%",
+        "3": "11%",
+        "4": "15%",
+        "5": "20%"
+      }
+    },
+    {
+      "id": "card_122",
+      "name": "🌿 再生熊卡",
+      "emoji": "🌿",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "脫戰回血",
+      "note": "脫戰 4 秒後每秒生效",
+      "levels": {
+        "1": "+1.5%",
+        "2": "+2.5%",
+        "3": "+3.5%",
+        "4": "+5%",
+        "5": "+7%"
+      }
+    },
+    {
+      "id": "card_123",
+      "name": "🔋 充能鼠卡",
+      "emoji": "🔋",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "技能回能效率",
+      "note": "持續生效",
+      "levels": {
+        "1": "+6%",
+        "2": "+11%",
+        "3": "+17%",
+        "4": "+24%",
+        "5": "+32%"
+      }
+    },
+    {
+      "id": "card_124",
+      "name": "🧱 鐵壁蛙卡",
+      "emoji": "🧱",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "減傷護盾",
+      "note": "每 20 秒刷新一次",
+      "levels": {
+        "1": "+120",
+        "2": "+220",
+        "3": "+350",
+        "4": "+520",
+        "5": "+740"
+      }
+    },
+    {
+      "id": "card_125",
+      "name": "🧭 尋路虎卡",
+      "emoji": "🧭",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "遠征移速",
+      "note": "僅在遠征地圖生效",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+10%",
+        "4": "+14%",
+        "5": "+19%"
+      }
+    },
+    {
+      "id": "card_126",
+      "name": "📦 搬運刺蝟卡",
+      "emoji": "📦",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "道具疊加數量",
+      "note": "同格堆疊上限提升",
+      "levels": {
+        "1": "+10",
+        "2": "+20",
+        "3": "+35",
+        "4": "+55",
+        "5": "+80"
+      }
+    },
+    {
+      "id": "card_127",
+      "name": "🪙 聚寶穿山甲卡",
+      "emoji": "🪙",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "金幣加成",
+      "note": "與其他金幣卡加法疊加",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+14%",
+        "4": "+20%",
+        "5": "+27%"
+      }
+    },
+    {
+      "id": "card_128",
+      "name": "✨ 聚星龍蝦卡",
+      "emoji": "✨",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "經驗加成",
+      "note": "遠征結算與擊殺皆生效",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_129",
+      "name": "🎭 幻象金魚卡",
+      "emoji": "🎭",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "分身嘲諷時長",
+      "note": "閃避後機率 15% 觸發",
+      "levels": {
+        "1": "1.5s",
+        "2": "2.0s",
+        "3": "2.5s",
+        "4": "3.0s",
+        "5": "3.8s"
+      }
+    },
+    {
+      "id": "card_130",
+      "name": "🧲 吸怪犬卡",
+      "emoji": "🧲",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "嘲諷半徑",
+      "note": "冷卻 12 秒",
+      "levels": {
+        "1": "150",
+        "2": "200",
+        "3": "260",
+        "4": "330",
+        "5": "420"
+      }
+    },
+    {
+      "id": "card_131",
+      "name": "⚔️ 破甲蛙卡",
+      "emoji": "⚔️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "物理穿透",
+      "note": "無視目標部分物理防禦",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_132",
+      "name": "🪄 魔穿虎卡",
+      "emoji": "🪄",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "魔法穿透",
+      "note": "無視目標部分魔法防禦",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_133",
+      "name": "🩸 吸血刺蝟卡",
+      "emoji": "🩸",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "普攻吸血比例",
+      "note": "僅對可吸血目標生效",
+      "levels": {
+        "1": "1.5%",
+        "2": "2.5%",
+        "3": "3.5%",
+        "4": "5%",
+        "5": "7%"
+      }
+    },
+    {
+      "id": "card_134",
+      "name": "💧 吸魔穿山甲卡",
+      "emoji": "💧",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "擊殺回 SP",
+      "note": "擊殺機率 35% 觸發",
+      "levels": {
+        "1": "+8",
+        "2": "+15",
+        "3": "+24",
+        "4": "+35",
+        "5": "+50"
+      }
+    },
+    {
+      "id": "card_135",
+      "name": "🛡️ 格擋龍蝦卡",
+      "emoji": "🛡️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "盾牌格擋率",
+      "note": "減免 30% 受到傷害",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+13%",
+        "4": "+18%",
+        "5": "+24%"
+      }
+    },
+    {
+      "id": "card_136",
+      "name": "💥 重擊金魚卡",
+      "emoji": "💥",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "技能暴擊率",
+      "note": "包含物理與魔法技能",
+      "levels": {
+        "1": "+3%",
+        "2": "+6%",
+        "3": "+9%",
+        "4": "+13%",
+        "5": "+18%"
+      }
+    },
+    {
+      "id": "card_137",
+      "name": "🎯 精準犬卡",
+      "emoji": "🎯",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "命中率提升",
+      "note": "對高閃避目標特別有效",
+      "levels": {
+        "1": "+8",
+        "2": "+15",
+        "3": "+23",
+        "4": "+32",
+        "5": "+44"
+      }
+    },
+    {
+      "id": "card_138",
+      "name": "🌀 閃避強化鴨卡",
+      "emoji": "🌀",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "完全閃避機率",
+      "note": "可閃避部分範圍技",
+      "levels": {
+        "1": "+2%",
+        "2": "+3.5%",
+        "3": "+5%",
+        "4": "+7%",
+        "5": "+9.5%"
+      }
+    },
+    {
+      "id": "card_139",
+      "name": "🔥 灼燒獅卡",
+      "emoji": "🔥",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "持續火傷",
+      "note": "機率 18%，持續 4 秒",
+      "levels": {
+        "1": "20",
+        "2": "38",
+        "3": "62",
+        "4": "95",
+        "5": "140"
+      }
+    },
+    {
+      "id": "card_140",
+      "name": "❄️ 凍傷水獺卡",
+      "emoji": "❄️",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "冰屬性增傷",
+      "note": "對冰凍/緩速目標生效",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+14%",
+        "4": "+20%",
+        "5": "+27%"
+      }
+    },
+    {
+      "id": "card_141",
+      "name": "⚡ 感電變色龍卡",
+      "emoji": "⚡",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "受擊麻痺機率",
+      "note": "持續 1 秒，冷卻 8 秒",
+      "levels": {
+        "1": "5%",
+        "2": "8%",
+        "3": "11%",
+        "4": "15%",
+        "5": "20%"
+      }
+    },
+    {
+      "id": "card_142",
+      "name": "🌿 再生水母卡",
+      "emoji": "🌿",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "脫戰回血",
+      "note": "脫戰 4 秒後每秒生效",
+      "levels": {
+        "1": "+1.5%",
+        "2": "+2.5%",
+        "3": "+3.5%",
+        "4": "+5%",
+        "5": "+7%"
+      }
+    },
+    {
+      "id": "card_143",
+      "name": "🔋 充能白兔卡",
+      "emoji": "🔋",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "技能回能效率",
+      "note": "持續生效",
+      "levels": {
+        "1": "+6%",
+        "2": "+11%",
+        "3": "+17%",
+        "4": "+24%",
+        "5": "+32%"
+      }
+    },
+    {
+      "id": "card_144",
+      "name": "🧱 鐵壁鹿卡",
+      "emoji": "🧱",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "減傷護盾",
+      "note": "每 20 秒刷新一次",
+      "levels": {
+        "1": "+120",
+        "2": "+220",
+        "3": "+350",
+        "4": "+520",
+        "5": "+740"
+      }
+    },
+    {
+      "id": "card_145",
+      "name": "🧭 尋路鵝卡",
+      "emoji": "🧭",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "遠征移速",
+      "note": "僅在遠征地圖生效",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+10%",
+        "4": "+14%",
+        "5": "+19%"
+      }
+    },
+    {
+      "id": "card_146",
+      "name": "📦 搬運豹卡",
+      "emoji": "📦",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "道具疊加數量",
+      "note": "同格堆疊上限提升",
+      "levels": {
+        "1": "+10",
+        "2": "+20",
+        "3": "+35",
+        "4": "+55",
+        "5": "+80"
+      }
+    },
+    {
+      "id": "card_147",
+      "name": "🪙 聚寶企鵝卡",
+      "emoji": "🪙",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "金幣加成",
+      "note": "與其他金幣卡加法疊加",
+      "levels": {
+        "1": "+5%",
+        "2": "+9%",
+        "3": "+14%",
+        "4": "+20%",
+        "5": "+27%"
+      }
+    },
+    {
+      "id": "card_148",
+      "name": "✨ 聚星貓頭鷹卡",
+      "emoji": "✨",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "經驗加成",
+      "note": "遠征結算與擊殺皆生效",
+      "levels": {
+        "1": "+4%",
+        "2": "+7%",
+        "3": "+11%",
+        "4": "+16%",
+        "5": "+22%"
+      }
+    },
+    {
+      "id": "card_149",
+      "name": "🎭 幻象章魚卡",
+      "emoji": "🎭",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "分身嘲諷時長",
+      "note": "閃避後機率 15% 觸發",
+      "levels": {
+        "1": "1.5s",
+        "2": "2.0s",
+        "3": "2.5s",
+        "4": "3.0s",
+        "5": "3.8s"
+      }
+    },
+    {
+      "id": "card_150",
+      "name": "🧲 吸怪黑貓卡",
+      "emoji": "🧲",
+      "equip_slot": "all",
+      "max_per_character": 1,
+      "spawn_maps": "all",
+      "stat_label": "嘲諷半徑",
+      "note": "冷卻 12 秒",
+      "levels": {
+        "1": "150",
+        "2": "200",
+        "3": "260",
+        "4": "330",
+        "5": "420"
       }
     }
   ]

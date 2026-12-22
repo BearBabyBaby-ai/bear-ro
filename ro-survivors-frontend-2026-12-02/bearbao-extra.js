@@ -630,8 +630,8 @@ function optSell() {
   const row = document.createElement("div"); row.className = "opt-row"; row.id = "bb-opt-sell";
   const draw = () => {
     const cur = sellGet();
-    const opts = [[null, "關閉"], ...QN.map((n, i) => [i, i ? n + "以下" : n])];
-    row.innerHTML = `<span><b>自動賣出</b><small>出戰撿到這個品質以下的裝備，存檔時自動賣給礦石商人；傳說裝備與卡片不賣</small></span><div class="seg opt-seg">${opts.map(([q, n]) => `<button class="ro-btn small${cur === q ? " active" : ""}" data-bbsell="${q ?? ""}">${n}</button>`).join("")}</div>`;
+    const opts = [[null, "關閉"], ...[...QN, "聖物"].map((n, i) => [i, i ? n + "以下" : n])];
+    row.innerHTML = `<span><b>自動賣出</b><small>出戰撿到這個品質以下的裝備，存檔時自動賣給礦石商人；卡片不賣，傳說與聖物裝備只有選「聖物以下」才賣</small></span><div class="seg opt-seg">${opts.map(([q, n]) => `<button class="ro-btn small${cur === q ? " active" : ""}" data-bbsell="${q ?? ""}">${n}</button>`).join("")}</div>`;
     row.querySelectorAll("[data-bbsell]").forEach(b => b.onclick = () => { sellSet(b.dataset.bbsell === "" ? null : +b.dataset.bbsell); draw(); });
   };
   draw(); host.after(row);
@@ -641,9 +641,10 @@ function optSell() {
 const SELL_TIER_KEY = "bb-sell-tier";
 function sellTierGet() { try { const v = localStorage.getItem(SELL_TIER_KEY); return v == null || v === "" ? null : +v; } catch { return null; } }
 globalThis.bbWantSell = (game, quality, tier) => {
-  if (!Number.isInteger(quality) || quality < 0 || quality >= 4) return false;
+  if (!Number.isInteger(quality) || quality < 0 || quality > 5) return false;
   const ql = game?.autoSell, tl = sellTierGet();
   const qOn = Number.isInteger(ql) && ql >= 0, tOn = Number.isInteger(tl) && tl >= 0;
+  if (quality >= 4 && !(qOn && ql >= 5)) return false; // 傳說、聖物：只有選「聖物以下」才賣
   if (!qOn && !tOn) return false;
   return (!qOn || quality <= ql) && (!tOn || (Number(tier) || 0) <= tl);
 };

@@ -1,5 +1,5 @@
 """把「新增卡片」資料夾的卡圖（檔名＝卡名.png）轉成遊戲用的 300x400 卡圖。還沒有圖的卡先放文字卡面，補圖後重跑即可。"""
-import glob, json, os
+import glob, json, os, re
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -30,7 +30,8 @@ def main():
     manifest = json.loads(raw)
     missing = []
     for n, card in enumerate(cards):
-        cid = 990001 + n
+        cid = 990001 + n if n < 52 else 991000 + n - 1  # 51 號起避開咖啡杯、魔法石的卡號
+        card["name"] = re.sub(r"^[^\u4e00-\u9fff]+", "", card["name"]).strip()  # 去掉名稱前的表情符號
         src = os.path.join(SRC, card["name"] + ".png")
         if os.path.exists(src):
             im = Image.open(src).convert("RGBA").resize((300, 400), Image.LANCZOS)
